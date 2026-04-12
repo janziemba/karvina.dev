@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -111,6 +111,15 @@ export default function EventsScreen() {
 
   const dayGroups = useMemo(() => groupByDay(regular), [regular]);
 
+  const handleFilterCategory = useCallback(
+    (c: EventCategory) => setFilters((f) => ({ ...f, category: f.category === c ? '' : c })),
+    [],
+  );
+  const handleFilterAudience = useCallback(
+    (a: TargetAudience) => setFilters((f) => ({ ...f, targetAudience: f.targetAudience === a ? '' : a })),
+    [],
+  );
+
   if (isLoading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center' }}>
@@ -174,7 +183,11 @@ export default function EventsScreen() {
           </Text>
         ) : (
           <View className="mt-8 gap-10">
-            <LongRunningSection events={longRunning} />
+            <LongRunningSection
+              events={longRunning}
+              onFilterCategory={handleFilterCategory}
+              onFilterAudience={handleFilterAudience}
+            />
 
             {longRunning.length > 0 && dayGroups.length > 0 && (
               <View className="border-t border-slate-800" />
@@ -185,6 +198,8 @@ export default function EventsScreen() {
                 key={g.day}
                 dayIso={g.events[0]?.start ?? g.day}
                 events={g.events}
+                onFilterCategory={handleFilterCategory}
+                onFilterAudience={handleFilterAudience}
               />
             ))}
           </View>

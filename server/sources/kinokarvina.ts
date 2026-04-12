@@ -12,6 +12,11 @@ const SOURCE = 'kino-centrum';
 const LABEL = 'Kina Karviná (Centrum)';
 const PRAGUE_TZ = 'Europe/Prague';
 
+const VENUE_MAP: Record<string, string> = {
+  Centr: 'Kino Centrum',
+  Ex: 'Kino Ex (malý sál KD)',
+};
+
 function todayYmdPrague(): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: PRAGUE_TZ,
@@ -91,9 +96,12 @@ export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
       if (!titleBase) {
         return;
       }
+      const venueKey = $item.find('.skratenyNazovIkona').first().text().trim();
+      const venue = VENUE_MAP[venueKey] ?? 'Kino Centrum';
+
       const times: string[] = [];
-      $item.find('.times a').each((__, a) => {
-        const raw = $(a).text().replace(/\s+/g, ' ').trim();
+      $item.find('.times a, .times span.disabled-time').each((__, el) => {
+        const raw = $(el).text().replace(/\s+/g, ' ').trim();
         const mm = raw.match(/\b(\d{1,2}):(\d{2})\b/);
         if (mm) {
           const h = Number(mm[1]);
@@ -113,7 +121,7 @@ export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
           id,
           title: titleBase,
           time: hm,
-          venue: 'Kino Centrum',
+          venue,
           start: startDay,
           url,
           source: SOURCE,

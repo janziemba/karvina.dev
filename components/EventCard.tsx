@@ -1,4 +1,6 @@
-import { Linking, Pressable, Text, View, Image } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Linking, Modal, Pressable, ScrollView, Text, View, Image } from 'react-native';
+import { GestureViewer } from 'react-native-gesture-image-viewer';
 import type { EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryBadgeClasses } from '@/lib/eventCategory';
 import { audienceLabel, audienceBadgeClasses } from '@/lib/targetAudience';
@@ -24,7 +26,15 @@ type EventRow = {
   isLongRunning: boolean;
 };
 
-export default function EventCard({ event }: { event: EventRow }) {
+type Props = {
+  event: EventRow;
+  onFilterCategory?: (c: EventCategory) => void;
+  onFilterAudience?: (a: TargetAudience) => void;
+};
+
+export default function EventCard({ event, onFilterCategory, onFilterAudience }: Props) {
+  const [imageOpen, setImageOpen] = useState(false);
+
   const cat = event.category as EventCategory;
   const aud = (event.targetAudience || 'dospeli') as TargetAudience;
   const badgeCls = categoryBadgeClasses(cat);
@@ -37,34 +47,65 @@ export default function EventCard({ event }: { event: EventRow }) {
     event.isLongRunning,
   );
 
+  const renderViewerImage = useCallback(
+    (uri: string) => (
+      <Image
+        source={{ uri }}
+        style={{ width: '100%', height: '100%' }}
+        resizeMode="contain"
+      />
+    ),
+    [],
+  );
+
   return (
     <View className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
       <View className="flex-row flex-wrap items-start justify-between gap-2">
         <View className="flex-row flex-wrap gap-1.5">
-          <Text
-            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeCls}`}
-          >
-            {categoryLabel(cat)}
-          </Text>
-          {aud !== 'dospeli' && (
+          <Pressable onPress={() => onFilterCategory?.(cat)}>
             <Text
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${audBadgeCls}`}
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeCls}`}
             >
-              {audienceLabel(aud)}
+              {categoryLabel(cat)}
             </Text>
+          </Pressable>
+          {aud !== 'dospeli' && (
+            <Pressable onPress={() => onFilterAudience?.(aud)}>
+              <Text
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${audBadgeCls}`}
+              >
+                {audienceLabel(aud)}
+              </Text>
+            </Pressable>
           )}
         </View>
         <Text className="text-xs text-slate-500">{event.sourceLabel}</Text>
       </View>
 
       {event.imageUrl ? (
-        <View className="mt-3 aspect-square w-full overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40">
-          <Image
-            source={{ uri: event.imageUrl }}
-            className="h-full w-full"
-            resizeMode="contain"
-          />
-        </View>
+        <>
+          <Pressable onPress={() => setImageOpen(true)}>
+            <View className="mt-3 aspect-square w-full overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40">
+              <Image
+                source={{ uri: event.imageUrl }}
+                className="h-full w-full"
+                resizeMode="contain"
+              />
+            </View>
+          </Pressable>
+          <Modal visible={imageOpen} transparent animationType="fade">
+            <GestureViewer
+              data={[event.imageUrl]}
+              renderItem={renderViewerImage}
+              ListComponent={ScrollView}
+              onDismiss={() => setImageOpen(false)}
+              maxZoomScale={4}
+              enableDoubleTapZoom
+              enablePinchZoom
+              backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
+            />
+          </Modal>
+        </>
       ) : null}
 
       <Text className="mt-3 text-lg font-semibold leading-snug text-white">

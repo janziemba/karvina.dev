@@ -1,12 +1,17 @@
 import { Text, View } from 'react-native';
 import EventCard from './EventCard';
+import type { EventCategory, TargetAudience } from '@/lib/types';
 
 type EventRow = Parameters<typeof EventCard>[0]['event'];
 
 export default function LongRunningSection({
   events,
+  onFilterCategory,
+  onFilterAudience,
 }: {
   events: EventRow[];
+  onFilterCategory?: (c: EventCategory) => void;
+  onFilterAudience?: (a: TargetAudience) => void;
 }) {
   if (events.length === 0) return null;
 
@@ -21,7 +26,12 @@ export default function LongRunningSection({
         </Text>
       </View>
       {events.map((e) => (
-        <EventCard key={e.id} event={e} />
+        <EventCard
+          key={e.id}
+          event={e}
+          onFilterCategory={onFilterCategory}
+          onFilterAudience={onFilterAudience}
+        />
       ))}
     </View>
   );
