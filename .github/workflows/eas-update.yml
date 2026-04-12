@@ -30,7 +30,7 @@ jobs:
       - name: Publish native OTA update
         run: eas update --auto --non-interactive
 
-      - name: Export & deploy web
+      - name: Export & deploy web to production
         run: |
           npx expo export --platform web
-          eas deploy --non-interactive
+          eas deploy --channel production --non-interactive
