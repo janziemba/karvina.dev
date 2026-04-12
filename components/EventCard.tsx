@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Text, View, Image } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, Text, View, Image } from 'react-native';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
 import type { EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryBadgeClasses } from '@/lib/eventCategory';
@@ -85,7 +85,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
       {event.imageUrl ? (
         <>
           <Pressable onPress={() => setImageOpen(true)}>
-            <View className="mt-3 aspect-square w-1/2 overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40">
+            <View className={`mt-3 aspect-square self-center overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
               <Image
                 source={{ uri: event.imageUrl }}
                 className="h-full w-full"
