@@ -1,12 +1,12 @@
-name: EAS Update
+name: EAS Deploy
 
 on:
   push:
     branches: [main]
 
 jobs:
-  update:
-    name: Publish EAS Update
+  deploy:
+    name: Deploy to EAS
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -27,5 +27,10 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Publish update
+      - name: Publish native OTA update
         run: eas update --auto --non-interactive
+
+      - name: Export & deploy web
+        run: |
+          npx expo export --platform web
+          eas deploy --non-interactive
