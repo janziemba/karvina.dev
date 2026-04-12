@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.expo/
+ios/
+android/
+.DS_Store
+*.log
+.env
+.env.*
+expo-env.d.ts
+uniwind-env.d.ts

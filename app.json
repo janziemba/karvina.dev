@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Kam v Karviné",
+    "slug": "kamvkarvine",
+    "version": "1.0.0",
+    "scheme": "kamvkarvine",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "server"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.anonymous.kamvkarvine"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "97297138-cd21-47ff-b6fa-5c8134ae82cd"
+      }
+    },
+    "owner": "janziemba"
+  }
+}

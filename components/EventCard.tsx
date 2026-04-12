@@ -1,0 +1,109 @@
+import { Linking, Pressable, Text, View, Image } from 'react-native';
+import type { EventCategory, TargetAudience } from '@/lib/types';
+import { categoryLabel, categoryBadgeClasses } from '@/lib/eventCategory';
+import { audienceLabel, audienceBadgeClasses } from '@/lib/targetAudience';
+import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
+
+type EventRow = {
+  id: string;
+  eventId: string;
+  title: string;
+  description?: string;
+  imageUrl?: string;
+  time?: string;
+  venue?: string;
+  start: string;
+  end?: string;
+  url: string;
+  source: string;
+  sourceLabel: string;
+  category: string;
+  targetAudience: string;
+  csfdRating?: number;
+  csfdUrl?: string;
+  isLongRunning: boolean;
+};
+
+export default function EventCard({ event }: { event: EventRow }) {
+  const cat = event.category as EventCategory;
+  const aud = (event.targetAudience || 'dospeli') as TargetAudience;
+  const badgeCls = categoryBadgeClasses(cat);
+  const audBadgeCls = audienceBadgeClasses(aud);
+  const vClean = event.venue ? stripVenueNoise(event.venue) : '';
+  const when = formatWhenLine(
+    event.start,
+    event.time || undefined,
+    event.end || undefined,
+    event.isLongRunning,
+  );
+
+  return (
+    <View className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+      <View className="flex-row flex-wrap items-start justify-between gap-2">
+        <View className="flex-row flex-wrap gap-1.5">
+          <Text
+            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeCls}`}
+          >
+            {categoryLabel(cat)}
+          </Text>
+          {aud !== 'dospeli' && (
+            <Text
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${audBadgeCls}`}
+            >
+              {audienceLabel(aud)}
+            </Text>
+          )}
+        </View>
+        <Text className="text-xs text-slate-500">{event.sourceLabel}</Text>
+      </View>
+
+      {event.imageUrl ? (
+        <View className="mt-3 aspect-square w-full overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40">
+          <Image
+            source={{ uri: event.imageUrl }}
+            className="h-full w-full"
+            resizeMode="contain"
+          />
+        </View>
+      ) : null}
+
+      <Text className="mt-3 text-lg font-semibold leading-snug text-white">
+        {event.title}
+      </Text>
+
+      {vClean ? (
+        <Text className="mt-2 text-sm text-slate-400">{vClean}</Text>
+      ) : null}
+
+      {event.description ? (
+        <Text className="mt-2 text-sm text-slate-400" numberOfLines={3}>
+          {event.description}
+        </Text>
+      ) : null}
+
+      {event.csfdRating ? (
+        <Pressable
+          onPress={() => event.csfdUrl && Linking.openURL(event.csfdUrl)}
+          disabled={!event.csfdUrl}
+        >
+          <Text className="mt-2 text-sm font-medium text-amber-400">
+            ČSFD {event.csfdRating} %
+          </Text>
+        </Pressable>
+      ) : null}
+
+      <Text className="mt-3 text-sm text-slate-300">{when}</Text>
+
+      <View className="mt-4 flex-row flex-wrap gap-2">
+        <Pressable
+          onPress={() => Linking.openURL(event.url)}
+          className="rounded-lg border border-amber-500/70 bg-amber-500/15 px-4 py-2.5"
+        >
+          <Text className="text-sm font-semibold text-amber-200">
+            Detail u pořadatele
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}

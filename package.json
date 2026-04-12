@@ -1,0 +1,45 @@
+{
+  "name": "kamvkarvine",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "export:web": "npx expo export --platform web",
+    "serve": "npx expo export --platform web && npx expo serve"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^3.0.61",
+    "@expo/metro-runtime": "~55.0.0",
+    "@instantdb/admin": "*",
+    "@instantdb/react-native": "*",
+    "@react-native-async-storage/async-storage": "^2.1.0",
+    "@react-native-community/netinfo": "^11.4.1",
+    "ai": "^6.0.158",
+    "cheerio": "^1.0.0",
+    "expo": "~55.0.0",
+    "expo-constants": "~55.0.0",
+    "expo-linking": "~55.0.0",
+    "expo-router": "~55.0.0",
+    "expo-server": "~55.0.0",
+    "expo-status-bar": "~55.0.0",
+    "node-csfd-api": "^5.8.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-native": "0.83.4",
+    "react-native-get-random-values": "~1.11.0",
+    "react-native-safe-area-context": "~5.4.0",
+    "react-native-screens": "~4.24.0",
+    "react-native-web": "~0.20.0",
+    "tailwindcss": "^4.0.0",
+    "uniwind": "*",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "typescript": "~5.7.0"
+  }
+}
