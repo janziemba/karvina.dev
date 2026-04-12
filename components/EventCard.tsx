@@ -85,7 +85,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
       {event.imageUrl ? (
         <>
           <Pressable onPress={() => setImageOpen(true)}>
-            <View className="mt-3 aspect-square w-full overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40">
+            <View className="mt-3 aspect-square w-1/2 overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40">
               <Image
                 source={{ uri: event.imageUrl }}
                 className="h-full w-full"
@@ -104,6 +104,23 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
               enablePinchZoom
               backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
             />
+            <Pressable
+              onPress={() => setImageOpen(false)}
+              style={{
+                position: 'absolute',
+                top: 48,
+                right: 16,
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: 'rgba(0,0,0,0.6)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 10,
+              }}
+            >
+              <Text style={{ color: '#fff', fontSize: 22, lineHeight: 24 }}>✕</Text>
+            </Pressable>
           </Modal>
         </>
       ) : null}
