@@ -33,4 +33,4 @@ jobs:
       - name: Export & deploy web to production
         run: |
           npx expo export --platform web
-          eas deploy --channel production --non-interactive
+          eas deploy --prod --non-interactive
