@@ -53,6 +53,25 @@ export function parseCzechPremiere(text: string): string | null {
   return null;
 }
 
+function parseMonthYear(text: string): { month: number; year: number } | null {
+  const lower = text.toLowerCase().trim();
+  const exact = lower.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+  if (exact) {
+    return { month: Number(exact[2]), year: Number(exact[3]) };
+  }
+  for (const [name, mon] of Object.entries(MONTHS)) {
+    if (name.length < 3) continue;
+    const re = new RegExp(`${name}\\s+(\\d{4})`, 'i');
+    const mm = lower.match(re);
+    if (mm) return { month: mon, year: Number(mm[1]) };
+  }
+  return null;
+}
+
+function lastDayOfMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
 export function parseMedkDateLine(line: string): string | null {
   const m = line.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
   if (m) {
@@ -69,6 +88,19 @@ export function parseMedkDateLine(line: string): string | null {
     }
   }
   return null;
+}
+
+export function parseMedkDateRange(line: string): { start: string; end: string } | null {
+  const parts = line.split(/\s*-\s*/);
+  if (parts.length < 2) return null;
+  const a = parseMonthYear(parts[0]);
+  const b = parseMonthYear(parts[1]);
+  if (!a || !b) return null;
+  if (a.year === b.year && a.month === b.month) return null;
+  return {
+    start: toIsoUtcNoon(a.year, a.month, 1),
+    end: toIsoUtcNoon(b.year, b.month, lastDayOfMonth(b.year, b.month)),
+  };
 }
 
 export function parseDokoranRange(text: string): { start: string; end?: string } | null {

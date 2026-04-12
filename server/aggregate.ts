@@ -10,6 +10,7 @@ import { fetchLodickyDokoranWebEvents } from './sources/lodicky-dokoran-web';
 import { fetchRkkaEvents } from './sources/rkka';
 import { fetchLivesportKarvinaEvents } from './sources/livesport-karvina';
 import { fetchGooutKarvinaEvents } from './sources/goout-karvina';
+import { fetchHardCafeEvents } from './sources/hardcafe';
 
 type SourceJob = {
   id: string;
@@ -25,6 +26,7 @@ const SOURCES: SourceJob[] = [
   { id: 'rkka', run: fetchRkkaEvents, timeoutMs: 18000 },
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
+  { id: 'hardcafe', run: fetchHardCafeEvents },
 ];
 
 const PER_SOURCE_MS = 12000;

@@ -4,9 +4,7 @@ import { calendarDaysInclusiveYmd, ymdPragueFromIso } from './pragueYmd';
 
 const LONG_MERGE_MIN_SPAN_DAYS = 45;
 const LONG_MERGE_MIN_DENSITY = 0.72;
-const LONG_SINGLE_MIN_SPAN_DAYS = 56;
-const EXHIBITION_LONG_HINT =
-  /(?:stálá|expozic|výstav|vystav|celoročn|knihožrout|hornictví\s+v\s+umění|hornictvi\s+v\s+umeni)/i;
+const LONG_SINGLE_MIN_SPAN_DAYS = 5;
 
 function normalizeUrlKey(url: string): string {
   try {
@@ -24,14 +22,7 @@ function groupKey(e: AggregatedEvent): string {
   return `${e.source}|${normalizeUrlKey(e.url)}`;
 }
 
-function textHaystack(e: AggregatedEvent): string {
-  return `${e.title} ${e.description ?? ''}`;
-}
-
-function singleEventIsExhibitionLikeLongSpan(e: AggregatedEvent): boolean {
-  if (e.category === 'kino') {
-    return false;
-  }
+function singleEventHasLongSpan(e: AggregatedEvent): boolean {
   if (!e.end || e.end === e.start) {
     return false;
   }
@@ -40,10 +31,7 @@ function singleEventIsExhibitionLikeLongSpan(e: AggregatedEvent): boolean {
   if (!a || !b) {
     return false;
   }
-  if (calendarDaysInclusiveYmd(a, b) < LONG_SINGLE_MIN_SPAN_DAYS) {
-    return false;
-  }
-  return EXHIBITION_LONG_HINT.test(textHaystack(e));
+  return calendarDaysInclusiveYmd(a, b) >= LONG_SINGLE_MIN_SPAN_DAYS;
 }
 
 function groupEligibleForDenseMerge(group: AggregatedEvent[]): boolean {
@@ -132,7 +120,7 @@ export function partitionLongRunning(events: AggregatedEvent[]): {
     if (consumed.has(e)) {
       continue;
     }
-    if (singleEventIsExhibitionLikeLongSpan(e)) {
+    if (singleEventHasLongSpan(e)) {
       const gk = groupKey(e);
       longRunning.push({
         ...e,

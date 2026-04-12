@@ -3,7 +3,7 @@ import { inferEventCategory } from '../lib/eventCategory';
 import { extractOgImageFromHtml } from '../lib/extractOgImage';
 import { fetchText } from '../lib/http';
 import { makeEventId } from '../lib/id';
-import { parseMedkDateLine } from '../lib/normalize';
+import { parseMedkDateLine, parseMedkDateRange } from '../lib/normalize';
 import type { AggregatedEvent } from '../types';
 
 const LIST_URL = 'https://www.medk.cz/kulturni-akce';
@@ -120,8 +120,10 @@ export async function fetchMedkEvents(): Promise<AggregatedEvent[]> {
     const dateLine = $a.find('.td_popis .date').first().text().replace(/\s+/g, ' ').trim();
     const catLine = $a.find('.td_popis .category').first().text().replace(/\s+/g, ' ').trim();
     const url = new URL(href, `${MEDK_ORIGIN}/`).href;
+    const range = parseMedkDateRange(dateLine);
     const parsed = parseMedkDateLine(dateLine);
-    const start = parsed ?? new Date().toISOString();
+    const start = range?.start ?? parsed ?? new Date().toISOString();
+    const end = range?.end;
     const id = makeEventId([SOURCE, url, start, title]);
     let imageUrl: string | undefined;
     const $evImg = $a.find('img.ev_image').first();
@@ -142,6 +144,7 @@ export async function fetchMedkEvents(): Promise<AggregatedEvent[]> {
       title,
       imageUrl,
       start,
+      end,
       url,
       source: SOURCE,
       sourceLabel: LABEL,
