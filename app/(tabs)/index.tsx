@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -116,7 +115,6 @@ export default function EventsScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const { isLoading, error, data } = db.useQuery({ events: {} });
   const [filters, setFilters] = useState<Filters>({ search: '', category: '', targetAudience: '', dateRange: '', freeOnly: false });
-  const [scraping, setScraping] = useState(false);
 
   const allEvents = (data?.events ?? []) as unknown as EventRow[];
 
@@ -176,17 +174,6 @@ export default function EventsScreen() {
     },
     [dayGroups.length],
   );
-
-  const handleScrape = useCallback(async () => {
-    setScraping(true);
-    try {
-      await fetch('/api/scrape', { method: 'POST' });
-    } catch {
-      /* ignore – data refreshes via InstantDB */
-    } finally {
-      setScraping(false);
-    }
-  }, []);
 
   if (isLoading) {
     return (
@@ -279,24 +266,6 @@ export default function EventsScreen() {
             )}
           </View>
         )}
-
-        <View className="mt-16 border-t border-slate-800 pt-8">
-          <Text className="text-center text-xs text-slate-500">
-            Neoficiální agregátor · odkazy vedou na stránky pořadatelů
-          </Text>
-          <Text className="mt-2 text-center text-xs text-slate-500">
-            Chybu můžete nahlásit na ziemba.jan@icloud.com
-          </Text>
-          <Pressable
-            onPress={handleScrape}
-            disabled={scraping}
-            className="mt-4 self-center"
-          >
-            <Text className={`text-xs ${scraping ? 'text-slate-600' : 'text-slate-500 underline'}`}>
-              {scraping ? 'Aktualizuji…' : 'Aktualizovat data'}
-            </Text>
-          </Pressable>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );

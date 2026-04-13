@@ -170,7 +170,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
           onPress={() => event.iDivadloUrl && Linking.openURL(event.iDivadloUrl)}
           disabled={!event.iDivadloUrl}
         >
-          <Text className="mt-2 text-sm font-medium text-rose-400">
+          <Text className="mt-2 text-sm font-medium text-amber-400">
             Hodnocení na i-divadlo.cz: {event.iDivadloRating} %
           </Text>
         </Pressable>

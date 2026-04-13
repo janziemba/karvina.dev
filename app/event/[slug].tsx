@@ -200,7 +200,7 @@ export default function EventDetailScreen() {
             disabled={!iDivadloUrl}
             className="mt-2"
           >
-            <Text className="text-sm font-medium text-rose-400">
+            <Text className="text-sm font-medium text-amber-400">
               Hodnocení na i-divadlo.cz: {iDivadloRating} %
             </Text>
           </Pressable>
