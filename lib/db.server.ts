@@ -1,9 +1,16 @@
-import { init } from '@instantdb/admin';
-import schema from '../instant.schema';
+import { init } from "@instantdb/admin";
+import schema from "../instant.schema";
 
-const APP_ID = process.env.INSTANT_APP_ID ?? '';
-const ADMIN_TOKEN = process.env.INSTANT_APP_ADMIN_TOKEN ?? '';
+if (!process.env.INSTANT_APP_ID || !process.env.INSTANT_APP_ADMIN_TOKEN) {
+  throw new Error(
+    "Missing env vars: INSTANT_APP_ID and INSTANT_APP_ADMIN_TOKEN",
+  );
+}
 
-const adminDb = init({ appId: APP_ID, adminToken: ADMIN_TOKEN, schema });
+const adminDb = init({
+  appId: process.env.INSTANT_APP_ID,
+  adminToken: process.env.INSTANT_APP_ADMIN_TOKEN,
+  schema,
+});
 
 export default adminDb;
