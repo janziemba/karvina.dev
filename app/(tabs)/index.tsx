@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Pressable,
   ScrollView,
   Text,
@@ -132,7 +134,19 @@ export default function EventsScreen() {
     };
   }, [allEvents, filters]);
 
+  const DAYS_PER_PAGE = 5;
   const dayGroups = useMemo(() => groupByDay(regular), [regular]);
+  const [visibleDayCount, setVisibleDayCount] = useState(DAYS_PER_PAGE);
+
+  useEffect(() => {
+    setVisibleDayCount(DAYS_PER_PAGE);
+  }, [filters]);
+
+  const visibleDayGroups = useMemo(
+    () => dayGroups.slice(0, visibleDayCount),
+    [dayGroups, visibleDayCount],
+  );
+  const hasMoreDays = visibleDayCount < dayGroups.length;
 
   const handleFilterCategory = useCallback(
     (c: EventCategory) => {
@@ -147,6 +161,20 @@ export default function EventsScreen() {
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     },
     [],
+  );
+
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+      const distanceFromBottom =
+        contentSize.height - layoutMeasurement.height - contentOffset.y;
+      if (distanceFromBottom < 600) {
+        setVisibleDayCount((prev) =>
+          Math.min(prev + DAYS_PER_PAGE, dayGroups.length),
+        );
+      }
+    },
+    [dayGroups.length],
   );
 
   const handleScrape = useCallback(async () => {
@@ -185,6 +213,8 @@ export default function EventsScreen() {
         ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-6"
+        onScroll={handleScroll}
+        scrollEventThrottle={200}
       >
         <View className="border-b border-slate-800 pb-6">
           <Text className="text-sm font-medium uppercase tracking-wider text-amber-500/90">
@@ -234,7 +264,7 @@ export default function EventsScreen() {
               <View className="border-t border-slate-800" />
             )}
 
-            {dayGroups.map((g) => (
+            {visibleDayGroups.map((g) => (
               <DaySection
                 key={g.day}
                 dayIso={g.events[0]?.start ?? g.day}
@@ -243,6 +273,10 @@ export default function EventsScreen() {
                 onFilterAudience={handleFilterAudience}
               />
             ))}
+
+            {hasMoreDays && (
+              <ActivityIndicator size="small" color="#f59e0b" style={{ marginTop: 8 }} />
+            )}
           </View>
         )}
 
