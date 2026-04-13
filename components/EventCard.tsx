@@ -186,7 +186,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
 
       <View className="mt-4 flex-row flex-wrap gap-2">
         <Pressable
-          onPress={() => router.push(`/event/${event.slug}` as never)}
+          onPress={() => router.push(`/udalost/${event.slug}` as never)}
           className="rounded-lg border border-amber-500/70 bg-amber-500/15 px-4 py-2.5"
         >
           <Text className="text-sm font-semibold text-amber-200">

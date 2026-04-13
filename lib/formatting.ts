@@ -46,11 +46,11 @@ export function dayHeadingPrague(iso: string): string {
     year: 'numeric',
     timeZone: 'Europe/Prague',
   });
-  const fullDate = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+  const capitalized = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
 
-  if (diff === 0) return `Dnes · ${fullDate}`;
-  if (diff === 1) return `Zítra · ${fullDate}`;
-  if (diff === 2) return `Pozítří · ${fullDate}`;
+  if (diff === 0) return `Dnes · ${rawDate}`;
+  if (diff === 1) return `Zítra · ${rawDate}`;
+  if (diff === 2) return `Pozítří · ${rawDate}`;
 
   const todayDow = new Date(todayYmd + 'T12:00:00Z').getUTCDay() || 7;
   const eventDow = new Date(eventYmd + 'T12:00:00Z').getUTCDay() || 7;
@@ -62,12 +62,12 @@ export function dayHeadingPrague(iso: string): string {
   };
   const daysToSunday = 7 - todayDow;
   if (diff > 0 && diff <= daysToSunday) {
-    return `${TENTO[eventDow]} ${fullDate}`;
+    return `${TENTO[eventDow]} ${rawDate}`;
   }
   if (diff > daysToSunday && diff <= daysToSunday + 7) {
-    return `${PRISTI[eventDow]} ${fullDate}`;
+    return `${PRISTI[eventDow]} ${rawDate}`;
   }
-  return fullDate;
+  return capitalized;
 }
 
 export function formatWhenLine(

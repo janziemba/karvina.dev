@@ -8,10 +8,10 @@ export function dateRangeLabel(r: DateRange): string {
   const m: Record<DateRange, string> = {
     dnes: 'Dnes',
     zitra: 'Zítra',
-    'tento-vikend': 'Tento víkend',
-    'pristi-vikend': 'Příští víkend',
     'tento-tyden': 'Tento týden',
+    'tento-vikend': 'Tento víkend',
     'pristi-tyden': 'Příští týden',
+    'pristi-vikend': 'Příští víkend',
   };
   return m[r] ?? r;
 }

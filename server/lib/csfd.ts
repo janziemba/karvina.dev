@@ -18,13 +18,22 @@ function cleanFilmTitle(raw: string): string {
 
 type CsfdResult = { rating: number; url: string };
 
-async function lookupCsfd(rawTitle: string): Promise<CsfdResult | undefined> {
+function extractYear(text: string): number | undefined {
+  const m = text.match(/\b(19|20)\d{2}\b/);
+  return m ? Number(m[0]) : undefined;
+}
+
+async function lookupCsfd(rawTitle: string, description?: string): Promise<CsfdResult | undefined> {
   const title = cleanFilmTitle(rawTitle);
   if (!title) return undefined;
+  const year = extractYear(rawTitle) ?? (description ? extractYear(description) : undefined);
   try {
-    const results = await csfd.search(title);
-    const film = results.movies?.[0];
-    if (!film) return undefined;
+    const results = await csfd.search(year ? `${title} ${year}` : title);
+    const movies = results.movies ?? [];
+    if (movies.length === 0) return undefined;
+    const film =
+      (year && movies.find((m: Record<string, unknown>) => m.year === year)) ||
+      movies[0];
     const detail = await csfd.movie(film.id);
     if (!detail.rating) return undefined;
     return { rating: detail.rating, url: detail.url ?? film.url };
@@ -39,15 +48,20 @@ export async function enrichCsfdRatings(
   const kinoEvents = events.filter((e) => e.category === 'kino' && !e.csfdRating);
   if (kinoEvents.length === 0) return events;
 
-  const uniqueTitles = [...new Set(kinoEvents.map((e) => e.title))];
+  const titleDesc = new Map<string, string | undefined>();
+  for (const e of kinoEvents) {
+    if (!titleDesc.has(e.title)) titleDesc.set(e.title, e.description);
+  }
+
   const csfdByTitle = new Map<string, CsfdResult>();
+  const uniqueTitles = [...titleDesc.keys()];
 
   const BATCH = 5;
   for (let i = 0; i < uniqueTitles.length; i += BATCH) {
     const slice = uniqueTitles.slice(i, i + BATCH);
     await Promise.all(
       slice.map(async (title) => {
-        const result = await lookupCsfd(title);
+        const result = await lookupCsfd(title, titleDesc.get(title));
         if (result) csfdByTitle.set(title, result);
       }),
     );
