@@ -1,11 +1,15 @@
 import type { DateRange } from './types';
 
-export const ALL_DATE_RANGES: DateRange[] = ['dnes', 'zitra', 'tento-tyden', 'pristi-tyden'];
+export const ALL_DATE_RANGES: DateRange[] = [
+  'dnes', 'zitra', 'tento-vikend', 'pristi-vikend', 'tento-tyden', 'pristi-tyden',
+];
 
 export function dateRangeLabel(r: DateRange): string {
   const m: Record<DateRange, string> = {
     dnes: 'Dnes',
     zitra: 'Zítra',
+    'tento-vikend': 'Tento víkend',
+    'pristi-vikend': 'Příští víkend',
     'tento-tyden': 'Tento týden',
     'pristi-tyden': 'Příští týden',
   };
@@ -48,6 +52,18 @@ export function dateRangeBounds(range: DateRange): [string, string] {
     case 'zitra': {
       const tomorrow = addDays(today, 1);
       return [tomorrow, tomorrow];
+    }
+    case 'tento-vikend': {
+      const dow = dayOfWeek(today);
+      const saturday = addDays(today, 6 - dow);
+      const sunday = addDays(saturday, 1);
+      return [saturday, sunday];
+    }
+    case 'pristi-vikend': {
+      const dow = dayOfWeek(today);
+      const nextSaturday = addDays(today, 13 - dow);
+      const nextSunday = addDays(nextSaturday, 1);
+      return [nextSaturday, nextSunday];
     }
     case 'tento-tyden': {
       const dow = dayOfWeek(today);

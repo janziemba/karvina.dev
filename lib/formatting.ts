@@ -24,13 +24,42 @@ export function ymdPragueFromIso(iso: string): string {
 export function dayHeadingPrague(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('cs-CZ', {
+
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Prague',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const eventYmd = fmt.format(d);
+  const todayYmd = fmt.format(new Date());
+
+  const diff =
+    (new Date(eventYmd + 'T12:00:00Z').getTime() -
+      new Date(todayYmd + 'T12:00:00Z').getTime()) /
+    86400000;
+
+  const fullDate = d.toLocaleDateString('cs-CZ', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'Europe/Prague',
   });
+
+  if (diff === 0) return `Dnes · ${fullDate}`;
+  if (diff === 1) return `Zítra · ${fullDate}`;
+  if (diff === 2) return `Pozítří · ${fullDate}`;
+
+  const todayDow = new Date(todayYmd + 'T12:00:00Z').getUTCDay() || 7;
+  const daysToSunday = 7 - todayDow;
+  if (diff > 0 && diff <= daysToSunday) {
+    return `Tento ${fullDate}`;
+  }
+  if (diff > daysToSunday && diff <= daysToSunday + 7) {
+    return `Příští ${fullDate}`;
+  }
+  return fullDate;
 }
 
 export function formatWhenLine(

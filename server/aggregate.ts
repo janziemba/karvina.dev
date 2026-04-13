@@ -1,5 +1,6 @@
 import type { AggregatedEvent, EventsResponse, SourceError } from './types';
 import { enrichCsfdRatings } from './lib/csfd';
+import { enrichIDivadloRatings } from './lib/idivadlo';
 import { partitionLongRunning } from './lib/longRunning';
 import { classifyEvents } from './lib/targetAudience';
 import { filterUpcomingEvents } from './lib/upcoming';
@@ -67,7 +68,8 @@ export async function collectAllEvents(): Promise<EventsResponse> {
   }
   const upcoming = filterUpcomingEvents(events);
   const classified = await classifyEvents(upcoming);
-  const withRatings = await enrichCsfdRatings(classified);
+  const withCsfd = await enrichCsfdRatings(classified);
+  const withRatings = await enrichIDivadloRatings(withCsfd);
   const { regular, longRunning } = partitionLongRunning(withRatings);
   regular.sort((a, b) => a.start.localeCompare(b.start));
   longRunning.sort((a, b) => a.start.localeCompare(b.start));

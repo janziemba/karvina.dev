@@ -10,7 +10,7 @@ export type EventCategory =
 
 export type TargetAudience = 'deti' | 'mladistvi' | 'dospeli' | 'seniori';
 
-export type DateRange = 'dnes' | 'zitra' | 'tento-tyden' | 'pristi-tyden';
+export type DateRange = 'dnes' | 'zitra' | 'tento-vikend' | 'pristi-vikend' | 'tento-tyden' | 'pristi-tyden';
 
 export type AggregatedEvent = {
   id: string;
@@ -29,6 +29,8 @@ export type AggregatedEvent = {
   targetAudience?: TargetAudience;
   csfdRating?: number;
   csfdUrl?: string;
+  iDivadloRating?: number;
+  iDivadloUrl?: string;
 };
 
 export type SourceError = {

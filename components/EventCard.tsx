@@ -23,6 +23,8 @@ type EventRow = {
   targetAudience: string;
   csfdRating?: number;
   csfdUrl?: string;
+  iDivadloRating?: number;
+  iDivadloUrl?: string;
   isLongRunning: boolean;
 };
 
@@ -146,6 +148,17 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
         >
           <Text className="mt-2 text-sm font-medium text-amber-400">
             ČSFD {event.csfdRating} %
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {event.iDivadloRating ? (
+        <Pressable
+          onPress={() => event.iDivadloUrl && Linking.openURL(event.iDivadloUrl)}
+          disabled={!event.iDivadloUrl}
+        >
+          <Text className="mt-2 text-sm font-medium text-rose-400">
+            i-divadlo {event.iDivadloRating} %
           </Text>
         </Pressable>
       ) : null}

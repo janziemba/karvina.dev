@@ -37,6 +37,7 @@ type EventRow = {
   category: string;
   targetAudience: string;
   csfdRating: number;
+  iDivadloRating: number;
   isLongRunning: boolean;
   durationMinutes: number;
 };

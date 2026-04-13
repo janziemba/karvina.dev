@@ -22,6 +22,8 @@ const _schema = i.schema({
       targetAudience: i.string().optional().indexed(),
       csfdRating: i.number().optional(),
       csfdUrl: i.string().optional(),
+      iDivadloRating: i.number().optional(),
+      iDivadloUrl: i.string().optional(),
       isLongRunning: i.boolean().indexed(),
     }),
   },

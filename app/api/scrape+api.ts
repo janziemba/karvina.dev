@@ -30,6 +30,8 @@ function eventToRow(ev: AggregatedEvent, isLongRunning: boolean) {
     targetAudience: ev.targetAudience ?? 'dospeli',
     csfdRating: ev.csfdRating ?? 0,
     csfdUrl: ev.csfdUrl ?? '',
+    iDivadloRating: ev.iDivadloRating ?? 0,
+    iDivadloUrl: ev.iDivadloUrl ?? '',
     isLongRunning,
   };
 }
