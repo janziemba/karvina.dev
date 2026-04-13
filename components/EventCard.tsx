@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Linking, Modal, Platform, Pressable, ScrollView, Text, View, Image } from 'react-native';
+import { router } from 'expo-router';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
 import type { EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryBadgeClasses } from '@/lib/eventCategory';
@@ -65,7 +66,12 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
     <View className="flex-1 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
       <View className="flex-row flex-wrap items-start justify-between gap-2">
         <View className="flex-row flex-wrap gap-1.5">
-          <Pressable onPress={() => onFilterCategory?.(cat)}>
+          <Pressable
+            onPress={() => onFilterCategory?.(cat)}
+            accessibilityLabel="Filtrovat tuto kategorii"
+            accessibilityRole="button"
+            {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto kategorii' } as never : {})}
+          >
             <Text
               className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeCls}`}
             >
@@ -73,7 +79,12 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
             </Text>
           </Pressable>
           {aud !== 'dospeli' && (
-            <Pressable onPress={() => onFilterAudience?.(aud)}>
+            <Pressable
+              onPress={() => onFilterAudience?.(aud)}
+              accessibilityLabel="Filtrovat tuto cílovou skupinu"
+              accessibilityRole="button"
+              {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto cílovou skupinu' } as never : {})}
+            >
               <Text
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${audBadgeCls}`}
               >
@@ -174,11 +185,11 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
 
       <View className="mt-4 flex-row flex-wrap gap-2">
         <Pressable
-          onPress={() => Linking.openURL(event.url)}
+          onPress={() => router.push(`/event/${event.id}` as never)}
           className="rounded-lg border border-amber-500/70 bg-amber-500/15 px-4 py-2.5"
         >
           <Text className="text-sm font-semibold text-amber-200">
-            Podrobnosti
+            Detail
           </Text>
         </Pressable>
       </View>

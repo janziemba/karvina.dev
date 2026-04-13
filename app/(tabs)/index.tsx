@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -109,6 +109,7 @@ function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
 }
 
 export default function EventsScreen() {
+  const scrollRef = useRef<ScrollView>(null);
   const { isLoading, error, data } = db.useQuery({ events: {} });
   const [filters, setFilters] = useState<Filters>({ search: '', category: '', targetAudience: '', dateRange: '', freeOnly: false });
 
@@ -131,11 +132,17 @@ export default function EventsScreen() {
   const dayGroups = useMemo(() => groupByDay(regular), [regular]);
 
   const handleFilterCategory = useCallback(
-    (c: EventCategory) => setFilters((f) => ({ ...f, category: f.category === c ? '' : c })),
+    (c: EventCategory) => {
+      setFilters((f) => ({ ...f, category: f.category === c ? '' : c }));
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    },
     [],
   );
   const handleFilterAudience = useCallback(
-    (a: TargetAudience) => setFilters((f) => ({ ...f, targetAudience: f.targetAudience === a ? '' : a })),
+    (a: TargetAudience) => {
+      setFilters((f) => ({ ...f, targetAudience: f.targetAudience === a ? '' : a }));
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    },
     [],
   );
 
@@ -161,6 +168,7 @@ export default function EventsScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#020617' }} edges={['top']}>
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-6"
       >

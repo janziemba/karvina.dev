@@ -12,6 +12,7 @@ type TeamFeed = {
   shortLabel: string;
   durationMinutes: number;
   venueNote?: string;
+  websiteUrl?: string;
 };
 
 const TEAM_IMAGES: Record<string, string> = {
@@ -27,12 +28,14 @@ const TEAMS: TeamFeed[] = [
     programUrl: 'https://www.livesport.cz/tym/mfk-karvina/dKoDZLRL/program/',
     shortLabel: 'MFK Karviná',
     durationMinutes: 120,
+    websiteUrl: 'https://www.mfkkarvina.cz/index.asp?cover=nezobrazit',
   },
   {
     participantId: 'xb3USRr8',
     programUrl: 'https://www.livesport.cz/tym/karvina/xb3USRr8/program/',
     shortLabel: 'HCB Karviná',
     durationMinutes: 100,
+    websiteUrl: 'https://www.hcb-karvina.cz/',
   },
   {
     participantId: 'KQjRVGTH',
@@ -231,7 +234,7 @@ function rowToEvent(row: ParsedRow, team: TeamFeed, nowMs: number): AggregatedEv
     venue: team.venueNote,
     durationMinutes: team.durationMinutes,
     start: startDayIso,
-    url,
+    url: team.websiteUrl ?? url,
     source: SOURCE,
     sourceLabel: LABEL,
     category: 'sport',
