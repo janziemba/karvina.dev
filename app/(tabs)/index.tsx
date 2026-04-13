@@ -67,6 +67,17 @@ function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
   });
 }
 
+function isNotPast(e: EventRow): boolean {
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Prague',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const endDay = ymdPragueFromIso(e.end || e.start);
+  return endDay >= today;
+}
+
 function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
   const sorted = [...events].sort((a, b) => {
     const cmp = a.start.localeCompare(b.start);
@@ -97,14 +108,15 @@ export default function EventsScreen() {
   const allEvents = (data?.events ?? []) as unknown as EventRow[];
 
   const { regular, longRunning, totalCount, visibleCount } = useMemo(() => {
-    const reg = allEvents.filter((e) => !e.isLongRunning);
-    const lr = allEvents.filter((e) => e.isLongRunning);
+    const current = allEvents.filter(isNotPast);
+    const reg = current.filter((e) => !e.isLongRunning);
+    const lr = current.filter((e) => e.isLongRunning);
     const filteredReg = applyFilters(reg, filters);
     const filteredLr = applyFilters(lr, filters);
     return {
       regular: filteredReg,
       longRunning: filteredLr,
-      totalCount: allEvents.length,
+      totalCount: current.length,
       visibleCount: filteredReg.length + filteredLr.length,
     };
   }, [allEvents, filters]);

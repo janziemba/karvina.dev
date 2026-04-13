@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import EventCard from './EventCard';
 import type { EventCategory, TargetAudience } from '@/lib/types';
 
@@ -16,7 +16,7 @@ export default function LongRunningSection({
   if (events.length === 0) return null;
 
   return (
-    <View className="gap-4">
+    <View className="gap-3">
       <View>
         <Text className="text-xl font-semibold text-amber-200/90">
           Dlouhodobé akce
@@ -25,14 +25,22 @@ export default function LongRunningSection({
           Výstavy a podobné akce na delší období.
         </Text>
       </View>
-      {events.map((e) => (
-        <EventCard
-          key={e.id}
-          event={e}
-          onFilterCategory={onFilterCategory}
-          onFilterAudience={onFilterAudience}
-        />
-      ))}
+      <FlatList
+        data={events}
+        keyExtractor={(e) => e.id}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 12 }}
+        renderItem={({ item }) => (
+          <View style={{ width: 300 }}>
+            <EventCard
+              event={item}
+              onFilterCategory={onFilterCategory}
+              onFilterAudience={onFilterAudience}
+            />
+          </View>
+        )}
+      />
     </View>
   );
 }

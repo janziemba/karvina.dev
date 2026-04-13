@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import EventCard from './EventCard';
 import { dayHeadingPrague } from '@/lib/formatting';
 import type { EventCategory, TargetAudience } from '@/lib/types';
@@ -17,18 +17,26 @@ export default function DaySection({
   onFilterAudience?: (a: TargetAudience) => void;
 }) {
   return (
-    <View className="gap-4">
+    <View className="gap-3">
       <Text className="text-lg font-semibold text-amber-100/90">
         {dayHeadingPrague(dayIso)}
       </Text>
-      {events.map((e) => (
-        <EventCard
-          key={e.id}
-          event={e}
-          onFilterCategory={onFilterCategory}
-          onFilterAudience={onFilterAudience}
-        />
-      ))}
+      <FlatList
+        data={events}
+        keyExtractor={(e) => e.id}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 12 }}
+        renderItem={({ item }) => (
+          <View style={{ width: 300 }}>
+            <EventCard
+              event={item}
+              onFilterCategory={onFilterCategory}
+              onFilterAudience={onFilterAudience}
+            />
+          </View>
+        )}
+      />
     </View>
   );
 }
