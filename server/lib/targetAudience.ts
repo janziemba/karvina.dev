@@ -18,7 +18,7 @@ const classificationSchema = z.object({
       index: z.number(),
       targetAudience: z.enum(['deti', 'mladistvi', 'dospeli', 'seniori']),
       category: z.enum([
-        'koncert',
+        'koncerty',
         'divadlo',
         'kino',
         'sport',

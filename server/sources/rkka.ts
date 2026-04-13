@@ -129,6 +129,23 @@ function isSkippableRkkaDetailImageSrc(src: string): boolean {
   return false;
 }
 
+function parseRkkaDetailVenue(html: string): string | undefined {
+  const $ = cheerio.load(html);
+  const venueStrong = $('strong')
+    .toArray()
+    .find((el) => $(el).text().includes('Místo konání'));
+  if (!venueStrong) return undefined;
+  const next = $(venueStrong).next('a');
+  if (next.length) {
+    const text = next.text().replace(/\s+/g, ' ').trim();
+    if (text) return text;
+  }
+  const parent = $(venueStrong).parent();
+  const raw = parent.text().replace(/\s+/g, ' ').trim();
+  const after = raw.replace(/^.*Místo\s+konání\s*:?\s*/i, '').trim();
+  return after || undefined;
+}
+
 function parseRkkaDetailImage(html: string): string | undefined {
   const og = extractOgImageFromHtml(html);
   if (og && !isSkippableRkkaDetailImageSrc(og)) {
@@ -293,13 +310,11 @@ export async function fetchRkkaEvents(): Promise<AggregatedEvent[]> {
   const merged = [...byId.values()];
   return Promise.all(
     merged.map(async (ev) => {
-      if (ev.imageUrl) {
-        return ev;
-      }
       try {
         const detailHtml = await fetchText(ev.url);
-        const fromDetail = parseRkkaDetailImage(detailHtml);
-        return fromDetail ? { ...ev, imageUrl: fromDetail } : ev;
+        const imageUrl = ev.imageUrl || parseRkkaDetailImage(detailHtml);
+        const venue = parseRkkaDetailVenue(detailHtml) || ev.venue;
+        return { ...ev, ...(imageUrl ? { imageUrl } : {}), venue };
       } catch {
         return ev;
       }

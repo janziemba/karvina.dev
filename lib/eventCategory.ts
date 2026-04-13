@@ -1,8 +1,19 @@
+import {
+  Music,
+  Theater,
+  Film,
+  Trophy,
+  Image,
+  Mic,
+  GraduationCap,
+  LayoutGrid,
+} from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import type { EventCategory } from './types';
 
 export function categoryLabel(c: EventCategory): string {
   const m: Record<EventCategory, string> = {
-    koncert: 'Koncert',
+    koncerty: 'Koncerty',
     divadlo: 'Divadlo',
     kino: 'Kino',
     sport: 'Sport',
@@ -14,9 +25,23 @@ export function categoryLabel(c: EventCategory): string {
   return m[c] ?? c;
 }
 
+export function categoryIcon(c: EventCategory): LucideIcon {
+  const m: Record<EventCategory, LucideIcon> = {
+    koncerty: Music,
+    divadlo: Theater,
+    kino: Film,
+    sport: Trophy,
+    vystavy: Image,
+    'prednasky-besedy': Mic,
+    'kurzy-workshopy': GraduationCap,
+    ostatni: LayoutGrid,
+  };
+  return m[c] ?? LayoutGrid;
+}
+
 export function categoryBadgeClasses(c: EventCategory): string {
   const m: Record<EventCategory, string> = {
-    koncert: 'bg-violet-900/60 text-violet-100 border-violet-700/50',
+    koncerty: 'bg-violet-900/60 text-violet-100 border-violet-700/50',
     divadlo: 'bg-rose-900/50 text-rose-100 border-rose-700/50',
     kino: 'bg-blue-950/70 text-blue-100 border-blue-500/45',
     sport: 'bg-emerald-900/50 text-emerald-100 border-emerald-700/50',
@@ -29,7 +54,7 @@ export function categoryBadgeClasses(c: EventCategory): string {
 }
 
 const ALL_CATEGORIES: EventCategory[] = [
-  'koncert',
+  'koncerty',
   'divadlo',
   'kino',
   'sport',

@@ -44,6 +44,7 @@ export async function fetchDokoranEvents(): Promise<AggregatedEvent[]> {
       imageUrl,
       start,
       end,
+      venue: 'Lodičky Dokořán',
       url: PAGE_URL,
       source: SOURCE,
       sourceLabel: LABEL,

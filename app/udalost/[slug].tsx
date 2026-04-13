@@ -15,9 +15,10 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
 import db from '@/lib/db';
 import type { EventCategory, TargetAudience } from '@/lib/types';
-import { categoryLabel, categoryBadgeClasses } from '@/lib/eventCategory';
-import { audienceLabel, audienceBadgeClasses } from '@/lib/targetAudience';
+import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
+import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
+import { venueMapsUrl } from '@/lib/venueAddress';
 
 export default function EventDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -89,17 +90,23 @@ export default function EventDetailScreen() {
         </Pressable>
 
         <View className="flex-row flex-wrap gap-1.5">
-          <Text
-            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${categoryBadgeClasses(cat)}`}
-          >
-            {categoryLabel(cat)}
-          </Text>
+          <Pressable onPress={() => router.replace(`/?kat=${cat}`)}>
+            <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${categoryBadgeClasses(cat)}`}>
+              {(() => { const Icon = categoryIcon(cat); return <Icon size={12} color="currentColor" />; })()}
+              <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
+                {categoryLabel(cat)}
+              </Text>
+            </View>
+          </Pressable>
           {aud !== 'dospeli' && (
-            <Text
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${audienceBadgeClasses(aud)}`}
-            >
-              {audienceLabel(aud)}
-            </Text>
+            <Pressable onPress={() => router.replace(`/?pro=${aud}`)}>
+              <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${audienceBadgeClasses(aud)}`}>
+                {(() => { const Icon = audienceIcon(aud); return <Icon size={12} color="currentColor" />; })()}
+                <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
+                  {audienceLabel(aud)}
+                </Text>
+              </View>
+            </Pressable>
           )}
         </View>
 
@@ -156,7 +163,9 @@ export default function EventDetailScreen() {
           {venue ? (
             <View className="flex-row gap-2">
               <Text className="text-sm text-slate-500">Místo:</Text>
-              <Text className="flex-1 text-sm text-slate-200">{venue}</Text>
+              <Pressable className="flex-1" onPress={() => Linking.openURL(venueMapsUrl(venue))}>
+                <Text className="text-sm text-amber-400 underline">{venue}</Text>
+              </Pressable>
             </View>
           ) : null}
 

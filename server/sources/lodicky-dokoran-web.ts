@@ -66,6 +66,7 @@ export async function fetchLodickyDokoranWebEvents(): Promise<AggregatedEvent[]>
       id,
       title,
       imageUrl,
+      venue: 'Lodičky Dokořán',
       start,
       url,
       source: SOURCE,

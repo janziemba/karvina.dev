@@ -3,7 +3,7 @@ import type { EventCategory } from '../types';
 export function inferEventCategory(combinedText: string): EventCategory {
   const x = combinedText.toLowerCase();
   if (x.includes('koncert')) {
-    return 'koncert';
+    return 'koncerty';
   }
   if (x.includes('divadlo') || x.includes('představení') || x.includes('predstaveni')) {
     return 'divadlo';

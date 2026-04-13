@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View, ScrollView, Platform } from 'react-native';
 import type { DateRange, EventCategory, TargetAudience } from '@/lib/types';
-import { categoryLabel, ALL_CATEGORIES } from '@/lib/eventCategory';
-import { audienceLabel, ALL_AUDIENCES } from '@/lib/targetAudience';
+import { categoryLabel, categoryIcon, categoryBadgeClasses, ALL_CATEGORIES } from '@/lib/eventCategory';
+import { audienceLabel, audienceIcon, audienceBadgeClasses, ALL_AUDIENCES } from '@/lib/targetAudience';
 import { dateRangeLabel, ALL_DATE_RANGES } from '@/lib/dateRange';
 
 type Filters = {
@@ -137,30 +137,28 @@ export default function FilterBar({
                   Vše
                 </Text>
               </Pressable>
-              {ALL_CATEGORIES.map((c) => (
-                <Pressable
-                  key={c}
-                  onPress={() =>
-                    onChange({
-                      ...filters,
-                      category: filters.category === c ? '' : c,
-                    })
-                  }
-                  className={`rounded-full border px-3 py-1.5 ${
-                    filters.category === c
-                      ? 'border-amber-500 bg-amber-500/20'
-                      : 'border-slate-700 bg-slate-800'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-medium ${
-                      filters.category === c ? 'text-amber-200' : 'text-slate-300'
-                    }`}
+              {ALL_CATEGORIES.map((c) => {
+                const Icon = categoryIcon(c);
+                const active = filters.category === c;
+                return (
+                  <Pressable
+                    key={c}
+                    onPress={() =>
+                      onChange({
+                        ...filters,
+                        category: active ? '' : c,
+                      })
+                    }
                   >
-                    {categoryLabel(c)}
-                  </Text>
-                </Pressable>
-              ))}
+                    <View className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${active ? categoryBadgeClasses(c) : 'border-slate-700 bg-slate-800'}`}>
+                      <Icon size={12} color={active ? 'currentColor' : '#cbd5e1'} />
+                      <Text className={`text-xs font-medium ${active ? '' : 'text-slate-300'}`} style={active ? { color: 'inherit' } : undefined}>
+                        {categoryLabel(c)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
           </View>
 
@@ -187,30 +185,28 @@ export default function FilterBar({
                   Vše
                 </Text>
               </Pressable>
-              {ALL_AUDIENCES.map((a) => (
-                <Pressable
-                  key={a}
-                  onPress={() =>
-                    onChange({
-                      ...filters,
-                      targetAudience: filters.targetAudience === a ? '' : a,
-                    })
-                  }
-                  className={`rounded-full border px-3 py-1.5 ${
-                    filters.targetAudience === a
-                      ? 'border-amber-500 bg-amber-500/20'
-                      : 'border-slate-700 bg-slate-800'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-medium ${
-                      filters.targetAudience === a ? 'text-amber-200' : 'text-slate-300'
-                    }`}
+              {ALL_AUDIENCES.map((a) => {
+                const Icon = audienceIcon(a);
+                const active = filters.targetAudience === a;
+                return (
+                  <Pressable
+                    key={a}
+                    onPress={() =>
+                      onChange({
+                        ...filters,
+                        targetAudience: active ? '' : a,
+                      })
+                    }
                   >
-                    {audienceLabel(a)}
-                  </Text>
-                </Pressable>
-              ))}
+                    <View className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${active ? audienceBadgeClasses(a) : 'border-slate-700 bg-slate-800'}`}>
+                      <Icon size={12} color={active ? 'currentColor' : '#cbd5e1'} />
+                      <Text className={`text-xs font-medium ${active ? '' : 'text-slate-300'}`} style={active ? { color: 'inherit' } : undefined}>
+                        {audienceLabel(a)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
           </View>
 

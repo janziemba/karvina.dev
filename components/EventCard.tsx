@@ -3,9 +3,10 @@ import { Linking, Modal, Platform, Pressable, ScrollView, Text, View, Image } fr
 import { router } from 'expo-router';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
 import type { EventCategory, TargetAudience } from '@/lib/types';
-import { categoryLabel, categoryBadgeClasses } from '@/lib/eventCategory';
-import { audienceLabel, audienceBadgeClasses } from '@/lib/targetAudience';
+import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
+import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
+import { venueMapsUrl } from '@/lib/venueAddress';
 
 type EventRow = {
   id: string;
@@ -70,11 +71,12 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
             accessibilityRole="button"
             {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto kategorii' } as never : {})}
           >
-            <Text
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeCls}`}
-            >
-              {categoryLabel(cat)}
-            </Text>
+            <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${badgeCls}`}>
+              {(() => { const Icon = categoryIcon(cat); return <Icon size={12} color="currentColor" />; })()}
+              <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
+                {categoryLabel(cat)}
+              </Text>
+            </View>
           </Pressable>
           {aud !== 'dospeli' && (
             <Pressable
@@ -83,11 +85,12 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
               accessibilityRole="button"
               {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto cílovou skupinu' } as never : {})}
             >
-              <Text
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${audBadgeCls}`}
-              >
-                {audienceLabel(aud)}
-              </Text>
+              <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${audBadgeCls}`}>
+                {(() => { const Icon = audienceIcon(aud); return <Icon size={12} color="currentColor" />; })()}
+                <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
+                  {audienceLabel(aud)}
+                </Text>
+              </View>
             </Pressable>
           )}
         </View>
@@ -141,7 +144,9 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
       </Text>
 
       {vClean ? (
-        <Text className="mt-2 text-sm text-slate-400">{vClean}</Text>
+        <Pressable className="mt-2" onPress={() => Linking.openURL(venueMapsUrl(vClean))}>
+          <Text className="text-sm text-slate-400">{vClean}</Text>
+        </Pressable>
       ) : null}
 
       {event.description ? (

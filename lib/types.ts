@@ -1,5 +1,5 @@
 export type EventCategory =
-  | 'koncert'
+  | 'koncerty'
   | 'divadlo'
   | 'kino'
   | 'sport'
