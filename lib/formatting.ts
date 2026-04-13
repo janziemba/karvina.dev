@@ -52,12 +52,19 @@ export function dayHeadingPrague(iso: string): string {
   if (diff === 2) return `Pozítří · ${fullDate}`;
 
   const todayDow = new Date(todayYmd + 'T12:00:00Z').getUTCDay() || 7;
+  const eventDow = new Date(eventYmd + 'T12:00:00Z').getUTCDay() || 7;
+  const TENTO: Record<number, string> = {
+    1: 'Toto', 2: 'Toto', 3: 'Tato', 4: 'Tento', 5: 'Tento', 6: 'Tato', 7: 'Tato',
+  };
+  const PRISTI: Record<number, string> = {
+    1: 'Příští', 2: 'Příští', 3: 'Příští', 4: 'Příští', 5: 'Příští', 6: 'Příští', 7: 'Příští',
+  };
   const daysToSunday = 7 - todayDow;
   if (diff > 0 && diff <= daysToSunday) {
-    return `Tento ${fullDate}`;
+    return `${TENTO[eventDow]} ${fullDate}`;
   }
   if (diff > daysToSunday && diff <= daysToSunday + 7) {
-    return `Příští ${fullDate}`;
+    return `${PRISTI[eventDow]} ${fullDate}`;
   }
   return fullDate;
 }
