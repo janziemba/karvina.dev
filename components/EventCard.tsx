@@ -91,7 +91,6 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
             </Pressable>
           )}
         </View>
-        <Text className="text-xs text-slate-500">{event.sourceLabel}</Text>
       </View>
 
       {event.imageUrl ? (

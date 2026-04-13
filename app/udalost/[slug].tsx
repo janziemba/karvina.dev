@@ -107,7 +107,7 @@ export default function EventDetailScreen() {
           {title}
         </Text>
 
-        <Text className="mt-1 text-xs text-slate-500">{sourceLabel}</Text>
+        <Text className="mt-1 text-xs text-slate-500">Zdroj: {sourceLabel}</Text>
 
         {imageUrl ? (
           <>
@@ -212,7 +212,7 @@ export default function EventDetailScreen() {
             className="rounded-lg border border-amber-500/70 bg-amber-500/15 px-5 py-3"
           >
             <Text className="text-sm font-semibold text-amber-200">
-              Podrobnosti u pořadatele
+              Podrobnosti
             </Text>
           </Pressable>
         </View>

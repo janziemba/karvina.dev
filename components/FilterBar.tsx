@@ -26,7 +26,13 @@ export default function FilterBar({
   totalCount,
   visibleCount,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const hasActiveFilters =
+    filters.search !== '' ||
+    filters.category !== '' ||
+    filters.targetAudience !== '' ||
+    filters.dateRange !== '' ||
+    filters.freeOnly;
+  const [expanded, setExpanded] = useState(hasActiveFilters);
 
   return (
     <View className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">

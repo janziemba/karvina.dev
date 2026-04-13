@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   type NativeScrollEvent,
@@ -8,9 +8,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, router } from 'expo-router';
 import db from '@/lib/db';
 import type { DateRange, EventCategory, TargetAudience } from '@/lib/types';
-import { ymdPragueFromIso } from '@/lib/formatting';
+import { ymdPragueFromIso, monthLabelPrague } from '@/lib/formatting';
 import { dateRangeBounds } from '@/lib/dateRange';
 import FilterBar from '@/components/FilterBar';
 import DaySection from '@/components/DaySection';
@@ -23,6 +24,42 @@ type Filters = {
   dateRange: DateRange | '';
   freeOnly: boolean;
 };
+
+const VALID_CATEGORIES = new Set<string>([
+  'koncert', 'divadlo', 'kino', 'sport', 'vystavy',
+  'prednasky-besedy', 'kurzy-workshopy', 'ostatni',
+]);
+const VALID_AUDIENCES = new Set<string>(['deti', 'mladistvi', 'dospeli', 'seniori']);
+const VALID_DATE_RANGES = new Set<string>([
+  'dnes', 'zitra', 'tento-vikend', 'pristi-vikend', 'tento-tyden', 'pristi-tyden',
+]);
+
+function filtersFromParams(params: Record<string, string | string[]>): Filters {
+  const str = (key: string) => {
+    const v = params[key];
+    return typeof v === 'string' ? v : '';
+  };
+  const kat = str('kat');
+  const pro = str('pro');
+  const kdy = str('kdy');
+  return {
+    search: str('q'),
+    category: VALID_CATEGORIES.has(kat) ? (kat as EventCategory) : '',
+    targetAudience: VALID_AUDIENCES.has(pro) ? (pro as TargetAudience) : '',
+    dateRange: VALID_DATE_RANGES.has(kdy) ? (kdy as DateRange) : '',
+    freeOnly: str('zdarma') === '1',
+  };
+}
+
+function filtersToParams(f: Filters): Record<string, string> {
+  const p: Record<string, string> = {};
+  if (f.search) p.q = f.search;
+  if (f.category) p.kat = f.category;
+  if (f.targetAudience) p.pro = f.targetAudience;
+  if (f.dateRange) p.kdy = f.dateRange;
+  if (f.freeOnly) p.zdarma = '1';
+  return p;
+}
 
 type EventRow = {
   id: string;
@@ -114,7 +151,13 @@ function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
 export default function EventsScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const { isLoading, error, data } = db.useQuery({ events: {} });
-  const [filters, setFilters] = useState<Filters>({ search: '', category: '', targetAudience: '', dateRange: '', freeOnly: false });
+  const params = useLocalSearchParams();
+  const filters = useMemo(() => filtersFromParams(params), [params]);
+
+  const setFilters = useCallback((next: Filters) => {
+    const qs = new URLSearchParams(filtersToParams(next)).toString();
+    router.replace(qs ? `/?${qs}` : '/' );
+  }, []);
 
   const allEvents = (data?.events ?? []) as unknown as EventRow[];
 
@@ -136,9 +179,12 @@ export default function EventsScreen() {
   const dayGroups = useMemo(() => groupByDay(regular), [regular]);
   const [visibleDayCount, setVisibleDayCount] = useState(DAYS_PER_PAGE);
 
-  useEffect(() => {
-    setVisibleDayCount(DAYS_PER_PAGE);
-  }, [filters]);
+  const paramsKey = JSON.stringify(params);
+  const prevParamsKey = useRef(paramsKey);
+  if (prevParamsKey.current !== paramsKey) {
+    prevParamsKey.current = paramsKey;
+    if (visibleDayCount !== DAYS_PER_PAGE) setVisibleDayCount(DAYS_PER_PAGE);
+  }
 
   const visibleDayGroups = useMemo(
     () => dayGroups.slice(0, visibleDayCount),
@@ -148,17 +194,17 @@ export default function EventsScreen() {
 
   const handleFilterCategory = useCallback(
     (c: EventCategory) => {
-      setFilters((f) => ({ ...f, category: f.category === c ? '' : c }));
+      setFilters({ ...filters, category: filters.category === c ? '' : c });
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     },
-    [],
+    [filters, setFilters],
   );
   const handleFilterAudience = useCallback(
     (a: TargetAudience) => {
-      setFilters((f) => ({ ...f, targetAudience: f.targetAudience === a ? '' : a }));
+      setFilters({ ...filters, targetAudience: filters.targetAudience === a ? '' : a });
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     },
-    [],
+    [filters, setFilters],
   );
 
   const handleScroll = useCallback(
@@ -251,15 +297,32 @@ export default function EventsScreen() {
               <View className="border-t border-slate-800" />
             )}
 
-            {visibleDayGroups.map((g) => (
-              <DaySection
-                key={g.day}
-                dayIso={g.events[0]?.start ?? g.day}
-                events={g.events}
-                onFilterCategory={handleFilterCategory}
-                onFilterAudience={handleFilterAudience}
-              />
-            ))}
+            {visibleDayGroups.map((g, i) => {
+              const iso = g.events[0]?.start ?? g.day;
+              const month = iso.slice(0, 7);
+              const prevMonth = i > 0
+                ? (visibleDayGroups[i - 1].events[0]?.start ?? visibleDayGroups[i - 1].day).slice(0, 7)
+                : null;
+              const showMonthHeader = month !== prevMonth;
+
+              return (
+                <View key={g.day}>
+                  {showMonthHeader && (
+                    <View className="mb-4 mt-2 border-b border-slate-700 pb-2">
+                      <Text className="text-base font-semibold tracking-wide text-slate-300">
+                        {monthLabelPrague(iso)}
+                      </Text>
+                    </View>
+                  )}
+                  <DaySection
+                    dayIso={iso}
+                    events={g.events}
+                    onFilterCategory={handleFilterCategory}
+                    onFilterAudience={handleFilterAudience}
+                  />
+                </View>
+              );
+            })}
 
             {hasMoreDays && (
               <ActivityIndicator size="small" color="#f59e0b" style={{ marginTop: 8 }} />

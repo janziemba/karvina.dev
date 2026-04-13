@@ -82,6 +82,16 @@ export function formatWhenLine(
   return time ? `${dateStr} · ${time}` : dateStr;
 }
 
+export function monthLabelPrague(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const raw = d.toLocaleDateString('cs-CZ', {
+    month: 'long',
+    timeZone: 'Europe/Prague',
+  });
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 export function stripVenueNoise(s: string): string {
   let t = s
     .replace(/\s*NEN[ÍI]\s+AKCE\s+M\u011bDK\s*/gi, ' ')
