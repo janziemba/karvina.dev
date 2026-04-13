@@ -151,6 +151,21 @@ function eventFromLd(ld: Record<string, unknown>): AggregatedEvent | null {
       ? String((ld.location as Record<string, unknown>).name ?? '').trim()
       : '';
   const venue = placeName || undefined;
+
+  let price: string | undefined;
+  const offers = ld.offers;
+  if (Array.isArray(offers) && offers.length > 0) {
+    const o = offers[0] as Record<string, unknown>;
+    if (o.price !== undefined) {
+      price = `${o.price} ${o.priceCurrency ?? 'Kč'}`;
+    }
+  } else if (offers && typeof offers === 'object') {
+    const o = offers as Record<string, unknown>;
+    if (o.price !== undefined) {
+      price = `${o.price} ${o.priceCurrency ?? 'Kč'}`;
+    }
+  }
+
   const id = makeEventId([SOURCE, url, startD.toISOString()]);
   return {
     id,
@@ -159,6 +174,7 @@ function eventFromLd(ld: Record<string, unknown>): AggregatedEvent | null {
     imageUrl: ldImageUrl(ld.image),
     time: pragueHmFromDate(startD),
     venue,
+    price,
     start,
     url,
     source: SOURCE,

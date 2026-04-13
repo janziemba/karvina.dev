@@ -80,6 +80,8 @@ export async function fetchHardCafeEvents(): Promise<AggregatedEvent[]> {
     if (!titlePart) continue;
 
     const time = parseTime(rest);
+    const priceMatch = rest.match(/VSTUPNÉ:\s*(.+?)(?:\s*klub|$)/i);
+    const price = priceMatch?.[1]?.replace(/\s+/g, ' ').trim() || undefined;
     const url = i < htmlBlocks.length ? findDetailUrl(htmlBlocks[i]) : PAGE_URL;
 
     const id = makeEventId([SOURCE, titlePart, start]);
@@ -88,6 +90,7 @@ export async function fetchHardCafeEvents(): Promise<AggregatedEvent[]> {
       title: titlePart,
       time,
       venue: VENUE,
+      price,
       start,
       url,
       source: SOURCE,

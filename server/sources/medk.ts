@@ -74,6 +74,7 @@ type MedkDetailFields = {
   time?: string;
   venue?: string;
   description?: string;
+  price?: string;
 };
 
 function parseMedkDetail(html: string): MedkDetailFields {
@@ -98,6 +99,8 @@ function parseMedkDetail(html: string): MedkDetailFields {
       }
     } else if (th.includes('Místo konání')) {
       out.venue = val;
+    } else if (th.includes('Vstupné')) {
+      out.price = val;
     }
   });
   const descText = $('.description').first().text().replace(/\s+/g, ' ').trim();
@@ -178,6 +181,7 @@ export async function fetchMedkEvents(): Promise<AggregatedEvent[]> {
           description: d.description ?? ev.description,
           time: d.time,
           venue: venue || undefined,
+          price: d.price,
         };
       } catch {
         return ev;

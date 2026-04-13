@@ -24,6 +24,7 @@ const _schema = i.schema({
       csfdUrl: i.string().optional(),
       iDivadloRating: i.number().optional(),
       iDivadloUrl: i.string().optional(),
+      price: i.string().optional(),
       isLongRunning: i.boolean().indexed(),
     }),
   },

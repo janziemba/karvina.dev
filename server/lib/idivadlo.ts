@@ -33,8 +33,12 @@ function parseDetailRatings(html: string): number | undefined {
 
 function parseFirstSearchResultUrl(html: string): string | undefined {
   const $ = cheerio.load(html);
+  const $section = $('section')
+    .filter((_, el) => $(el).find('h1.page-title').text().includes('Výsledek hledání'));
+  if (!$section.length) return undefined;
+
   let found: string | undefined;
-  $('a[href^="/divadlo/"]').each((_, a) => {
+  $section.find('a[href^="/divadlo/"]').each((_, a) => {
     if (found) return;
     const href = $(a).attr('href') ?? '';
     const parts = href.split('/').filter(Boolean);

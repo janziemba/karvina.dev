@@ -19,6 +19,7 @@ type Filters = {
   category: EventCategory | '';
   targetAudience: TargetAudience | '';
   dateRange: DateRange | '';
+  freeOnly: boolean;
 };
 
 type EventRow = {
@@ -38,6 +39,7 @@ type EventRow = {
   targetAudience: string;
   csfdRating: number;
   iDivadloRating: number;
+  price: string;
   isLongRunning: boolean;
   durationMinutes: number;
 };
@@ -58,6 +60,10 @@ function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
     if (startBound && endBound) {
       const eventDay = ymdPragueFromIso(e.start);
       if (eventDay < startBound || eventDay > endBound) return false;
+    }
+    if (filters.freeOnly) {
+      const p = (e.price ?? '').toLowerCase();
+      if (!p.includes('zdarma') && !p.includes('free') && p !== '0 kč' && p !== '0' && p !== '') return false;
     }
     if (q) {
       const hay =
@@ -104,7 +110,7 @@ function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
 
 export default function EventsScreen() {
   const { isLoading, error, data } = db.useQuery({ events: {} });
-  const [filters, setFilters] = useState<Filters>({ search: '', category: '', targetAudience: '', dateRange: '' });
+  const [filters, setFilters] = useState<Filters>({ search: '', category: '', targetAudience: '', dateRange: '', freeOnly: false });
 
   const allEvents = (data?.events ?? []) as unknown as EventRow[];
 
@@ -156,7 +162,7 @@ export default function EventsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: '#020617' }} edges={['top']}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerClassName="max-w-3xl w-full self-center px-4 pb-20 pt-6"
+        contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-6"
       >
         <View className="border-b border-slate-800 pb-6">
           <Text className="text-sm font-medium uppercase tracking-wider text-amber-500/90">

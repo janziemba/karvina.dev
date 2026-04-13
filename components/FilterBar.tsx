@@ -10,6 +10,7 @@ type Filters = {
   category: EventCategory | '';
   targetAudience: TargetAudience | '';
   dateRange: DateRange | '';
+  freeOnly: boolean;
 };
 
 type Props = {
@@ -206,6 +207,23 @@ export default function FilterBar({
               ))}
             </ScrollView>
           </View>
+
+          <Pressable
+            onPress={() => onChange({ ...filters, freeOnly: !filters.freeOnly })}
+            className={`self-start rounded-full border px-3 py-1.5 ${
+              filters.freeOnly
+                ? 'border-emerald-500 bg-emerald-500/20'
+                : 'border-slate-700 bg-slate-800'
+            }`}
+          >
+            <Text
+              className={`text-xs font-medium ${
+                filters.freeOnly ? 'text-emerald-200' : 'text-slate-300'
+              }`}
+            >
+              Pouze zdarma
+            </Text>
+          </Pressable>
         </View>
       )}
     </View>

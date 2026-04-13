@@ -25,6 +25,7 @@ type EventRow = {
   csfdUrl?: string;
   iDivadloRating?: number;
   iDivadloUrl?: string;
+  price?: string;
   isLongRunning: boolean;
 };
 
@@ -61,7 +62,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
   );
 
   return (
-    <View className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+    <View className="flex-1 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
       <View className="flex-row flex-wrap items-start justify-between gap-2">
         <View className="flex-row flex-wrap gap-1.5">
           <Pressable onPress={() => onFilterCategory?.(cat)}>
@@ -147,7 +148,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
           disabled={!event.csfdUrl}
         >
           <Text className="mt-2 text-sm font-medium text-amber-400">
-            ČSFD {event.csfdRating} %
+            Hodnocení na ČSFD.cz: {event.csfdRating} %
           </Text>
         </Pressable>
       ) : null}
@@ -158,12 +159,18 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
           disabled={!event.iDivadloUrl}
         >
           <Text className="mt-2 text-sm font-medium text-rose-400">
-            i-divadlo {event.iDivadloRating} %
+            Hodnocení na i-divadlo.cz: {event.iDivadloRating} %
           </Text>
         </Pressable>
       ) : null}
 
       <Text className="mt-3 text-sm text-slate-300">{when}</Text>
+
+      {event.price ? (
+        <Text className="mt-1 text-sm text-emerald-400">
+          {event.price}
+        </Text>
+      ) : null}
 
       <View className="mt-4 flex-row flex-wrap gap-2">
         <Pressable
@@ -171,7 +178,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
           className="rounded-lg border border-amber-500/70 bg-amber-500/15 px-4 py-2.5"
         >
           <Text className="text-sm font-semibold text-amber-200">
-            Detail u pořadatele
+            Podrobnosti
           </Text>
         </Pressable>
       </View>

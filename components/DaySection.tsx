@@ -26,7 +26,7 @@ export default function DaySection({
         keyExtractor={(e) => e.id}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 12 }}
+        contentContainerStyle={{ gap: 12, alignItems: 'stretch' }}
         renderItem={({ item }) => (
           <View style={{ width: 300 }}>
             <EventCard

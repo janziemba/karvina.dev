@@ -31,6 +31,7 @@ export type AggregatedEvent = {
   csfdUrl?: string;
   iDivadloRating?: number;
   iDivadloUrl?: string;
+  price?: string;
 };
 
 export type SourceError = {

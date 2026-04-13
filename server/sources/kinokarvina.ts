@@ -99,6 +99,16 @@ export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
       const venueKey = $item.find('.skratenyNazovIkona').first().text().trim();
       const venue = VENUE_MAP[venueKey] ?? 'Kino Centrum';
 
+      let price: string | undefined;
+      const priceMatch = $item
+        .find('.iconWrapper a[title]')
+        .first()
+        .attr('title')
+        ?.match(/(\d+),?-?\s*Kč/);
+      if (priceMatch) {
+        price = `${priceMatch[1]} Kč`;
+      }
+
       const times: string[] = [];
       $item.find('.times a, .times span.disabled-time').each((__, el) => {
         const raw = $(el).text().replace(/\s+/g, ' ').trim();
@@ -122,6 +132,7 @@ export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
           title: titleBase,
           time: hm,
           venue,
+          price,
           start: startDay,
           url,
           source: SOURCE,
