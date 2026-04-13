@@ -23,7 +23,7 @@ export async function fetchDokoranEvents(): Promise<AggregatedEvent[]> {
   }
   const range = parseDokoranRange(dateText);
   const descHtml = $root.find('.description').first().html() ?? '';
-  const description = stripHtml(descHtml).slice(0, 500) || undefined;
+  const description = stripHtml(descHtml).slice(0, 2000) || undefined;
   let imageUrl: string | undefined;
   const imgSrc = $root.find('.description img').first().attr('src');
   if (imgSrc && !imgSrc.includes('hit.php') && !imgSrc.includes('1x1')) {

@@ -105,7 +105,7 @@ function parseMedkDetail(html: string): MedkDetailFields {
   });
   const descText = $('.description').first().text().replace(/\s+/g, ' ').trim();
   if (descText) {
-    out.description = descText.slice(0, 500);
+    out.description = descText.slice(0, 2000);
   }
   return out;
 }

@@ -39,13 +39,14 @@ export function dayHeadingPrague(iso: string): string {
       new Date(todayYmd + 'T12:00:00Z').getTime()) /
     86400000;
 
-  const fullDate = d.toLocaleDateString('cs-CZ', {
+  const rawDate = d.toLocaleDateString('cs-CZ', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'Europe/Prague',
   });
+  const fullDate = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
 
   if (diff === 0) return `Dnes · ${fullDate}`;
   if (diff === 1) return `Zítra · ${fullDate}`;

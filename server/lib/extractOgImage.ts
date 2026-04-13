@@ -22,7 +22,7 @@ export function extractMetaDescriptionFromHtml(html: string): string | undefined
   for (const re of patterns) {
     const m = html.match(re);
     if (m && m[1].trim()) {
-      return m[1].replace(/\s+/g, ' ').trim().slice(0, 500);
+      return m[1].replace(/\s+/g, ' ').trim().slice(0, 2000);
     }
   }
   return undefined;

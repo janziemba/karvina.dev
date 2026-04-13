@@ -145,7 +145,7 @@ function eventFromLd(ld: Record<string, unknown>): AggregatedEvent | null {
   const start = toIsoUtcNoon(yy, mo, dd);
   const descRaw = ld.description;
   const description =
-    typeof descRaw === 'string' ? descRaw.replace(/\s+/g, ' ').trim().slice(0, 400) : undefined;
+    typeof descRaw === 'string' ? descRaw.replace(/\s+/g, ' ').trim().slice(0, 2000) : undefined;
   const placeName =
     ld.location && typeof ld.location === 'object'
       ? String((ld.location as Record<string, unknown>).name ?? '').trim()

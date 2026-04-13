@@ -1,6 +1,7 @@
 import { id } from '@instantdb/admin';
 import adminDb from '../../lib/db.server';
 import { collectAllEvents } from '../../server/aggregate';
+import { makeSlug } from '../../server/lib/id';
 import type { AggregatedEvent } from '../../lib/types';
 
 const CRON_SECRET = process.env.CRON_SECRET ?? '';
@@ -15,6 +16,7 @@ function authOk(request: Request): boolean {
 function eventToRow(ev: AggregatedEvent, isLongRunning: boolean) {
   return {
     eventId: ev.id,
+    slug: makeSlug(ev.title, ev.id),
     title: ev.title,
     description: ev.description ?? '',
     imageUrl: ev.imageUrl ?? '',

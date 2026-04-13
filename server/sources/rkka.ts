@@ -247,7 +247,7 @@ function parsePage($: cheerio.CheerioAPI): AggregatedEvent[] {
       const em = parsed.em ?? parsed.tm;
       blurb = `${padHm(parsed.th, parsed.tm)}–${padHm(eh, em)} · ${blurb}`.trim();
     }
-    const description = blurb.length > 0 ? blurb.slice(0, 400) : undefined;
+    const description = blurb.length > 0 ? blurb.slice(0, 2000) : undefined;
     const id = makeEventId([SOURCE, url, start, endSame ?? '']);
     let imageUrl: string | undefined;
     const $listImg = $box.find('.box-image img.wp-post-image').first();

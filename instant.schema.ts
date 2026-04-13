@@ -7,6 +7,7 @@ const _schema = i.schema({
     }),
     events: i.entity({
       eventId: i.string().unique().indexed(),
+      slug: i.string().optional().unique().indexed(),
       title: i.string(),
       description: i.string().optional(),
       imageUrl: i.string().optional(),

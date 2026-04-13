@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   Text,
   View,
@@ -25,6 +26,7 @@ type Filters = {
 type EventRow = {
   id: string;
   eventId: string;
+  slug: string;
   title: string;
   description: string;
   imageUrl: string;
@@ -112,6 +114,7 @@ export default function EventsScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const { isLoading, error, data } = db.useQuery({ events: {} });
   const [filters, setFilters] = useState<Filters>({ search: '', category: '', targetAudience: '', dateRange: '', freeOnly: false });
+  const [scraping, setScraping] = useState(false);
 
   const allEvents = (data?.events ?? []) as unknown as EventRow[];
 
@@ -145,6 +148,17 @@ export default function EventsScreen() {
     },
     [],
   );
+
+  const handleScrape = useCallback(async () => {
+    setScraping(true);
+    try {
+      await fetch('/api/scrape', { method: 'POST' });
+    } catch {
+      /* ignore – data refreshes via InstantDB */
+    } finally {
+      setScraping(false);
+    }
+  }, []);
 
   if (isLoading) {
     return (
@@ -239,6 +253,15 @@ export default function EventsScreen() {
           <Text className="mt-2 text-center text-xs text-slate-500">
             Chybu můžete nahlásit na ziemba.jan@icloud.com
           </Text>
+          <Pressable
+            onPress={handleScrape}
+            disabled={scraping}
+            className="mt-4 self-center"
+          >
+            <Text className={`text-xs ${scraping ? 'text-slate-600' : 'text-slate-500 underline'}`}>
+              {scraping ? 'Aktualizuji…' : 'Aktualizovat data'}
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>

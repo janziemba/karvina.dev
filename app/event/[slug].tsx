@@ -20,12 +20,12 @@ import { audienceLabel, audienceBadgeClasses } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
 
 export default function EventDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { slug } = useLocalSearchParams<{ slug: string }>();
   const { isLoading, data } = db.useQuery({ events: {} });
   const [imageOpen, setImageOpen] = useState(false);
 
   const event = (data?.events ?? []).find(
-    (e: Record<string, unknown>) => e.id === id,
+    (e: Record<string, unknown>) => e.slug === slug || e.id === slug,
   ) as Record<string, unknown> | undefined;
 
   const renderViewerImage = useCallback(

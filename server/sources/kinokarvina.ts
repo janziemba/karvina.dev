@@ -32,7 +32,7 @@ function parseFilmDetailPage(html: string): FilmDetail {
   const $ = cheerio.load(html);
   const imageUrl = extractOgImageFromHtml(html) || undefined;
   const description =
-    $('#popis').text().replace(/\s+/g, ' ').trim().slice(0, 500) || undefined;
+    $('#popis').text().replace(/\s+/g, ' ').trim().slice(0, 2000) || undefined;
   return { imageUrl, description };
 }
 
