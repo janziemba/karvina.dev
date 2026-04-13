@@ -27,8 +27,8 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Publish native OTA update
-        run: eas update --auto --non-interactive
+      # - name: Publish native OTA update
+      #   run: eas update --auto --non-interactive
 
       - name: Export & deploy web to production
         run: |
