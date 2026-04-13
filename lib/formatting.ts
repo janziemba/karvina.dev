@@ -5,7 +5,6 @@ export function formatPragueDate(iso: string): string {
     weekday: 'short',
     day: 'numeric',
     month: 'numeric',
-    year: 'numeric',
     timeZone: 'Europe/Prague',
   });
 }
@@ -43,7 +42,6 @@ export function dayHeadingPrague(iso: string): string {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    year: 'numeric',
     timeZone: 'Europe/Prague',
   });
   const capitalized = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);

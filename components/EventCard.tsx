@@ -45,12 +45,9 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
   const badgeCls = categoryBadgeClasses(cat);
   const audBadgeCls = audienceBadgeClasses(aud);
   const vClean = event.venue ? stripVenueNoise(event.venue) : '';
-  const when = formatWhenLine(
-    event.start,
-    event.time || undefined,
-    event.end || undefined,
-    event.isLongRunning,
-  );
+  const when = event.isLongRunning
+    ? formatWhenLine(event.start, event.time || undefined, event.end || undefined, true)
+    : event.time || undefined;
 
   const renderViewerImage = useCallback(
     (uri: string) => (
@@ -176,7 +173,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
         </Pressable>
       ) : null}
 
-      <Text className="mt-3 text-sm text-slate-300">{when}</Text>
+      {when ? <Text className="mt-3 text-sm text-slate-300">{when}</Text> : null}
 
       {event.price ? (
         <Text className="mt-1 text-sm text-emerald-400">
