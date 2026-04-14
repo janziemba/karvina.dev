@@ -1,12 +1,9 @@
-import { useCallback, useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, Text, View, Image } from 'react-native';
+import { Platform, Pressable, Text, View, Image } from 'react-native';
 import { router } from 'expo-router';
-import { GestureViewer } from 'react-native-gesture-image-viewer';
 import type { EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
 import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
-import { venueMapsUrl } from '@/lib/venueAddress';
 
 type EventRow = {
   id: string;
@@ -34,13 +31,9 @@ type EventRow = {
 
 type Props = {
   event: EventRow;
-  onFilterCategory?: (c: EventCategory) => void;
-  onFilterAudience?: (a: TargetAudience) => void;
 };
 
-export default function EventCard({ event, onFilterCategory, onFilterAudience }: Props) {
-  const [imageOpen, setImageOpen] = useState(false);
-
+export default function EventCard({ event }: Props) {
   const cat = event.category as EventCategory;
   const aud = (event.targetAudience || 'dospeli') as TargetAudience;
   const badgeCls = categoryBadgeClasses(cat);
@@ -50,94 +43,36 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
     ? formatWhenLine(event.start, event.time || undefined, event.end || undefined, true)
     : event.time || undefined;
 
-  const renderViewerImage = useCallback(
-    (uri: string) => (
-      <Image
-        source={{ uri }}
-        style={{ width: '100%', height: '100%' }}
-        resizeMode="contain"
-      />
-    ),
-    [],
-  );
-
   return (
     <Pressable
       onPress={() => router.push(`/udalost/${event.slug}` as never)}
       className="flex-1 border border-slate-800 bg-slate-900/60 overflow-hidden"
     >
       {event.imageUrl ? (
-        <>
-          <Pressable onPress={() => setImageOpen(true)}>
-            <View className="aspect-square overflow-hidden bg-slate-950/40">
-              <Image
-                source={{ uri: event.imageUrl }}
-                className="h-full w-full"
-                resizeMode="contain"
-              />
-            </View>
-          </Pressable>
-          <Modal visible={imageOpen} transparent animationType="fade">
-            <GestureViewer
-              data={[event.imageUrl]}
-              renderItem={renderViewerImage}
-              ListComponent={ScrollView}
-              onDismiss={() => setImageOpen(false)}
-              maxZoomScale={4}
-              enableDoubleTapZoom
-              enablePinchZoom
-              backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
-            />
-            <Pressable
-              onPress={() => setImageOpen(false)}
-              style={{
-                position: 'absolute',
-                top: 48,
-                right: 16,
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                backgroundColor: 'rgba(0,0,0,0.6)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 10,
-              }}
-            >
-              <Text style={{ color: '#fff', fontSize: 22, lineHeight: 24 }}>✕</Text>
-            </Pressable>
-          </Modal>
-        </>
+        <View className="aspect-square overflow-hidden bg-slate-950/40">
+          <Image
+            source={{ uri: event.imageUrl }}
+            className="h-full w-full"
+            resizeMode="contain"
+          />
+        </View>
       ) : null}
 
       <View className="px-5 pb-5">
         <View className="flex-row flex-wrap gap-1.5 mt-5">
-          <Pressable
-            onPress={() => onFilterCategory?.(cat)}
-            accessibilityLabel="Filtrovat tuto kategorii"
-            accessibilityRole="button"
-            {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto kategorii' } as never : {})}
-          >
-            <View className={`flex-row items-center gap-1 border px-2.5 py-0.5 ${badgeCls}`}>
-              {(() => { const Icon = categoryIcon(cat); return <Icon size={12} color="currentColor" />; })()}
+          <View className={`flex-row items-center gap-1 border px-2.5 py-0.5 ${badgeCls}`}>
+            {(() => { const Icon = categoryIcon(cat); return <Icon size={12} color="currentColor" />; })()}
+            <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
+              {categoryLabel(cat)}
+            </Text>
+          </View>
+          {aud !== 'dospeli' && (
+            <View className={`flex-row items-center gap-1 border px-2.5 py-0.5 ${audBadgeCls}`}>
+              {(() => { const Icon = audienceIcon(aud); return <Icon size={12} color="currentColor" />; })()}
               <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
-                {categoryLabel(cat)}
+                {audienceLabel(aud)}
               </Text>
             </View>
-          </Pressable>
-          {aud !== 'dospeli' && (
-            <Pressable
-              onPress={() => onFilterAudience?.(aud)}
-              accessibilityLabel="Filtrovat tuto cílovou skupinu"
-              accessibilityRole="button"
-              {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto cílovou skupinu' } as never : {})}
-            >
-              <View className={`flex-row items-center gap-1 border px-2.5 py-0.5 ${audBadgeCls}`}>
-                {(() => { const Icon = audienceIcon(aud); return <Icon size={12} color="currentColor" />; })()}
-                <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
-                  {audienceLabel(aud)}
-                </Text>
-              </View>
-            </Pressable>
           )}
         </View>
 
@@ -146,9 +81,7 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
         </Text>
 
         {vClean ? (
-          <Pressable className="mt-2" onPress={() => Linking.openURL(venueMapsUrl(vClean))}>
-            <Text className="text-sm text-slate-400">{vClean}</Text>
-          </Pressable>
+          <Text className="mt-2 text-sm text-slate-400">{vClean}</Text>
         ) : null}
 
         {event.description ? (
@@ -158,25 +91,15 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
         ) : null}
 
         {event.csfdRating ? (
-          <Pressable
-            onPress={() => event.csfdUrl && Linking.openURL(event.csfdUrl)}
-            disabled={!event.csfdUrl}
-          >
-            <Text className="mt-2 text-sm font-medium text-amber-400">
-              Hodnocení na ČSFD.cz: {event.csfdRating} %
-            </Text>
-          </Pressable>
+          <Text className="mt-2 text-sm font-medium text-amber-400">
+            Hodnocení na ČSFD.cz: {event.csfdRating} %
+          </Text>
         ) : null}
 
         {event.iDivadloRating ? (
-          <Pressable
-            onPress={() => event.iDivadloUrl && Linking.openURL(event.iDivadloUrl)}
-            disabled={!event.iDivadloUrl}
-          >
-            <Text className="mt-2 text-sm font-medium text-amber-400">
-              Hodnocení na i-divadlo.cz: {event.iDivadloRating} %
-            </Text>
-          </Pressable>
+          <Text className="mt-2 text-sm font-medium text-amber-400">
+            Hodnocení na i-divadlo.cz: {event.iDivadloRating} %
+          </Text>
         ) : null}
 
         {when ? <Text className="mt-3 text-sm text-slate-300">{when}</Text> : null}

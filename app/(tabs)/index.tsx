@@ -193,21 +193,6 @@ export default function EventsScreen() {
   );
   const hasMoreDays = visibleDayCount < dayGroups.length;
 
-  const handleFilterCategory = useCallback(
-    (c: EventCategory) => {
-      setFilters({ ...filters, category: filters.category === c ? '' : c });
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-    },
-    [filters, setFilters],
-  );
-  const handleFilterAudience = useCallback(
-    (a: TargetAudience) => {
-      setFilters({ ...filters, targetAudience: filters.targetAudience === a ? '' : a });
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-    },
-    [filters, setFilters],
-  );
-
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
@@ -293,11 +278,7 @@ export default function EventsScreen() {
           </Text>
         ) : (
           <View className="mt-8 gap-10">
-            <LongRunningSection
-              events={longRunning}
-              onFilterCategory={handleFilterCategory}
-              onFilterAudience={handleFilterAudience}
-            />
+            <LongRunningSection events={longRunning} />
 
             {longRunning.length > 0 && dayGroups.length > 0 && (
               <View className="border-t border-slate-800" />
@@ -320,12 +301,7 @@ export default function EventsScreen() {
                       </Text>
                     </View>
                   )}
-                  <DaySection
-                    dayIso={iso}
-                    events={g.events}
-                    onFilterCategory={handleFilterCategory}
-                    onFilterAudience={handleFilterAudience}
-                  />
+                  <DaySection dayIso={iso} events={g.events} />
                 </View>
               );
             })}

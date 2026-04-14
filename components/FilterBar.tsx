@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, Text, TextInput, View, ScrollView, Platform } from 'react-native';
 import type { DateRange, EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryIcon, categoryBadgeClasses, ALL_CATEGORIES } from '@/lib/eventCategory';
@@ -20,6 +19,14 @@ type Props = {
   visibleCount: number;
 };
 
+const DEFAULT_FILTERS: Filters = {
+  search: '',
+  category: '',
+  targetAudience: '',
+  dateRange: '',
+  freeOnly: false,
+};
+
 export default function FilterBar({
   filters,
   onChange,
@@ -32,24 +39,13 @@ export default function FilterBar({
     filters.targetAudience !== '' ||
     filters.dateRange !== '' ||
     filters.freeOnly;
-  const [expanded, setExpanded] = useState(hasActiveFilters);
-
   return (
     <View className="border border-slate-800 bg-slate-900/40 p-4">
-      <Pressable
-        onPress={() => setExpanded((p) => !p)}
-        className="flex-row items-center justify-between"
-      >
-        <Text className="text-sm font-medium text-slate-400">
-          Filtry · {visibleCount} z {totalCount}
-        </Text>
-        <Text className="text-xs text-slate-500">
-          {expanded ? '▲ Skrýt' : '▼ Zobrazit'}
-        </Text>
-      </Pressable>
+      <Text className="text-sm font-medium text-slate-400">
+        Filtry · {visibleCount} z {totalCount}
+      </Text>
 
-      {expanded && (
-        <View className="mt-4 gap-3">
+      <View className="mt-4 gap-3">
           <View>
             <Text className="mb-1 text-sm text-slate-400">Hledat</Text>
             <TextInput
@@ -212,6 +208,7 @@ export default function FilterBar({
 
           <Pressable
             onPress={() => onChange({ ...filters, freeOnly: !filters.freeOnly })}
+            style={{ marginTop: 8 }}
             className={`self-start border px-3 py-1.5 ${
               filters.freeOnly
                 ? 'border-emerald-500 bg-emerald-500/20'
@@ -226,8 +223,19 @@ export default function FilterBar({
               Pouze zdarma
             </Text>
           </Pressable>
-        </View>
-      )}
+
+          {hasActiveFilters && (
+            <Pressable
+              onPress={() => onChange(DEFAULT_FILTERS)}
+              style={{ marginTop: 8 }}
+              className="self-start border border-slate-700 bg-slate-800 px-3 py-1.5"
+            >
+              <Text className="text-xs font-medium text-slate-300">
+                Resetovat filtry
+              </Text>
+            </Pressable>
+          )}
+      </View>
     </View>
   );
 }

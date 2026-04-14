@@ -1,17 +1,12 @@
 import { FlatList, Text, View } from 'react-native';
 import EventCard from './EventCard';
-import type { EventCategory, TargetAudience } from '@/lib/types';
 
 type EventRow = Parameters<typeof EventCard>[0]['event'];
 
 export default function LongRunningSection({
   events,
-  onFilterCategory,
-  onFilterAudience,
 }: {
   events: EventRow[];
-  onFilterCategory?: (c: EventCategory) => void;
-  onFilterAudience?: (a: TargetAudience) => void;
 }) {
   if (events.length === 0) return null;
 
@@ -33,11 +28,7 @@ export default function LongRunningSection({
         contentContainerStyle={{ gap: 12, alignItems: 'stretch' }}
         renderItem={({ item }) => (
           <View style={{ width: 300 }}>
-            <EventCard
-              event={item}
-              onFilterCategory={onFilterCategory}
-              onFilterAudience={onFilterAudience}
-            />
+            <EventCard event={item} />
           </View>
         )}
       />
