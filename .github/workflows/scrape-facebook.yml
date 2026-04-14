@@ -1,0 +1,32 @@
+name: Scrape Facebook Events
+
+on:
+  schedule:
+    - cron: '0 10 * * *'  # daily at 10:00 UTC (12:00 Prague)
+  workflow_dispatch:       # allow manual trigger
+
+jobs:
+  scrape:
+    name: Scrape Facebook → InstantDB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Facebook scraper
+        env:
+          INSTANT_APP_ID: ${{ secrets.INSTANT_APP_ID }}
+          INSTANT_APP_ADMIN_TOKEN: ${{ secrets.INSTANT_APP_ADMIN_TOKEN }}
+        run: node scripts/scrape-facebook-to-db.mjs

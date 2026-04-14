@@ -13,7 +13,6 @@ import { fetchLivesportKarvinaEvents } from './sources/livesport-karvina';
 import { fetchGooutKarvinaEvents } from './sources/goout-karvina';
 import { deduplicateCrossSources } from './lib/dedup';
 import { fetchHardCafeEvents } from './sources/hardcafe';
-import { fetchFacebookEvents } from './sources/facebook';
 
 type SourceJob = {
   id: string;
@@ -30,7 +29,6 @@ const SOURCES: SourceJob[] = [
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
   { id: 'hardcafe', run: fetchHardCafeEvents },
-  { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 75000 },
 ];
 
 const PER_SOURCE_MS = 12000;
