@@ -9,35 +9,61 @@ function normalize(title: string): string {
     .trim();
 }
 
-function wordSet(s: string): Set<string> {
-  return new Set(s.split(/\s+/).filter(Boolean));
+function trigrams(s: string): Set<string> {
+  const out = new Set<string>();
+  for (let i = 0; i <= s.length - 3; i++) {
+    out.add(s.slice(i, i + 3));
+  }
+  return out;
 }
 
-function jaccard(a: Set<string>, b: Set<string>): number {
+function jaccardSets(a: Set<string>, b: Set<string>): number {
   if (a.size === 0 && b.size === 0) return 1;
   let intersection = 0;
-  for (const w of a) {
-    if (b.has(w)) intersection++;
+  for (const v of a) {
+    if (b.has(v)) intersection++;
   }
   const union = a.size + b.size - intersection;
   return union === 0 ? 0 : intersection / union;
 }
 
-const JACCARD_THRESHOLD = 0.75;
+function wordSet(s: string): Set<string> {
+  return new Set(s.split(/\s+/).filter(Boolean));
+}
+
+const TRIGRAM_THRESHOLD = 0.55;
+const WORD_JACCARD_THRESHOLD = 0.75;
 
 function isTitleMatch(normA: string, normB: string): boolean {
   if (normA === normB) return true;
   if (normA.includes(normB) || normB.includes(normA)) return true;
-  return jaccard(wordSet(normA), wordSet(normB)) >= JACCARD_THRESHOLD;
+  // Trigram similarity handles Czech inflection (different word endings)
+  if (normA.length >= 6 && normB.length >= 6) {
+    if (jaccardSets(trigrams(normA), trigrams(normB)) >= TRIGRAM_THRESHOLD) return true;
+  }
+  if (jaccardSets(wordSet(normA), wordSet(normB)) >= WORD_JACCARD_THRESHOLD) return true;
+  return false;
 }
 
-function richness(ev: AggregatedEvent): number {
-  let score = 0;
-  if (ev.description) score++;
-  if (ev.imageUrl) score++;
-  if (ev.venue) score++;
-  if (ev.price) score++;
-  if (ev.time) score++;
+const SOURCE_PRIORITY: Record<string, number> = {
+  'medk': 10,
+  'kino-centrum': 10,
+  'rkka': 10,
+  'hardcafe': 10,
+  'lodicky-dokoran': 9,
+  'lodickydokoran-web': 9,
+  'livesport': 8,
+  'goout-karvina': 7,
+  'facebook': 5,
+};
+
+function eventScore(ev: AggregatedEvent): number {
+  let score = SOURCE_PRIORITY[ev.source] ?? 6;
+  if (ev.description) score += 1;
+  if (ev.imageUrl) score += 1;
+  if (ev.venue) score += 1;
+  if (ev.price) score += 1;
+  if (ev.time) score += 1;
   return score;
 }
 
@@ -56,17 +82,17 @@ function mergeFields(keep: AggregatedEvent, drop: AggregatedEvent): AggregatedEv
 
 /**
  * Remove cross-source duplicates by comparing normalized titles within
- * the same start date. When a duplicate pair is found, the event with
- * more populated fields is kept and any missing fields are copied from
- * the other. Ties prefer the non-Facebook source.
+ * the same start date. Uses trigram similarity to handle Czech inflection
+ * (e.g. "prohlídka" vs "prohlídky"). When a duplicate pair is found, the
+ * event with more populated fields is kept and missing fields are copied
+ * from the other.
  */
 export function deduplicateCrossSources(events: AggregatedEvent[]): AggregatedEvent[] {
   const byDate = new Map<string, AggregatedEvent[]>();
   for (const ev of events) {
-    const key = ev.start;
-    const arr = byDate.get(key) ?? [];
+    const arr = byDate.get(ev.start) ?? [];
     arr.push(ev);
-    byDate.set(key, arr);
+    byDate.set(ev.start, arr);
   }
 
   const dropped = new Set<AggregatedEvent>();
@@ -79,26 +105,13 @@ export function deduplicateCrossSources(events: AggregatedEvent[]): AggregatedEv
       if (dropped.has(group[i])) continue;
       for (let j = i + 1; j < group.length; j++) {
         if (dropped.has(group[j])) continue;
-        if (group[i].source === group[j].source) continue;
         if (!isTitleMatch(norms[i], norms[j])) continue;
 
-        const scoreI = richness(group[i]);
-        const scoreJ = richness(group[j]);
+        const scoreI = eventScore(group[i]);
+        const scoreJ = eventScore(group[j]);
 
-        let keep: AggregatedEvent;
-        let drop: AggregatedEvent;
-        if (scoreI > scoreJ) {
-          keep = group[i]; drop = group[j];
-        } else if (scoreJ > scoreI) {
-          keep = group[j]; drop = group[i];
-        } else {
-          // Tied — prefer non-Facebook
-          if (group[j].source === 'facebook') {
-            keep = group[i]; drop = group[j];
-          } else {
-            keep = group[j]; drop = group[i];
-          }
-        }
+        const keep = scoreI >= scoreJ ? group[i] : group[j];
+        const drop = keep === group[i] ? group[j] : group[i];
 
         const merged = mergeFields(keep, drop);
         const keepIdx = group.indexOf(keep);
