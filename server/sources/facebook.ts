@@ -1,4 +1,5 @@
 import { execFile } from 'child_process';
+import { existsSync } from 'fs';
 import { join } from 'path';
 import { inferEventCategory } from '../lib/eventCategory';
 import { makeEventId } from '../lib/id';
@@ -6,7 +7,7 @@ import { toIsoUtcNoon } from '../lib/normalize';
 import type { AggregatedEvent } from '../types';
 
 const SOURCE = 'facebook';
-const SCRIPT_TIMEOUT = 115_000;
+const SCRIPT_TIMEOUT = 70_000;
 
 const CZ_MONTHS: Record<string, number> = {
   ledna: 1, února: 2, března: 3, dubna: 4, května: 5, června: 6,
@@ -118,19 +119,58 @@ function parseCardText(text: string): { title?: string; venue?: string; descript
   return { title, venue, description };
 }
 
+type DetailData = {
+  ogImage: string | null;
+  bodyText: string;
+} | null;
+
 type RawFbCard = {
   fbId: string;
   cardText: string;
   imageUrl: string | null;
   pageLabel: string;
+  detail: DetailData;
 };
+
+function extractDescription(text: string): string | undefined {
+  for (const marker of [
+    /Veřejná\s*\n\s*·?\s*Kdokoli[^\n]*/i,
+    /Public\s*\n\s*·?\s*Anyone[^\n]*/i,
+    /Soukromá\s*\n/i,
+  ]) {
+    const m = text.match(marker);
+    if (!m) continue;
+    const after = text.slice((m.index ?? 0) + m[0].length).trim();
+    const endIdx = after.search(/\n(?:Navrhované události|Suggested events|Soukromí|Privacy)/i);
+    const desc = (endIdx > 0 ? after.slice(0, endIdx) : after.slice(0, 2000)).trim();
+    if (desc.length > 10) return desc.replace(/\s+/g, ' ').slice(0, 2000);
+  }
+  return undefined;
+}
+
+function extractDuration(text: string): number | undefined {
+  const m = text.match(/Trvání:\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?/i)
+    ?? text.match(/Duration:\s*(?:(\d+)\s*hr?)?\s*(?:(\d+)\s*min)?/i);
+  if (!m) return undefined;
+  const total = Number(m[1] || 0) * 60 + Number(m[2] || 0);
+  return total > 0 ? total : undefined;
+}
 
 function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
   const dateInfo = parseFbDateText(raw.cardText);
   if (!dateInfo) return null;
 
-  const { title, venue, description } = parseCardText(raw.cardText);
+  const { title, venue, description: cardDesc } = parseCardText(raw.cardText);
   if (!title) return null;
+
+  // Prefer detail-page data when available
+  const detailDesc = raw.detail ? extractDescription(raw.detail.bodyText) : undefined;
+  const detailDate = raw.detail ? parseFbDateText(raw.detail.bodyText) : null;
+  const description = detailDesc || cardDesc;
+  const imageUrl = raw.detail?.ogImage || raw.imageUrl || undefined;
+  const durationMinutes = raw.detail ? extractDuration(raw.detail.bodyText) : undefined;
+  const time = detailDate?.time || dateInfo.time;
+  const start = detailDate?.start || dateInfo.start;
 
   const combinedText = `${title} ${description ?? ''}`;
 
@@ -138,10 +178,11 @@ function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
     id: makeEventId([SOURCE, raw.fbId]),
     title,
     description,
-    imageUrl: raw.imageUrl || undefined,
-    time: dateInfo.time,
+    imageUrl,
+    time,
     venue,
-    start: dateInfo.start,
+    durationMinutes,
+    start,
     url: `https://www.facebook.com/events/${raw.fbId}`,
     source: SOURCE,
     sourceLabel: `${raw.pageLabel} (Facebook)`,
@@ -151,18 +192,34 @@ function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
 
 function runScript(): Promise<RawFbCard[]> {
   const scriptPath = join(process.cwd(), 'scripts', 'scrape-facebook.mjs');
+  console.log(`[facebook] cwd=${process.cwd()} script=${scriptPath} exists=${existsSync(scriptPath)}`);
+
+  if (!existsSync(scriptPath)) {
+    console.error(`[facebook] script not found at ${scriptPath}`);
+    return Promise.resolve([]);
+  }
+
   return new Promise((resolve) => {
     execFile('node', [scriptPath], { timeout: SCRIPT_TIMEOUT, maxBuffer: 5 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (stderr) console.log(stderr.trimEnd());
       if (err) {
-        console.error('[facebook] script failed:', err.message);
+        console.error(`[facebook] script failed (exit): ${err.message}`);
+        if (stdout) console.error(`[facebook] partial stdout (${stdout.length} bytes): ${stdout.slice(0, 300)}`);
+        resolve([]);
+        return;
+      }
+      if (!stdout || !stdout.trim()) {
+        console.error('[facebook] script returned empty stdout');
         resolve([]);
         return;
       }
       try {
-        resolve(JSON.parse(stdout));
-      } catch {
-        console.error('[facebook] invalid JSON output from script');
+        const data = JSON.parse(stdout);
+        console.log(`[facebook] script returned ${data.length} raw events`);
+        resolve(data);
+      } catch (e) {
+        console.error(`[facebook] JSON parse failed: ${e}`);
+        console.error(`[facebook] stdout preview: ${stdout.slice(0, 300)}`);
         resolve([]);
       }
     });

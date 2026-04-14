@@ -3,8 +3,8 @@
  * Standalone Playwright script for scraping Facebook events.
  * Runs as a child process to avoid Metro bundling playwright.
  *
- * Strategy: extract event data directly from listing pages (title, date,
- * venue are all visible there) instead of visiting each detail page.
+ * Phase 1: Extract basic data from listing pages (title, date, venue, image).
+ * Phase 2: Enrich with detail pages (description, duration) within a time budget.
  * Outputs JSON array to stdout; logs go to stderr.
  */
 import { chromium } from 'playwright';
@@ -19,6 +19,9 @@ const PAGES = [
 
 const MAX_EVENTS_PER_PAGE = 20;
 const NAV_TIMEOUT = 15_000;
+const DETAIL_BUDGET_MS = 60_000;
+
+const log = (msg) => process.stderr.write(`[facebook] ${msg}\n`);
 
 async function dismissOverlays(page) {
   for (const selector of [
@@ -45,15 +48,13 @@ async function dismissOverlays(page) {
   } catch { /* ignore */ }
 }
 
-/**
- * For each event link on the listing page, walk up to the card container
- * and grab its full text content + the event ID.
- */
+// ── Phase 1: Listing pages ──────────────────────────────────────────────────
+
 async function scrapeListingPage(page, listUrl) {
   try {
     await page.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
   } catch {
-    process.stderr.write(`[facebook] failed to load: ${listUrl}\n`);
+    log(`failed to load: ${listUrl}`);
     return [];
   }
 
@@ -74,17 +75,14 @@ async function scrapeListingPage(page, listUrl) {
       if (!m || seen.has(m[1])) continue;
       seen.add(m[1]);
 
-      // Walk up to find the event card container (usually 3-6 levels up)
       let card = anchor;
       for (let i = 0; i < 8; i++) {
         if (!card.parentElement) break;
         card = card.parentElement;
-        // Stop when the card is wide enough to be the main container
         if (card.offsetWidth > 400) break;
       }
 
       const text = card.innerText || '';
-      // Try to grab an image from the card
       const img = card.querySelector('img[src*="fbcdn"], img[src*="facebook"]');
       const imageUrl = img?.src || null;
 
@@ -97,7 +95,33 @@ async function scrapeListingPage(page, listUrl) {
   return cards.slice(0, MAX_EVENTS_PER_PAGE);
 }
 
+// ── Phase 2: Detail pages ───────────────────────────────────────────────────
+
+async function scrapeDetailPage(page, fbId) {
+  const url = `https://www.facebook.com/events/${fbId}`;
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
+  } catch {
+    return null;
+  }
+
+  await dismissOverlays(page);
+  await page.waitForTimeout(1500);
+
+  return page.evaluate(() => {
+    const meta = (prop) =>
+      document.querySelector(`meta[property="${prop}"]`)?.getAttribute('content') ?? '';
+    return {
+      ogImage: meta('og:image') || null,
+      bodyText: document.body.innerText.slice(0, 6000),
+    };
+  });
+}
+
+// ── Main ────────────────────────────────────────────────────────────────────
+
 async function main() {
+  const t0 = Date.now();
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({
@@ -109,25 +133,46 @@ async function main() {
     });
     const page = await context.newPage();
 
-    const allEvents = new Map(); // fbId → { cardText, imageUrl, pageLabel }
+    // Phase 1: listings
+    const allEvents = new Map();
     for (const p of PAGES) {
       try {
         const cards = await scrapeListingPage(page, p.url);
         for (const c of cards) {
           if (!allEvents.has(c.fbId)) {
-            allEvents.set(c.fbId, { ...c, pageLabel: p.label });
+            allEvents.set(c.fbId, { ...c, pageLabel: p.label, detail: null });
           }
         }
-        process.stderr.write(`[facebook] ${p.label}: ${cards.length} events\n`);
+        log(`${p.label}: ${cards.length} events`);
       } catch (e) {
-        process.stderr.write(`[facebook] error ${p.label}: ${e}\n`);
+        log(`error ${p.label}: ${e}`);
       }
     }
+
+    const listingDone = Date.now();
+    log(`listings done in ${((listingDone - t0) / 1000).toFixed(1)}s — ${allEvents.size} unique events`);
+
+    // Phase 2: detail pages within time budget
+    const deadline = t0 + DETAIL_BUDGET_MS;
+    let enriched = 0;
+    for (const [fbId, ev] of allEvents) {
+      if (Date.now() > deadline) {
+        log(`detail budget exhausted after ${enriched} pages`);
+        break;
+      }
+      try {
+        const detail = await scrapeDetailPage(page, fbId);
+        if (detail) {
+          ev.detail = detail;
+          enriched++;
+        }
+      } catch { /* skip */ }
+    }
+    log(`enriched ${enriched}/${allEvents.size} events with detail pages`);
 
     await context.close();
 
     const results = [...allEvents.values()];
-    process.stderr.write(`[facebook] total: ${results.length} unique events\n`);
     process.stdout.write(JSON.stringify(results));
   } finally {
     await browser.close();
@@ -135,6 +180,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  process.stderr.write(`[facebook] fatal: ${e}\n`);
+  log(`fatal: ${e}`);
   process.exit(1);
 });
