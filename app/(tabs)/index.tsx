@@ -3,12 +3,13 @@ import {
   ActivityIndicator,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  ScrollView,
+  Platform,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
+import { PageScrollView, type PageScrollRef } from '@/components/PageScrollView';
 import db from '@/lib/db';
 import type { DateRange, EventCategory, TargetAudience } from '@/lib/types';
 import { ymdPragueFromIso, monthLabelPrague } from '@/lib/formatting';
@@ -149,7 +150,7 @@ function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
 }
 
 export default function EventsScreen() {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<PageScrollRef>(null);
   const { isLoading, error, data } = db.useQuery({ events: {} });
   const params = useLocalSearchParams();
   const filters = useMemo(() => filtersFromParams(params), [params]);
@@ -241,8 +242,13 @@ export default function EventsScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#020617' }} edges={['top']}>
-      <ScrollView
+    <SafeAreaView
+      style={Platform.OS === 'web'
+        ? { minHeight: '100dvh' as never, backgroundColor: '#020617', overflow: 'visible' as never }
+        : { flex: 1, backgroundColor: '#020617' }}
+      edges={['top']}
+    >
+      <PageScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-6"
@@ -329,7 +335,7 @@ export default function EventsScreen() {
             )}
           </View>
         )}
-      </ScrollView>
+      </PageScrollView>
     </SafeAreaView>
   );
 }

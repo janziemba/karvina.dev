@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PageScrollView } from '@/components/PageScrollView';
 import { useLocalSearchParams, router } from 'expo-router';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
 import db from '@/lib/db';
@@ -80,8 +81,13 @@ export default function EventDetailScreen() {
   const iDivadloUrl = event.iDivadloUrl as string | undefined;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#020617' }} edges={['top']}>
-      <ScrollView
+    <SafeAreaView
+      style={Platform.OS === 'web'
+        ? { minHeight: '100dvh' as never, backgroundColor: '#020617', overflow: 'visible' as never }
+        : { flex: 1, backgroundColor: '#020617' }}
+      edges={['top']}
+    >
+      <PageScrollView
         style={{ flex: 1 }}
         contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-4"
       >
@@ -225,7 +231,7 @@ export default function EventDetailScreen() {
             </Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </PageScrollView>
     </SafeAreaView>
   );
 }

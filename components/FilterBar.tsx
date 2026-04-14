@@ -35,7 +35,7 @@ export default function FilterBar({
   const [expanded, setExpanded] = useState(hasActiveFilters);
 
   return (
-    <View className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+    <View className="border border-slate-800 bg-slate-900/40 p-4">
       <Pressable
         onPress={() => setExpanded((p) => !p)}
         className="flex-row items-center justify-between"
@@ -57,7 +57,7 @@ export default function FilterBar({
               onChangeText={(t) => onChange({ ...filters, search: t })}
               placeholder="název, místo, zdroj…"
               placeholderTextColor="#475569"
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
+              className="border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
               autoCapitalize="none"
               autoCorrect={false}
               {...(Platform.OS === 'web' ? { inputMode: 'search' as const } : {})}
@@ -73,7 +73,7 @@ export default function FilterBar({
             >
               <Pressable
                 onPress={() => onChange({ ...filters, dateRange: '' })}
-                className={`rounded-full border px-3 py-1.5 ${
+                className={`border px-3 py-1.5 ${
                   filters.dateRange === ''
                     ? 'border-amber-500 bg-amber-500/20'
                     : 'border-slate-700 bg-slate-800'
@@ -96,7 +96,7 @@ export default function FilterBar({
                       dateRange: filters.dateRange === r ? '' : r,
                     })
                   }
-                  className={`rounded-full border px-3 py-1.5 ${
+                  className={`border px-3 py-1.5 ${
                     filters.dateRange === r
                       ? 'border-amber-500 bg-amber-500/20'
                       : 'border-slate-700 bg-slate-800'
@@ -123,7 +123,7 @@ export default function FilterBar({
             >
               <Pressable
                 onPress={() => onChange({ ...filters, category: '' })}
-                className={`rounded-full border px-3 py-1.5 ${
+                className={`border px-3 py-1.5 ${
                   filters.category === ''
                     ? 'border-amber-500 bg-amber-500/20'
                     : 'border-slate-700 bg-slate-800'
@@ -150,7 +150,7 @@ export default function FilterBar({
                       })
                     }
                   >
-                    <View className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${active ? categoryBadgeClasses(c) : 'border-slate-700 bg-slate-800'}`}>
+                    <View className={`flex-row items-center gap-1 border px-3 py-1.5 ${active ? categoryBadgeClasses(c) : 'border-slate-700 bg-slate-800'}`}>
                       <Icon size={12} color={active ? 'currentColor' : '#cbd5e1'} />
                       <Text className={`text-xs font-medium ${active ? '' : 'text-slate-300'}`} style={active ? { color: 'inherit' } : undefined}>
                         {categoryLabel(c)}
@@ -171,7 +171,7 @@ export default function FilterBar({
             >
               <Pressable
                 onPress={() => onChange({ ...filters, targetAudience: '' })}
-                className={`rounded-full border px-3 py-1.5 ${
+                className={`border px-3 py-1.5 ${
                   filters.targetAudience === ''
                     ? 'border-amber-500 bg-amber-500/20'
                     : 'border-slate-700 bg-slate-800'
@@ -198,7 +198,7 @@ export default function FilterBar({
                       })
                     }
                   >
-                    <View className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${active ? audienceBadgeClasses(a) : 'border-slate-700 bg-slate-800'}`}>
+                    <View className={`flex-row items-center gap-1 border px-3 py-1.5 ${active ? audienceBadgeClasses(a) : 'border-slate-700 bg-slate-800'}`}>
                       <Icon size={12} color={active ? 'currentColor' : '#cbd5e1'} />
                       <Text className={`text-xs font-medium ${active ? '' : 'text-slate-300'}`} style={active ? { color: 'inherit' } : undefined}>
                         {audienceLabel(a)}
@@ -212,7 +212,7 @@ export default function FilterBar({
 
           <Pressable
             onPress={() => onChange({ ...filters, freeOnly: !filters.freeOnly })}
-            className={`self-start rounded-full border px-3 py-1.5 ${
+            className={`self-start border px-3 py-1.5 ${
               filters.freeOnly
                 ? 'border-emerald-500 bg-emerald-500/20'
                 : 'border-slate-700 bg-slate-800'

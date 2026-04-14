@@ -62,44 +62,14 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
   );
 
   return (
-    <View className="flex-1 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-      <View className="flex-row flex-wrap items-start justify-between gap-2">
-        <View className="flex-row flex-wrap gap-1.5">
-          <Pressable
-            onPress={() => onFilterCategory?.(cat)}
-            accessibilityLabel="Filtrovat tuto kategorii"
-            accessibilityRole="button"
-            {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto kategorii' } as never : {})}
-          >
-            <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${badgeCls}`}>
-              {(() => { const Icon = categoryIcon(cat); return <Icon size={12} color="currentColor" />; })()}
-              <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
-                {categoryLabel(cat)}
-              </Text>
-            </View>
-          </Pressable>
-          {aud !== 'dospeli' && (
-            <Pressable
-              onPress={() => onFilterAudience?.(aud)}
-              accessibilityLabel="Filtrovat tuto cílovou skupinu"
-              accessibilityRole="button"
-              {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto cílovou skupinu' } as never : {})}
-            >
-              <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${audBadgeCls}`}>
-                {(() => { const Icon = audienceIcon(aud); return <Icon size={12} color="currentColor" />; })()}
-                <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
-                  {audienceLabel(aud)}
-                </Text>
-              </View>
-            </Pressable>
-          )}
-        </View>
-      </View>
-
+    <Pressable
+      onPress={() => router.push(`/udalost/${event.slug}` as never)}
+      className="flex-1 border border-slate-800 bg-slate-900/60 overflow-hidden"
+    >
       {event.imageUrl ? (
         <>
           <Pressable onPress={() => setImageOpen(true)}>
-            <View className={`mt-3 aspect-square self-center overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
+            <View className="aspect-square overflow-hidden bg-slate-950/40">
               <Image
                 source={{ uri: event.imageUrl }}
                 className="h-full w-full"
@@ -139,62 +109,85 @@ export default function EventCard({ event, onFilterCategory, onFilterAudience }:
         </>
       ) : null}
 
-      <Text className="mt-3 text-lg font-semibold leading-snug text-white">
-        {event.title}
-      </Text>
+      <View className="px-5 pb-5">
+        <View className="flex-row flex-wrap gap-1.5 mt-5">
+          <Pressable
+            onPress={() => onFilterCategory?.(cat)}
+            accessibilityLabel="Filtrovat tuto kategorii"
+            accessibilityRole="button"
+            {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto kategorii' } as never : {})}
+          >
+            <View className={`flex-row items-center gap-1 border px-2.5 py-0.5 ${badgeCls}`}>
+              {(() => { const Icon = categoryIcon(cat); return <Icon size={12} color="currentColor" />; })()}
+              <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
+                {categoryLabel(cat)}
+              </Text>
+            </View>
+          </Pressable>
+          {aud !== 'dospeli' && (
+            <Pressable
+              onPress={() => onFilterAudience?.(aud)}
+              accessibilityLabel="Filtrovat tuto cílovou skupinu"
+              accessibilityRole="button"
+              {...(Platform.OS === 'web' ? { title: 'Filtrovat tuto cílovou skupinu' } as never : {})}
+            >
+              <View className={`flex-row items-center gap-1 border px-2.5 py-0.5 ${audBadgeCls}`}>
+                {(() => { const Icon = audienceIcon(aud); return <Icon size={12} color="currentColor" />; })()}
+                <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
+                  {audienceLabel(aud)}
+                </Text>
+              </View>
+            </Pressable>
+          )}
+        </View>
 
-      {vClean ? (
-        <Pressable className="mt-2" onPress={() => Linking.openURL(venueMapsUrl(vClean))}>
-          <Text className="text-sm text-slate-400">{vClean}</Text>
-        </Pressable>
-      ) : null}
-
-      {event.description ? (
-        <Text className="mt-2 text-sm text-slate-400" numberOfLines={3}>
-          {event.description}
+        <Text className="mt-3 text-lg font-semibold leading-snug text-white">
+          {event.title}
         </Text>
-      ) : null}
 
-      {event.csfdRating ? (
-        <Pressable
-          onPress={() => event.csfdUrl && Linking.openURL(event.csfdUrl)}
-          disabled={!event.csfdUrl}
-        >
-          <Text className="mt-2 text-sm font-medium text-amber-400">
-            Hodnocení na ČSFD.cz: {event.csfdRating} %
+        {vClean ? (
+          <Pressable className="mt-2" onPress={() => Linking.openURL(venueMapsUrl(vClean))}>
+            <Text className="text-sm text-slate-400">{vClean}</Text>
+          </Pressable>
+        ) : null}
+
+        {event.description ? (
+          <Text className="mt-2 text-sm text-slate-400" numberOfLines={3}>
+            {event.description}
           </Text>
-        </Pressable>
-      ) : null}
+        ) : null}
 
-      {event.iDivadloRating ? (
-        <Pressable
-          onPress={() => event.iDivadloUrl && Linking.openURL(event.iDivadloUrl)}
-          disabled={!event.iDivadloUrl}
-        >
-          <Text className="mt-2 text-sm font-medium text-amber-400">
-            Hodnocení na i-divadlo.cz: {event.iDivadloRating} %
+        {event.csfdRating ? (
+          <Pressable
+            onPress={() => event.csfdUrl && Linking.openURL(event.csfdUrl)}
+            disabled={!event.csfdUrl}
+          >
+            <Text className="mt-2 text-sm font-medium text-amber-400">
+              Hodnocení na ČSFD.cz: {event.csfdRating} %
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {event.iDivadloRating ? (
+          <Pressable
+            onPress={() => event.iDivadloUrl && Linking.openURL(event.iDivadloUrl)}
+            disabled={!event.iDivadloUrl}
+          >
+            <Text className="mt-2 text-sm font-medium text-amber-400">
+              Hodnocení na i-divadlo.cz: {event.iDivadloRating} %
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {when ? <Text className="mt-3 text-sm text-slate-300">{when}</Text> : null}
+
+        {event.price ? (
+          <Text className="mt-1 text-sm text-emerald-400">
+            {event.price}
           </Text>
-        </Pressable>
-      ) : null}
-
-      {when ? <Text className="mt-3 text-sm text-slate-300">{when}</Text> : null}
-
-      {event.price ? (
-        <Text className="mt-1 text-sm text-emerald-400">
-          {event.price}
-        </Text>
-      ) : null}
-
-      <View className="mt-4 flex-row flex-wrap gap-2">
-        <Pressable
-          onPress={() => router.push(`/udalost/${event.slug}` as never)}
-          className="rounded-lg border border-amber-500/70 bg-amber-500/15 px-4 py-2.5"
-        >
-          <Text className="text-sm font-semibold text-amber-200">
-            Detail
-          </Text>
-        </Pressable>
+        ) : null}
       </View>
-    </View>
+
+    </Pressable>
   );
 }
