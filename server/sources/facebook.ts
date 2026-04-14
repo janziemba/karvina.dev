@@ -115,7 +115,12 @@ function parseCardText(text: string): { title?: string; venue?: string; descript
     descParts.push(line);
   }
 
-  const description = descParts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 2000) || undefined;
+  const description = descParts.join(' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*Zobrazit víc\s*/gi, ' ')
+    .replace(/\s*See more\s*/gi, ' ')
+    .replace(/\s*Zobrazit více\s*/gi, ' ')
+    .trim().slice(0, 2000) || undefined;
   return { title, venue, description };
 }
 
@@ -143,7 +148,15 @@ function extractDescription(text: string): string | undefined {
     const after = text.slice((m.index ?? 0) + m[0].length).trim();
     const endIdx = after.search(/\n(?:Navrhované události|Suggested events|Soukromí|Privacy)/i);
     const desc = (endIdx > 0 ? after.slice(0, endIdx) : after.slice(0, 2000)).trim();
-    if (desc.length > 10) return desc.replace(/\s+/g, ' ').slice(0, 2000);
+    if (desc.length > 10) {
+      return desc
+        .replace(/\s+/g, ' ')
+        .replace(/\s*Zobrazit víc\s*/gi, ' ')
+        .replace(/\s*See more\s*/gi, ' ')
+        .replace(/\s*Zobrazit více\s*/gi, ' ')
+        .trim()
+        .slice(0, 2000);
+    }
   }
   return undefined;
 }

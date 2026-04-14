@@ -86,7 +86,7 @@ async function scrapeListingPage(page, listUrl) {
       }
 
       const text = card.innerText || '';
-      const img = card.querySelector('img[src*="fbcdn"], img[src*="facebook"]');
+      const img = card.querySelector('img[src*="fbcdn"], img[src*="scontent"], img[src*="lookaside"]');
       const imageUrl = img?.src || null;
 
       results.push({ fbId: m[1], cardText: text.slice(0, 1500), imageUrl });
@@ -111,12 +111,46 @@ async function scrapeDetailPage(page, fbId) {
   await dismissOverlays(page);
   await page.waitForTimeout(1500);
 
+  // Expand truncated description
+  for (const label of ['Zobrazit víc', 'See more', 'Zobrazit více']) {
+    try {
+      const btn = page.getByRole('button', { name: label }).first();
+      if (await btn.isVisible({ timeout: 800 })) {
+        await btn.click();
+        await page.waitForTimeout(500);
+        break;
+      }
+    } catch { /* next */ }
+    try {
+      const link = page.locator(`text="${label}"`).first();
+      if (await link.isVisible({ timeout: 500 })) {
+        await link.click();
+        await page.waitForTimeout(500);
+        break;
+      }
+    } catch { /* next */ }
+  }
+
   return page.evaluate(() => {
     const meta = (prop) =>
       document.querySelector(`meta[property="${prop}"]`)?.getAttribute('content') ?? '';
+
+    // og:image from meta tag
+    let ogImage = meta('og:image') || null;
+    // Fallback: find largest image on the page (likely the cover)
+    if (!ogImage) {
+      let best = null;
+      let bestArea = 0;
+      for (const img of document.querySelectorAll('img[src*="fbcdn"], img[src*="scontent"], img[src*="lookaside"]')) {
+        const area = img.naturalWidth * img.naturalHeight;
+        if (area > bestArea) { bestArea = area; best = img.src; }
+      }
+      ogImage = best;
+    }
+
     return {
-      ogImage: meta('og:image') || null,
-      bodyText: document.body.innerText.slice(0, 6000),
+      ogImage,
+      bodyText: document.body.innerText.slice(0, 8000),
     };
   });
 }

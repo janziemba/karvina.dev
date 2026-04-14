@@ -85,8 +85,12 @@ type EventRow = {
   durationMinutes: number;
 };
 
+function normalize(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
-  const q = filters.search.trim().toLowerCase();
+  const q = normalize(filters.search.trim());
 
   let startBound: string | undefined;
   let endBound: string | undefined;
@@ -107,8 +111,9 @@ function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
       if (!p.includes('zdarma') && !p.includes('free') && p !== '0 kč' && p !== '0' && p !== '') return false;
     }
     if (q) {
-      const hay =
-        `${e.title} ${e.description} ${e.venue} ${e.sourceLabel}`.toLowerCase();
+      const hay = normalize(
+        `${e.title} ${e.description} ${e.venue} ${e.sourceLabel}`,
+      );
       if (!hay.includes(q)) return false;
     }
     return true;
