@@ -30,7 +30,7 @@ const SOURCES: SourceJob[] = [
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
   { id: 'hardcafe', run: fetchHardCafeEvents },
-  { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 60000 },
+  { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 120000 },
 ];
 
 const PER_SOURCE_MS = 12000;

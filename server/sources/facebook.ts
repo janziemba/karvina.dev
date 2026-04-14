@@ -6,7 +6,7 @@ import { toIsoUtcNoon } from '../lib/normalize';
 import type { AggregatedEvent } from '../types';
 
 const SOURCE = 'facebook';
-const SCRIPT_TIMEOUT = 55_000;
+const SCRIPT_TIMEOUT = 115_000;
 
 const CZ_MONTHS: Record<string, number> = {
   ledna: 1, února: 2, března: 3, dubna: 4, května: 5, června: 6,
@@ -20,8 +20,17 @@ const EN_MONTHS: Record<string, number> = {
 
 type ParsedDate = { start: string; time?: string };
 
+function todayNoon(): string {
+  const now = new Date();
+  return toIsoUtcNoon(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
 function parseFbDateText(text: string): ParsedDate | null {
   const t = text.replace(/\u00a0/g, ' ');
+
+  if (/Právě probíhá/i.test(t)) {
+    return { start: todayNoon() };
+  }
 
   const czm = t.match(/(\d{1,2})\.\s+([a-záéíóúůěřťďňšžčý]+)\s+(\d{4})/i);
   if (czm) {
@@ -29,7 +38,7 @@ function parseFbDateText(text: string): ParsedDate | null {
     const month = CZ_MONTHS[czm[2].toLowerCase()];
     const year = Number(czm[3]);
     if (month && day >= 1 && day <= 31) {
-      const tm = t.match(/(?:v|,)\s*(\d{1,2}):(\d{2})/);
+      const tm = t.match(/(?:v|ve|,)\s*(\d{1,2}):(\d{2})/);
       const time = tm ? `${String(Number(tm[1])).padStart(2, '0')}:${tm[2]}` : undefined;
       return { start: toIsoUtcNoon(year, month, day), time };
     }
@@ -41,8 +50,22 @@ function parseFbDateText(text: string): ParsedDate | null {
     const month = Number(nm[2]);
     const year = Number(nm[3]);
     if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      const tm = t.match(/(?:v|,)\s*(\d{1,2}):(\d{2})/);
+      const tm = t.match(/(?:v|ve|,)\s*(\d{1,2}):(\d{2})/);
       const time = tm ? `${String(Number(tm[1])).padStart(2, '0')}:${tm[2]}` : undefined;
+      return { start: toIsoUtcNoon(year, month, day), time };
+    }
+  }
+
+  // Short numeric from listing: "Po, 27. 4. ve 15:30"
+  const shortNum = t.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(?:ve?\s*(\d{1,2}):(\d{2}))?/);
+  if (shortNum) {
+    const day = Number(shortNum[1]);
+    const month = Number(shortNum[2]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const year = new Date().getFullYear();
+      const time = shortNum[3]
+        ? `${String(Number(shortNum[3])).padStart(2, '0')}:${shortNum[4]}`
+        : undefined;
       return { start: toIsoUtcNoon(year, month, day), time };
     }
   }
@@ -62,73 +85,62 @@ function parseFbDateText(text: string): ParsedDate | null {
   return null;
 }
 
-const VENUE_SKIP = /^(Informace|Diskuze?|Pozvat|Podrobnosti|Další|Nadcházející|Uplynulé|Právě probíhá|Po\s|Út\s|St\s|Čt\s|Pá\s|So\s|Ne\s|\d+\s*(lidé|lidi|osob)|Událost\s)/i;
+const NOISE = /^(Událost vytvořena|Právě probíhá|Nadcházející|Uplynulé|Informace|Diskuze?|Zobrazit|·\s|sledující|Další|\d+\s*(lidé|lidi|osob|má zájem))/i;
 
-function extractVenue(lines: string[], titleIdx: number): string | undefined {
-  for (let i = titleIdx + 1; i < Math.min(titleIdx + 4, lines.length); i++) {
-    const l = lines[i].trim();
-    if (!l || l.length < 3) continue;
-    if (VENUE_SKIP.test(l)) continue;
-    if (/^\d{1,2}\.\s/.test(l)) continue;
-    if (/^·\s/.test(l)) continue;
-    return l.slice(0, 200);
+function parseCardText(text: string): { title?: string; venue?: string; description?: string } {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+
+  let title: string | undefined;
+  let venue: string | undefined;
+  const descParts: string[] = [];
+
+  // The card text typically has: [date line] [title] [venue] [noise...]
+  // Title is usually the first "long" non-date, non-noise line.
+  for (const line of lines) {
+    if (NOISE.test(line)) continue;
+    // Skip date-like lines
+    if (/^(Po|Út|St|Čt|Pá|So|Ne|Mon|Tue|Wed|Thu|Fri|Sat|Sun)[,\s]/i.test(line)) continue;
+    if (/^\d{1,2}\.\s*\d{1,2}\.\s/.test(line)) continue;
+    if (/a\s+\d+\s+dalš/i.test(line)) continue;
+
+    if (!title) {
+      title = line;
+      continue;
+    }
+    if (!venue) {
+      venue = line.slice(0, 200);
+      continue;
+    }
+    descParts.push(line);
   }
-  return undefined;
+
+  const description = descParts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 2000) || undefined;
+  return { title, venue, description };
 }
 
-function extractDescription(text: string): string | undefined {
-  for (const startMarker of [
-    /Veřejná\s*\n\s*·?\s*Kdokoli[^\n]*/i,
-    /Public\s*\n\s*·?\s*Anyone[^\n]*/i,
-    /Soukromá\s*\n/i,
-  ]) {
-    const m = text.match(startMarker);
-    if (!m) continue;
-    const after = text.slice((m.index ?? 0) + m[0].length).trim();
-    const endIdx = after.search(/\n(?:Navrhované události|Suggested events|Soukromí|Privacy)/i);
-    const desc = (endIdx > 0 ? after.slice(0, endIdx) : after.slice(0, 2000)).trim();
-    if (desc.length > 10) return desc.replace(/\s+/g, ' ').slice(0, 2000);
-  }
-  return undefined;
-}
-
-function extractDuration(text: string): number | undefined {
-  const m = text.match(/Trvání:\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?/i)
-    ?? text.match(/Duration:\s*(?:(\d+)\s*hr?)?\s*(?:(\d+)\s*min)?/i);
-  if (!m) return undefined;
-  const total = Number(m[1] || 0) * 60 + Number(m[2] || 0);
-  return total > 0 ? total : undefined;
-}
-
-type RawFbEvent = {
+type RawFbCard = {
   fbId: string;
-  title: string;
-  ogDesc: string;
+  cardText: string;
   imageUrl: string | null;
-  bodyText: string;
   pageLabel: string;
 };
 
-function rawToEvent(raw: RawFbEvent): AggregatedEvent | null {
-  const dateInfo = parseFbDateText(raw.bodyText) ?? parseFbDateText(raw.ogDesc);
+function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
+  const dateInfo = parseFbDateText(raw.cardText);
   if (!dateInfo) return null;
 
-  const lines = raw.bodyText.split('\n').map((l) => l.trim());
-  const titleIdx = lines.findIndex((l) => l === raw.title);
+  const { title, venue, description } = parseCardText(raw.cardText);
+  if (!title) return null;
 
-  const venue = extractVenue(lines, titleIdx >= 0 ? titleIdx : 0);
-  const description = extractDescription(raw.bodyText);
-  const durationMinutes = extractDuration(raw.bodyText);
-  const combinedText = `${raw.title} ${description ?? ''}`;
+  const combinedText = `${title} ${description ?? ''}`;
 
   return {
     id: makeEventId([SOURCE, raw.fbId]),
-    title: raw.title,
+    title,
     description,
     imageUrl: raw.imageUrl || undefined,
     time: dateInfo.time,
     venue,
-    durationMinutes,
     start: dateInfo.start,
     url: `https://www.facebook.com/events/${raw.fbId}`,
     source: SOURCE,
@@ -137,7 +149,7 @@ function rawToEvent(raw: RawFbEvent): AggregatedEvent | null {
   };
 }
 
-function runScript(): Promise<RawFbEvent[]> {
+function runScript(): Promise<RawFbCard[]> {
   const scriptPath = join(process.cwd(), 'scripts', 'scrape-facebook.mjs');
   return new Promise((resolve) => {
     execFile('node', [scriptPath], { timeout: SCRIPT_TIMEOUT, maxBuffer: 5 * 1024 * 1024 }, (err, stdout, stderr) => {
@@ -158,9 +170,9 @@ function runScript(): Promise<RawFbEvent[]> {
 }
 
 export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
-  const rawEvents = await runScript();
+  const rawCards = await runScript();
   const events: AggregatedEvent[] = [];
-  for (const raw of rawEvents) {
+  for (const raw of rawCards) {
     const ev = rawToEvent(raw);
     if (ev) events.push(ev);
   }
