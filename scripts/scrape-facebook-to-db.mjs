@@ -151,7 +151,8 @@ function rawToRow(raw) {
   const detailDesc = raw.detail ? extractDescription(raw.detail.bodyText) : undefined;
   const detailDate = raw.detail ? parseFbDateText(raw.detail.bodyText) : null;
   const description = detailDesc || cardDesc;
-  const imageUrl = raw.detail?.ogImage || raw.imageUrl || undefined;
+  const pick = (u) => u && !u.includes('lookaside.fbsbx.com') ? u : undefined;
+  const imageUrl = pick(raw.detail?.ogImage) || pick(raw.imageUrl) || undefined;
   const durationMinutes = raw.detail ? extractDuration(raw.detail.bodyText) : undefined;
   const time = detailDate?.time || dateInfo.time;
   const start = detailDate?.start || dateInfo.start;

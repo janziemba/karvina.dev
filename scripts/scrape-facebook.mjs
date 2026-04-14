@@ -132,24 +132,18 @@ async function scrapeDetailPage(page, fbId) {
   }
 
   return page.evaluate(() => {
-    const meta = (prop) =>
-      document.querySelector(`meta[property="${prop}"]`)?.getAttribute('content') ?? '';
-
-    // og:image from meta tag
-    let ogImage = meta('og:image') || null;
-    // Fallback: find largest image on the page (likely the cover)
-    if (!ogImage) {
-      let best = null;
-      let bestArea = 0;
-      for (const img of document.querySelectorAll('img[src*="fbcdn"], img[src*="scontent"], img[src*="lookaside"]')) {
-        const area = img.naturalWidth * img.naturalHeight;
-        if (area > bestArea) { bestArea = area; best = img.src; }
-      }
-      ogImage = best;
+    // Find the largest scontent CDN image (the event cover photo).
+    // og:image uses lookaside.fbsbx.com which requires auth, so skip it.
+    let coverImage = null;
+    let bestArea = 0;
+    for (const img of document.querySelectorAll('img')) {
+      if (!img.src || !img.src.includes('scontent')) continue;
+      const area = img.naturalWidth * img.naturalHeight;
+      if (area > bestArea) { bestArea = area; coverImage = img.src; }
     }
 
     return {
-      ogImage,
+      ogImage: coverImage,
       bodyText: document.body.innerText.slice(0, 8000),
     };
   });

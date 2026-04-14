@@ -180,7 +180,10 @@ function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
   const detailDesc = raw.detail ? extractDescription(raw.detail.bodyText) : undefined;
   const detailDate = raw.detail ? parseFbDateText(raw.detail.bodyText) : null;
   const description = detailDesc || cardDesc;
-  const imageUrl = raw.detail?.ogImage || raw.imageUrl || undefined;
+  const detailImg = raw.detail?.ogImage;
+  const listingImg = raw.imageUrl;
+  const pick = (u: string | null | undefined) => u && !u.includes('lookaside.fbsbx.com') ? u : undefined;
+  const imageUrl = pick(detailImg) || pick(listingImg) || undefined;
   const durationMinutes = raw.detail ? extractDuration(raw.detail.bodyText) : undefined;
   const time = detailDate?.time || dateInfo.time;
   const start = detailDate?.start || dateInfo.start;
