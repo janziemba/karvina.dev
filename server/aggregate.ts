@@ -11,7 +11,9 @@ import { fetchLodickyDokoranWebEvents } from './sources/lodicky-dokoran-web';
 import { fetchRkkaEvents } from './sources/rkka';
 import { fetchLivesportKarvinaEvents } from './sources/livesport-karvina';
 import { fetchGooutKarvinaEvents } from './sources/goout-karvina';
+import { deduplicateCrossSources } from './lib/dedup';
 import { fetchHardCafeEvents } from './sources/hardcafe';
+import { fetchFacebookEvents } from './sources/facebook';
 
 type SourceJob = {
   id: string;
@@ -28,6 +30,7 @@ const SOURCES: SourceJob[] = [
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
   { id: 'hardcafe', run: fetchHardCafeEvents },
+  { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 60000 },
 ];
 
 const PER_SOURCE_MS = 12000;
@@ -67,7 +70,8 @@ export async function collectAllEvents(): Promise<EventsResponse> {
     }
   }
   const upcoming = filterUpcomingEvents(events);
-  const classified = await classifyEvents(upcoming);
+  const deduped = deduplicateCrossSources(upcoming);
+  const classified = await classifyEvents(deduped);
   const withCsfd = await enrichCsfdRatings(classified);
   const withRatings = await enrichIDivadloRatings(withCsfd);
   const { regular, longRunning } = partitionLongRunning(withRatings);
