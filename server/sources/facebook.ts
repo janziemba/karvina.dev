@@ -1,24 +1,12 @@
+import { execFile } from 'child_process';
+import { join } from 'path';
 import { inferEventCategory } from '../lib/eventCategory';
 import { makeEventId } from '../lib/id';
 import { toIsoUtcNoon } from '../lib/normalize';
 import type { AggregatedEvent } from '../types';
 
-// Playwright is loaded via dynamic import() to avoid Metro bundling it.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PwPage = any;
-
 const SOURCE = 'facebook';
-
-const PAGES = [
-  { url: 'https://www.facebook.com/lodickydokoran/events', label: 'Lodičky Dokořán' },
-  { url: 'https://www.facebook.com/profile.php?id=100068521386520&sk=events', label: 'Hasiči Karviná - Ráj' },
-  { url: 'https://www.facebook.com/Regionalni.knihovna.Karvina/events', label: 'Regionální knihovna Karviná' },
-  { url: 'https://www.facebook.com/karvina.oficialni.stranka.mesta/events', label: 'Karviná - město' },
-  { url: 'https://www.facebook.com/svcjuventus/events', label: 'SVC Juventus Karviná' },
-];
-
-const MAX_EVENTS_PER_PAGE = 20;
-const NAV_TIMEOUT = 20_000;
+const SCRIPT_TIMEOUT = 55_000;
 
 const CZ_MONTHS: Record<string, number> = {
   ledna: 1, února: 2, března: 3, dubna: 4, května: 5, června: 6,
@@ -35,50 +23,38 @@ type ParsedDate = { start: string; time?: string };
 function parseFbDateText(text: string): ParsedDate | null {
   const t = text.replace(/\u00a0/g, ' ');
 
-  // Czech genitive month: "19. dubna 2025"
-  const czRe = /(\d{1,2})\.\s+([a-záéíóúůěřťďňšžčý]+)\s+(\d{4})/i;
-  const czm = t.match(czRe);
+  const czm = t.match(/(\d{1,2})\.\s+([a-záéíóúůěřťďňšžčý]+)\s+(\d{4})/i);
   if (czm) {
     const day = Number(czm[1]);
     const month = CZ_MONTHS[czm[2].toLowerCase()];
     const year = Number(czm[3]);
     if (month && day >= 1 && day <= 31) {
-      const timeMatch = t.match(/(?:v|,)\s*(\d{1,2}):(\d{2})/);
-      const time = timeMatch
-        ? `${String(Number(timeMatch[1])).padStart(2, '0')}:${timeMatch[2]}`
-        : undefined;
+      const tm = t.match(/(?:v|,)\s*(\d{1,2}):(\d{2})/);
+      const time = tm ? `${String(Number(tm[1])).padStart(2, '0')}:${tm[2]}` : undefined;
       return { start: toIsoUtcNoon(year, month, day), time };
     }
   }
 
-  // Numeric: "19. 4. 2025" or "19.4.2025"
-  const numRe = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/;
-  const nm = t.match(numRe);
+  const nm = t.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
   if (nm) {
     const day = Number(nm[1]);
     const month = Number(nm[2]);
     const year = Number(nm[3]);
     if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      const timeMatch = t.match(/(?:v|,)\s*(\d{1,2}):(\d{2})/);
-      const time = timeMatch
-        ? `${String(Number(timeMatch[1])).padStart(2, '0')}:${timeMatch[2]}`
-        : undefined;
+      const tm = t.match(/(?:v|,)\s*(\d{1,2}):(\d{2})/);
+      const time = tm ? `${String(Number(tm[1])).padStart(2, '0')}:${tm[2]}` : undefined;
       return { start: toIsoUtcNoon(year, month, day), time };
     }
   }
 
-  // English: "April 19, 2025"
-  const enRe = /([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/;
-  const enm = t.match(enRe);
+  const enm = t.match(/([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
   if (enm) {
     const month = EN_MONTHS[enm[1].toLowerCase()];
     const day = Number(enm[2]);
     const year = Number(enm[3]);
     if (month && day >= 1 && day <= 31) {
-      const timeMatch = t.match(/at\s+(\d{1,2}):(\d{2})/i);
-      const time = timeMatch
-        ? `${String(Number(timeMatch[1])).padStart(2, '0')}:${timeMatch[2]}`
-        : undefined;
+      const tm = t.match(/at\s+(\d{1,2}):(\d{2})/i);
+      const time = tm ? `${String(Number(tm[1])).padStart(2, '0')}:${tm[2]}` : undefined;
       return { start: toIsoUtcNoon(year, month, day), time };
     }
   }
@@ -86,70 +62,13 @@ function parseFbDateText(text: string): ParsedDate | null {
   return null;
 }
 
-async function dismissOverlays(page: PwPage): Promise<void> {
-  for (const selector of [
-    '[data-cookiebanner="accept_button"]',
-    '[data-testid="cookie-policy-manage-dialog-accept-button"]',
-    'button[title="Allow all cookies"]',
-    'button[title="Povolit všechny cookies"]',
-    'button[title="Povolit vše"]',
-  ]) {
-    try {
-      const btn = page.locator(selector).first();
-      if (await btn.isVisible({ timeout: 1500 })) {
-        await btn.click();
-        await page.waitForTimeout(500);
-        return;
-      }
-    } catch { /* next */ }
-  }
-
-  try {
-    const close = page.locator('[aria-label="Close"], [aria-label="Zavřít"]').first();
-    if (await close.isVisible({ timeout: 1000 })) {
-      await close.click();
-    }
-  } catch { /* ignore */ }
-}
-
-async function collectEventIds(page: PwPage, listUrl: string): Promise<string[]> {
-  try {
-    await page.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
-  } catch {
-    console.warn(`[facebook] failed to load listing: ${listUrl}`);
-    return [];
-  }
-
-  await dismissOverlays(page);
-  await page.waitForTimeout(3000);
-
-  // Scroll once to trigger lazy-loaded events
-  try {
-    await page.evaluate(() => window.scrollBy(0, 1500));
-    await page.waitForTimeout(2000);
-  } catch { /* ignore */ }
-
-  const ids = await page.evaluate(() => {
-    const out = new Set<string>();
-    for (const a of document.querySelectorAll('a[href*="/events/"]')) {
-      const m = (a as HTMLAnchorElement).href.match(/\/events\/(\d+)/);
-      if (m) out.add(m[1]);
-    }
-    return [...out];
-  });
-
-  return ids.slice(0, MAX_EVENTS_PER_PAGE);
-}
-
 const VENUE_SKIP = /^(Informace|Diskuze?|Pozvat|Podrobnosti|Další|Nadcházející|Uplynulé|Právě probíhá|Po\s|Út\s|St\s|Čt\s|Pá\s|So\s|Ne\s|\d+\s*(lidé|lidi|osob)|Událost\s)/i;
 
 function extractVenue(lines: string[], titleIdx: number): string | undefined {
-  // On FB detail pages the venue/address sits on the line right after the title.
   for (let i = titleIdx + 1; i < Math.min(titleIdx + 4, lines.length); i++) {
     const l = lines[i].trim();
     if (!l || l.length < 3) continue;
     if (VENUE_SKIP.test(l)) continue;
-    // Skip lines that look like dates or the "· City" location hint
     if (/^\d{1,2}\.\s/.test(l)) continue;
     if (/^·\s/.test(l)) continue;
     return l.slice(0, 200);
@@ -158,8 +77,6 @@ function extractVenue(lines: string[], titleIdx: number): string | undefined {
 }
 
 function extractDescription(text: string): string | undefined {
-  // The real description appears after the "Veřejná · Kdokoli…" or "Public · Anyone…"
-  // block and before "Navrhované události" / "Suggested events" / page footer.
   for (const startMarker of [
     /Veřejná\s*\n\s*·?\s*Kdokoli[^\n]*/i,
     /Public\s*\n\s*·?\s*Anyone[^\n]*/i,
@@ -176,131 +93,76 @@ function extractDescription(text: string): string | undefined {
 }
 
 function extractDuration(text: string): number | undefined {
-  // "Trvání: 1 h 30 min" or "Duration: 1 hr 30 min"
   const m = text.match(/Trvání:\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?/i)
     ?? text.match(/Duration:\s*(?:(\d+)\s*hr?)?\s*(?:(\d+)\s*min)?/i);
   if (!m) return undefined;
-  const h = Number(m[1] || 0);
-  const min = Number(m[2] || 0);
-  const total = h * 60 + min;
+  const total = Number(m[1] || 0) * 60 + Number(m[2] || 0);
   return total > 0 ? total : undefined;
 }
 
-async function scrapeDetail(
-  page: PwPage,
-  fbId: string,
-): Promise<Omit<AggregatedEvent, 'source' | 'sourceLabel'> | null> {
-  const eventUrl = `https://www.facebook.com/events/${fbId}`;
+type RawFbEvent = {
+  fbId: string;
+  title: string;
+  ogDesc: string;
+  imageUrl: string | null;
+  bodyText: string;
+  pageLabel: string;
+};
 
-  try {
-    await page.goto(eventUrl, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
-  } catch {
-    console.warn(`[facebook] failed to load event: ${eventUrl}`);
-    return null;
-  }
-
-  await dismissOverlays(page);
-  await page.waitForTimeout(2000);
-
-  const raw = await page.evaluate(() => {
-    const meta = (prop: string) =>
-      document.querySelector(`meta[property="${prop}"]`)?.getAttribute('content') ?? '';
-    return {
-      title: meta('og:title'),
-      ogDesc: meta('og:description'),
-      imageUrl: meta('og:image'),
-      bodyText: document.body.innerText.slice(0, 6000),
-    };
-  });
-
-  const title = raw.title.replace(/\s*\|\s*Facebook$/, '').trim();
-  if (!title) return null;
-
+function rawToEvent(raw: RawFbEvent): AggregatedEvent | null {
   const dateInfo = parseFbDateText(raw.bodyText) ?? parseFbDateText(raw.ogDesc);
-  if (!dateInfo) {
-    console.warn(`[facebook] no date found for event ${fbId}`);
-    return null;
-  }
+  if (!dateInfo) return null;
 
   const lines = raw.bodyText.split('\n').map((l) => l.trim());
-  const titleIdx = lines.findIndex((l) => l === title);
+  const titleIdx = lines.findIndex((l) => l === raw.title);
 
   const venue = extractVenue(lines, titleIdx >= 0 ? titleIdx : 0);
   const description = extractDescription(raw.bodyText);
   const durationMinutes = extractDuration(raw.bodyText);
-
-  const id = makeEventId([SOURCE, fbId]);
-  const combinedText = `${title} ${description ?? ''}`;
+  const combinedText = `${raw.title} ${description ?? ''}`;
 
   return {
-    id,
-    title,
+    id: makeEventId([SOURCE, raw.fbId]),
+    title: raw.title,
     description,
     imageUrl: raw.imageUrl || undefined,
     time: dateInfo.time,
     venue,
     durationMinutes,
     start: dateInfo.start,
-    url: eventUrl,
+    url: `https://www.facebook.com/events/${raw.fbId}`,
+    source: SOURCE,
+    sourceLabel: `${raw.pageLabel} (Facebook)`,
     category: inferEventCategory(combinedText),
   };
 }
 
-export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
-  let browser;
-  try {
-    const { chromium } = await import('playwright');
-    browser = await chromium.launch({ headless: true });
-  } catch (e) {
-    console.error('[facebook] failed to launch browser:', e);
-    return [];
-  }
-
-  try {
-    const context = await browser.newContext({
-      locale: 'cs-CZ',
-      timezoneId: 'Europe/Prague',
-      userAgent:
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      viewport: { width: 1280, height: 900 },
+function runScript(): Promise<RawFbEvent[]> {
+  const scriptPath = join(process.cwd(), 'scripts', 'scrape-facebook.mjs');
+  return new Promise((resolve) => {
+    execFile('node', [scriptPath], { timeout: SCRIPT_TIMEOUT, maxBuffer: 5 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (stderr) console.log(stderr.trimEnd());
+      if (err) {
+        console.error('[facebook] script failed:', err.message);
+        resolve([]);
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch {
+        console.error('[facebook] invalid JSON output from script');
+        resolve([]);
+      }
     });
-    const page = await context.newPage();
+  });
+}
 
-    // Collect event IDs from all pages, tracking which page they came from
-    const eventMap = new Map<string, string>(); // fbId → pageLabel
-    for (const p of PAGES) {
-      try {
-        const ids = await collectEventIds(page, p.url);
-        for (const id of ids) {
-          if (!eventMap.has(id)) eventMap.set(id, p.label);
-        }
-        console.log(`[facebook] ${p.label}: found ${ids.length} events`);
-      } catch (e) {
-        console.warn(`[facebook] error scraping ${p.label}:`, e);
-      }
-    }
-
-    // Scrape details for each unique event
-    const events: AggregatedEvent[] = [];
-    for (const [fbId, pageLabel] of eventMap) {
-      try {
-        const detail = await scrapeDetail(page, fbId);
-        if (detail) {
-          events.push({
-            ...detail,
-            source: SOURCE,
-            sourceLabel: `${pageLabel} (Facebook)`,
-          });
-        }
-      } catch (e) {
-        console.warn(`[facebook] error scraping event ${fbId}:`, e);
-      }
-    }
-
-    await context.close();
-    console.log(`[facebook] total: ${events.length} events from ${eventMap.size} unique listings`);
-    return events;
-  } finally {
-    await browser.close();
+export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
+  const rawEvents = await runScript();
+  const events: AggregatedEvent[] = [];
+  for (const raw of rawEvents) {
+    const ev = rawToEvent(raw);
+    if (ev) events.push(ev);
   }
+  return events;
 }
