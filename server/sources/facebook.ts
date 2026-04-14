@@ -1,8 +1,11 @@
-import { chromium, type Page } from 'playwright';
 import { inferEventCategory } from '../lib/eventCategory';
 import { makeEventId } from '../lib/id';
 import { toIsoUtcNoon } from '../lib/normalize';
 import type { AggregatedEvent } from '../types';
+
+// Playwright is loaded via dynamic import() to avoid Metro bundling it.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type PwPage = any;
 
 const SOURCE = 'facebook';
 
@@ -83,7 +86,7 @@ function parseFbDateText(text: string): ParsedDate | null {
   return null;
 }
 
-async function dismissOverlays(page: Page): Promise<void> {
+async function dismissOverlays(page: PwPage): Promise<void> {
   for (const selector of [
     '[data-cookiebanner="accept_button"]',
     '[data-testid="cookie-policy-manage-dialog-accept-button"]',
@@ -109,7 +112,7 @@ async function dismissOverlays(page: Page): Promise<void> {
   } catch { /* ignore */ }
 }
 
-async function collectEventIds(page: Page, listUrl: string): Promise<string[]> {
+async function collectEventIds(page: PwPage, listUrl: string): Promise<string[]> {
   try {
     await page.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
   } catch {
@@ -184,7 +187,7 @@ function extractDuration(text: string): number | undefined {
 }
 
 async function scrapeDetail(
-  page: Page,
+  page: PwPage,
   fbId: string,
 ): Promise<Omit<AggregatedEvent, 'source' | 'sourceLabel'> | null> {
   const eventUrl = `https://www.facebook.com/events/${fbId}`;
@@ -246,6 +249,7 @@ async function scrapeDetail(
 export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
   let browser;
   try {
+    const { chromium } = await import('playwright');
     browser = await chromium.launch({ headless: true });
   } catch (e) {
     console.error('[facebook] failed to launch browser:', e);
