@@ -59,12 +59,15 @@ async function scrapeListingPage(page, listUrl) {
   }
 
   await dismissOverlays(page);
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(2000);
 
-  try {
-    await page.evaluate(() => window.scrollBy(0, 2000));
-    await page.waitForTimeout(1500);
-  } catch { /* ignore */ }
+  // Scroll in steps to trigger lazy-loaded events
+  for (let i = 0; i < 3; i++) {
+    try {
+      await page.evaluate(() => window.scrollBy(0, 1500));
+      await page.waitForTimeout(1000);
+    } catch { /* ignore */ }
+  }
 
   const cards = await page.evaluate(() => {
     const results = [];
