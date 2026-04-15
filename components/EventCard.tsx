@@ -90,25 +90,7 @@ export default function EventCard({ event }: Props) {
           </Text>
         ) : null}
 
-        {event.csfdRating ? (
-          <Text className="mt-2 text-sm font-medium text-amber-400">
-            Hodnocení na ČSFD.cz: {event.csfdRating} %
-          </Text>
-        ) : null}
-
-        {event.iDivadloRating ? (
-          <Text className="mt-2 text-sm font-medium text-amber-400">
-            Hodnocení na i-divadlo.cz: {event.iDivadloRating} %
-          </Text>
-        ) : null}
-
         {when ? <Text className="mt-3 text-sm text-slate-300">{when}</Text> : null}
-
-        {event.price ? (
-          <Text className="mt-1 text-sm text-emerald-400">
-            {event.price}
-          </Text>
-        ) : null}
       </View>
 
     </Pressable>

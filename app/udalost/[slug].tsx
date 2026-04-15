@@ -170,7 +170,7 @@ export default function EventDetailScreen() {
             <View className="flex-row gap-2">
               <Text className="text-sm text-slate-500">Místo:</Text>
               <Pressable className="flex-1" onPress={() => Linking.openURL(venueMapsUrl(venue))}>
-                <Text className="text-sm text-amber-400 underline">{venue}</Text>
+                <Text className="text-sm text-amber-400">{venue}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -190,12 +190,9 @@ export default function EventDetailScreen() {
           {csfdRating ? (
             <View className="flex-row gap-2">
               <Text className="text-sm text-slate-500">ČSFD:</Text>
-              <Pressable className="flex-1 flex-row items-center gap-2" onPress={() => csfdUrl && Linking.openURL(csfdUrl)} disabled={!csfdUrl}>
-                <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
-                  <View className="h-full rounded-full bg-red-500" style={{ width: `${csfdRating}%` }} />
-                </View>
-                <Text className={`text-sm font-semibold ${csfdUrl ? 'text-red-400 underline' : 'text-red-400'}`}>
-                  {csfdRating}%
+              <Pressable className="flex-1" onPress={() => csfdUrl && Linking.openURL(csfdUrl)} disabled={!csfdUrl}>
+                <Text className="text-sm font-medium text-amber-400">
+                  {csfdRating} %
                 </Text>
               </Pressable>
             </View>
@@ -204,12 +201,9 @@ export default function EventDetailScreen() {
           {iDivadloRating ? (
             <View className="flex-row gap-2">
               <Text className="text-sm text-slate-500">i-divadlo:</Text>
-              <Pressable className="flex-1 flex-row items-center gap-2" onPress={() => iDivadloUrl && Linking.openURL(iDivadloUrl)} disabled={!iDivadloUrl}>
-                <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
-                  <View className="h-full rounded-full bg-violet-500" style={{ width: `${iDivadloRating}%` }} />
-                </View>
-                <Text className={`text-sm font-semibold ${iDivadloUrl ? 'text-violet-400 underline' : 'text-violet-400'}`}>
-                  {iDivadloRating}%
+              <Pressable className="flex-1" onPress={() => iDivadloUrl && Linking.openURL(iDivadloUrl)} disabled={!iDivadloUrl}>
+                <Text className="text-sm font-medium text-amber-400">
+                  {iDivadloRating} %
                 </Text>
               </Pressable>
             </View>
