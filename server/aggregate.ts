@@ -52,7 +52,12 @@ function runSource(
       })
       .catch((e: unknown) => {
         clearTimeout(timer);
-        resolve({ id: job.id, err: e instanceof Error ? e.message : String(e) });
+        let msg = e instanceof Error ? e.message : String(e);
+        if (e instanceof Error && e.cause) {
+          const cause = e.cause instanceof Error ? e.cause.message : String(e.cause);
+          msg += ` — cause: ${cause}`;
+        }
+        resolve({ id: job.id, err: msg });
       });
   });
 }

@@ -110,23 +110,26 @@ async function main() {
       .map(([, dbId]) => dbId),
   ];
 
+  const staleIdSet = new Set(staleIds);
   const retainedDbKeys = new Map<string, string>();
   for (const e of existingEvents) {
     const row = e as Record<string, unknown>;
-    const eid = row.eventId as string;
     const src = (row.source as string) ?? '';
     if (!failedSources.has(src)) continue;
-    if (staleIds.includes(e.id)) continue;
+    if (staleIdSet.has(e.id)) continue;
     const key = `${normalize(row.title as string)}::${(row.start as string).slice(0, 10)}`;
-    retainedDbKeys.set(key, eid);
+    retainedDbKeys.set(key, src);
   }
 
   let crossDedupCount = 0;
   for (const [eventId, row] of dedupedFresh) {
     const key = `${normalize(row.title)}::${row.start.slice(0, 10)}`;
-    if (retainedDbKeys.has(key) && !retainedDbKeys.has(eventId)) {
-      console.log(`[scrape] Cross-dedup: removing fresh "${row.title}" [${row.source}] — retained from DB [${retainedDbKeys.get(key)}]`);
+    const retainedSrc = retainedDbKeys.get(key);
+    if (retainedSrc !== undefined) {
+      const dbId = keepId.get(eventId);
+      console.log(`[scrape] Cross-dedup: removing "${row.title}" [${row.source}] — already in DB from [${retainedSrc}]`);
       dedupedFresh.delete(eventId);
+      if (dbId) staleIds.push(dbId);
       crossDedupCount++;
     }
   }
