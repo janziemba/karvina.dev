@@ -7,7 +7,7 @@ import type { AggregatedEvent } from '../types';
 
 const SOURCE_PRIORITY: Record<string, number> = {
   'medk': 10, 'kino-centrum': 10, 'rkka': 10, 'hardcafe': 10,
-  'lodicky-dokoran': 9, 'lodickydokoran-web': 9,
+  'lodickydokoran-web': 9,
   'livesport': 8, 'goout-karvina': 7, 'facebook': 5,
 };
 

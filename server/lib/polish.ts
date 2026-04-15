@@ -63,8 +63,26 @@ async function polishTitleBatch(
     }
     return map;
   } catch (err) {
-    console.error('[polish-titles] Gemini batch failed:', err);
-    return new Map();
+    console.error('[polish-titles] Gemini batch failed, retrying individually:', err instanceof Error ? err.message : err);
+    const map = new Map<number, string>();
+    for (const item of batch) {
+      try {
+        const { output } = await generateText({
+          model: google('gemini-2.5-flash'),
+          output: Output.object({ schema: titleSchema }),
+          system: TITLE_SYSTEM,
+          prompt: buildTitlePrompt([item]),
+        });
+        if (output) {
+          for (const r of output.results) {
+            map.set(r.index, r.title);
+          }
+        }
+      } catch (innerErr) {
+        console.warn(`[polish-titles]   ⚠ [${item.index}] "${item.title}" — skipped (content blocked)`);
+      }
+    }
+    return map;
   }
 }
 
@@ -172,8 +190,26 @@ async function polishDescBatch(
     }
     return map;
   } catch (err) {
-    console.error('[polish-desc] Gemini batch failed:', err);
-    return new Map();
+    console.error('[polish-desc] Gemini batch failed, retrying individually:', err instanceof Error ? err.message : err);
+    const map = new Map<number, string>();
+    for (const item of batch) {
+      try {
+        const { output } = await generateText({
+          model: google('gemini-2.5-flash'),
+          output: Output.object({ schema: descSchema }),
+          system: DESC_SYSTEM,
+          prompt: buildDescPrompt([item]),
+        });
+        if (output) {
+          for (const r of output.results) {
+            map.set(r.index, r.description);
+          }
+        }
+      } catch (innerErr) {
+        console.warn(`[polish-desc]   ⚠ [${item.index}] "${item.title}" — skipped (content blocked)`);
+      }
+    }
+    return map;
   }
 }
 

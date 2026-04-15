@@ -103,20 +103,6 @@ export function parseMedkDateRange(line: string): { start: string; end: string }
   };
 }
 
-export function parseDokoranRange(text: string): { start: string; end?: string } | null {
-  const re =
-    /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}),\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}),\s*(\d{1,2}):(\d{2})/;
-  const m = text.replace(/\u00a0/g, ' ').match(re);
-  if (!m) return null;
-  const sy = Number(m[3]);
-  const sm = Number(m[2]);
-  const sd = Number(m[1]);
-  const ey = Number(m[8]);
-  const em = Number(m[7]);
-  const ed = Number(m[6]);
-  return { start: toIsoUtcNoon(sy, sm, sd), end: toIsoUtcNoon(ey, em, ed) };
-}
-
 export function parseHcbSidebarDate(text: string, reference: Date): string | null {
   const raw = text.replace(/<[^>]+>/g, ' ');
   const combined = raw.replace(/\s+/g, ' ').trim().toLowerCase();
