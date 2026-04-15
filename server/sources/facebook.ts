@@ -180,10 +180,13 @@ function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
   const detailDesc = raw.detail ? extractDescription(raw.detail.bodyText) : undefined;
   const detailDate = raw.detail ? parseFbDateText(raw.detail.bodyText) : null;
   const description = detailDesc || cardDesc;
-  const detailImg = raw.detail?.ogImage;
+  const detailImg = raw.detail?.ogImage ?? null;
   const listingImg = raw.imageUrl;
-  const pick = (u: string | null | undefined) => u && !u.includes('lookaside.fbsbx.com') ? u : undefined;
-  const imageUrl = pick(detailImg) || pick(listingImg) || undefined;
+  const nonEmpty = (u: string | null | undefined): string | undefined => u ? u : undefined;
+  const noLookaside = (u: string | null | undefined): string | undefined =>
+    u && !u.includes('lookaside.fbsbx.com') ? u : undefined;
+  // Detail images are fetched fresh so even lookaside URLs work; listing thumbnails need the filter
+  const imageUrl = nonEmpty(detailImg) || noLookaside(listingImg) || undefined;
   const durationMinutes = raw.detail ? extractDuration(raw.detail.bodyText) : undefined;
   const time = detailDate?.time || dateInfo.time;
   const start = detailDate?.start || dateInfo.start;

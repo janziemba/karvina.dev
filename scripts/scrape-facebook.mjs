@@ -87,7 +87,18 @@ async function scrapeListingPage(page, listUrl) {
 
       const text = card.innerText || '';
       const img = card.querySelector('img[src*="fbcdn"], img[src*="scontent"], img[src*="lookaside"]');
-      const imageUrl = img?.src || null;
+      let imageUrl = null;
+      if (img) {
+        // Prefer highest-res from srcset
+        if (img.srcset) {
+          const parts = img.srcset.split(',').map(s => s.trim());
+          for (const part of parts) {
+            const [url] = part.split(/\s+/);
+            if (url && url.includes('scontent')) imageUrl = url;
+          }
+        }
+        if (!imageUrl) imageUrl = img.src || null;
+      }
 
       results.push({ fbId: m[1], cardText: text.slice(0, 1500), imageUrl });
     }
@@ -131,15 +142,48 @@ async function scrapeDetailPage(page, fbId) {
     } catch { /* next */ }
   }
 
+  try {
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('img')].some(i => i.naturalWidth > 400),
+      { timeout: 5000 },
+    );
+  } catch { /* images may not load in time, continue anyway */ }
+
   return page.evaluate(() => {
-    // Find the largest scontent CDN image (the event cover photo).
-    // og:image uses lookaside.fbsbx.com which requires auth, so skip it.
     let coverImage = null;
     let bestArea = 0;
+
     for (const img of document.querySelectorAll('img')) {
-      if (!img.src || !img.src.includes('scontent')) continue;
+      const candidates = [];
+
+      // Check srcset for high-res variants
+      if (img.srcset) {
+        const parts = img.srcset.split(',').map(s => s.trim());
+        for (const part of parts) {
+          const [url] = part.split(/\s+/);
+          if (url && url.includes('scontent')) candidates.push(url);
+        }
+      }
+
+      if (img.src && img.src.includes('scontent')) {
+        candidates.push(img.src);
+      }
+
       const area = img.naturalWidth * img.naturalHeight;
-      if (area > bestArea) { bestArea = area; coverImage = img.src; }
+      if (area > bestArea && candidates.length > 0) {
+        bestArea = area;
+        // Pick the last srcset entry (typically the highest resolution)
+        coverImage = candidates[candidates.length - 1];
+      }
+    }
+
+    // Fallback: og:image meta tag (works when freshly fetched, even lookaside URLs)
+    if (!coverImage || bestArea < 200 * 200) {
+      const ogMeta = document.querySelector('meta[property="og:image"]');
+      if (ogMeta) {
+        const ogUrl = ogMeta.getAttribute('content');
+        if (ogUrl) coverImage = ogUrl;
+      }
     }
 
     return {
@@ -161,6 +205,7 @@ async function main() {
       userAgent:
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       viewport: { width: 1280, height: 900 },
+      deviceScaleFactor: 2,
     });
     const page = await context.newPage();
 

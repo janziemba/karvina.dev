@@ -5,14 +5,14 @@ import type { AggregatedEvent } from '../types';
 const BASE = 'https://www.i-divadlo.cz';
 const SEARCH_URL = `${BASE}/vysledek-hledani/`;
 
-type IDivadloResult = { rating: number; url: string };
+type IDivadloResult = { rating: number; url: string; description?: string };
 
 function parseRating(text: string): number | undefined {
   const m = text.match(/(\d{1,3})\s*%/);
   return m ? Number(m[1]) : undefined;
 }
 
-function parseDetailRatings(html: string): number | undefined {
+function parseDetail(html: string): { rating?: number; description?: string } {
   const $ = cheerio.load(html);
   let userRating: number | undefined;
   let editorRating: number | undefined;
@@ -28,7 +28,23 @@ function parseDetailRatings(html: string): number | undefined {
     }
   });
 
-  return userRating ?? editorRating;
+  let description: string | undefined;
+  const $desc = $('.hra_obsah, .hra_popis, [class*="obsah"]').first();
+  if ($desc.length) {
+    const text = $desc.text().replace(/\s+/g, ' ').trim();
+    if (text.length > 20) description = text.slice(0, 2000);
+  }
+  if (!description) {
+    $('p').each((_, el) => {
+      if (description) return;
+      const text = $(el).text().replace(/\s+/g, ' ').trim();
+      if (text.length > 80 && !text.includes('Hodnocení') && !text.includes('Uživatel')) {
+        description = text.slice(0, 2000);
+      }
+    });
+  }
+
+  return { rating: userRating ?? editorRating, description };
 }
 
 function parseFirstSearchResultUrl(html: string): string | undefined {
@@ -61,10 +77,10 @@ async function lookupIDivadlo(title: string): Promise<IDivadloResult | undefined
 
     const detailUrl = `${BASE}${detailPath}`;
     const detailHtml = await fetchText(detailUrl, 8000);
-    const rating = parseDetailRatings(detailHtml);
-    if (!rating) return undefined;
+    const { rating, description } = parseDetail(detailHtml);
+    if (!rating && !description) return undefined;
 
-    return { rating, url: detailUrl };
+    return { rating: rating ?? 0, url: detailUrl, description };
   } catch {
     return undefined;
   }
@@ -109,8 +125,11 @@ export async function enrichIDivadloRatings(
   return events.map((e) => {
     if (e.category !== 'divadlo' || e.iDivadloRating) return e;
     const result = resultByTitle.get(e.title);
-    return result
-      ? { ...e, iDivadloRating: result.rating, iDivadloUrl: result.url }
-      : e;
+    if (!result) return e;
+    return {
+      ...e,
+      ...(result.rating ? { iDivadloRating: result.rating, iDivadloUrl: result.url } : {}),
+      ...(result.description ? { description: result.description } : {}),
+    };
   });
 }

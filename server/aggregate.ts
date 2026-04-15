@@ -2,6 +2,7 @@ import type { AggregatedEvent, EventsResponse, SourceError } from './types';
 import { enrichCsfdRatings } from './lib/csfd';
 import { enrichIDivadloRatings } from './lib/idivadlo';
 import { partitionLongRunning } from './lib/longRunning';
+import { polishEvents } from './lib/polish';
 import { classifyEvents } from './lib/targetAudience';
 import { filterUpcomingEvents } from './lib/upcoming';
 import { fetchMedkEvents } from './sources/medk';
@@ -92,7 +93,10 @@ export async function collectAllEvents(): Promise<EventsResponse> {
   const withCsfd = await enrichCsfdRatings(classified);
   const withRatings = await enrichIDivadloRatings(withCsfd);
 
-  const { regular, longRunning } = partitionLongRunning(withRatings);
+  const polished = await polishEvents(withRatings);
+  console.log(`[aggregate] Polish done`);
+
+  const { regular, longRunning } = partitionLongRunning(polished);
   regular.sort((a, b) => a.start.localeCompare(b.start));
   longRunning.sort((a, b) => a.start.localeCompare(b.start));
   console.log(`[aggregate] Final: ${regular.length} regular + ${longRunning.length} long-running`);

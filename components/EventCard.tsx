@@ -32,9 +32,10 @@ type EventRow = {
 
 type Props = {
   event: EventRow;
+  compact?: boolean;
 };
 
-export default function EventCard({ event }: Props) {
+export default function EventCard({ event, compact }: Props) {
   const cat = event.category as EventCategory;
   const aud = (event.targetAudience || 'dospeli') as TargetAudience;
   const badgeCls = categoryBadgeClasses(cat);
@@ -43,6 +44,44 @@ export default function EventCard({ event }: Props) {
   const when = event.isLongRunning
     ? formatWhenLine(event.start, event.time || undefined, event.end || undefined, true)
     : event.time || undefined;
+
+  if (compact) {
+    return (
+      <Pressable
+        onPress={() => router.push(`/udalost/${event.slug}` as never)}
+        className="flex-1 flex-row border border-slate-800 bg-slate-900/60 overflow-hidden"
+      >
+        <View className="w-24 overflow-hidden bg-slate-950/40 items-center justify-center">
+          {event.imageUrl ? (
+            <Image
+              source={{ uri: event.imageUrl }}
+              className="h-full w-full"
+              resizeMode="cover"
+            />
+          ) : (
+            <ImageOff size={24} color="#334155" />
+          )}
+        </View>
+
+        <View className="flex-1 px-3 py-3 justify-center">
+          <View className="flex-row flex-wrap gap-1">
+            <View className={`flex-row items-center gap-1 border px-1.5 py-0.5 ${badgeCls}`}>
+              {(() => { const Icon = categoryIcon(cat); return <Icon size={10} color="currentColor" />; })()}
+              <Text className="text-[10px] font-medium" style={{ color: 'inherit' }}>
+                {categoryLabel(cat)}
+              </Text>
+            </View>
+          </View>
+
+          <Text className="mt-1.5 text-sm font-semibold leading-tight text-white" numberOfLines={2}>
+            {event.title}
+          </Text>
+
+          {when ? <Text className="mt-1 text-xs text-slate-400">{when}</Text> : null}
+        </View>
+      </Pressable>
+    );
+  }
 
   return (
     <Pressable

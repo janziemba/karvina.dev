@@ -16,7 +16,7 @@ function cleanFilmTitle(raw: string): string {
   return t.trim();
 }
 
-type CsfdResult = { rating: number; url: string };
+type CsfdResult = { rating: number; url: string; description?: string };
 
 function extractYear(text: string): number | undefined {
   const m = text.match(/\b(19|20)\d{2}\b/);
@@ -36,7 +36,9 @@ async function lookupCsfd(rawTitle: string, description?: string): Promise<CsfdR
       movies[0];
     const detail = await csfd.movie(film.id);
     if (!detail.rating) return undefined;
-    return { rating: detail.rating, url: detail.url ?? film.url };
+    const descriptions: string[] = (detail as Record<string, unknown>).descriptions as string[] ?? [];
+    const desc = descriptions.find((d: string) => d.length > 30) ?? descriptions[0];
+    return { rating: detail.rating, url: detail.url ?? film.url, description: desc };
   } catch {
     return undefined;
   }
@@ -84,8 +86,12 @@ export async function enrichCsfdRatings(
   return events.map((e) => {
     if (e.category !== 'kino' || e.csfdRating) return e;
     const result = csfdByTitle.get(e.title);
-    return result
-      ? { ...e, csfdRating: result.rating, csfdUrl: result.url }
-      : e;
+    if (!result) return e;
+    return {
+      ...e,
+      csfdRating: result.rating,
+      csfdUrl: result.url,
+      ...(result.description ? { description: result.description } : {}),
+    };
   });
 }
