@@ -46,15 +46,20 @@ export async function enrichCsfdRatings(
   events: AggregatedEvent[],
 ): Promise<AggregatedEvent[]> {
   const kinoEvents = events.filter((e) => e.category === 'kino' && !e.csfdRating);
-  if (kinoEvents.length === 0) return events;
+  if (kinoEvents.length === 0) {
+    console.log('[csfd] No kino events to enrich');
+    return events;
+  }
 
   const titleDesc = new Map<string, string | undefined>();
   for (const e of kinoEvents) {
     if (!titleDesc.has(e.title)) titleDesc.set(e.title, e.description);
   }
 
-  const csfdByTitle = new Map<string, CsfdResult>();
   const uniqueTitles = [...titleDesc.keys()];
+  console.log(`[csfd] Looking up ${uniqueTitles.length} unique film titles…`);
+
+  const csfdByTitle = new Map<string, CsfdResult>();
 
   const BATCH = 5;
   for (let i = 0; i < uniqueTitles.length; i += BATCH) {
@@ -62,10 +67,17 @@ export async function enrichCsfdRatings(
     await Promise.all(
       slice.map(async (title) => {
         const result = await lookupCsfd(title, titleDesc.get(title));
-        if (result) csfdByTitle.set(title, result);
+        if (result) {
+          console.log(`[csfd]   ✓ "${title}" → ${result.rating}%`);
+          csfdByTitle.set(title, result);
+        } else {
+          console.log(`[csfd]   ✗ "${title}" → not found`);
+        }
       }),
     );
   }
+
+  console.log(`[csfd] Found ratings for ${csfdByTitle.size}/${uniqueTitles.length} titles`);
 
   if (csfdByTitle.size === 0) return events;
 

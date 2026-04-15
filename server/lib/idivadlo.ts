@@ -76,9 +76,14 @@ export async function enrichIDivadloRatings(
   const divadloEvents = events.filter(
     (e) => e.category === 'divadlo' && !e.iDivadloRating,
   );
-  if (divadloEvents.length === 0) return events;
+  if (divadloEvents.length === 0) {
+    console.log('[i-divadlo] No divadlo events to enrich');
+    return events;
+  }
 
   const uniqueTitles = [...new Set(divadloEvents.map((e) => e.title))];
+  console.log(`[i-divadlo] Looking up ${uniqueTitles.length} unique play titles…`);
+
   const resultByTitle = new Map<string, IDivadloResult>();
 
   const BATCH = 3;
@@ -87,10 +92,17 @@ export async function enrichIDivadloRatings(
     await Promise.all(
       slice.map(async (title) => {
         const result = await lookupIDivadlo(title);
-        if (result) resultByTitle.set(title, result);
+        if (result) {
+          console.log(`[i-divadlo]   ✓ "${title}" → ${result.rating}%`);
+          resultByTitle.set(title, result);
+        } else {
+          console.log(`[i-divadlo]   ✗ "${title}" → not found`);
+        }
       }),
     );
   }
+
+  console.log(`[i-divadlo] Found ratings for ${resultByTitle.size}/${uniqueTitles.length} titles`);
 
   if (resultByTitle.size === 0) return events;
 

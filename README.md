@@ -1,13 +1,13 @@
 # Kam v Karvině
 
-Agregátor kulturních akcí v Karviné. Expo Router app (web + mobilní) s daty uloženými v InstantDB. Scraping zdrojů probíhá přes API route `/api/scrape`, kterou volá cron.
+Agregátor kulturních akcí v Karviné. Expo Router app (web + mobilní) s daty uloženými v InstantDB. Scraping všech zdrojů (včetně Facebooku) běží v GitHub Actions.
 
 ## Architektura
 
 ```
-cron-job.org → POST /api/scrape → scrape 7 zdrojů → upsert do InstantDB
-                                                          ↑
-Expo app (web / iOS / Android) ← useQuery ← InstantDB ───┘
+GitHub Actions (cron) → npm run scrape → scrape 9 zdrojů → dedup → upsert do InstantDB
+                                                                         ↑
+Expo app (web / iOS / Android) ← useQuery ← InstantDB ──────────────────┘
 ```
 
 ## Vývoj
@@ -16,7 +16,7 @@ Vyžaduje Node.js 20+.
 
 ```bash
 npm install
-cp .env.example .env  # doplň INSTANT_APP_ID, INSTANT_APP_ADMIN_TOKEN, CRON_SECRET
+cp .env.example .env  # doplň INSTANT_APP_ID, INSTANT_APP_ADMIN_TOKEN
 npx expo start --web
 ```
 
@@ -24,28 +24,27 @@ npx expo start --web
 
 | Proměnná | Kde se používá | Popis |
 |---|---|---|
-| `INSTANT_APP_ID` | API route (server) | InstantDB app UUID |
+| `INSTANT_APP_ID` | Scrape script (server) | InstantDB app UUID |
 | `EXPO_PUBLIC_INSTANT_APP_ID` | Klient (RN) | Stejné UUID, prefixem `EXPO_PUBLIC_` dostupné v klientu |
-| `INSTANT_APP_ADMIN_TOKEN` | API route (server) | Admin token pro zápis do InstantDB |
-| `CRON_SECRET` | API route (server) | Bearer token pro autorizaci scrape endpointu |
+| `INSTANT_APP_ADMIN_TOKEN` | Scrape script (server) | Admin token pro zápis do InstantDB |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Scrape script (server) | Gemini API klíč pro klasifikaci a deduplikaci |
 
 ## Scrape
 
 ```bash
-# Lokálně po exportu:
-npx expo export --platform web
-npx expo serve --port 3456
+# Lokálně:
+npm run scrape
 
-# Trigger:
-curl -X POST http://localhost:3456/api/scrape \
-  -H "Authorization: Bearer $CRON_SECRET"
+# Vyžaduje INSTANT_APP_ID, INSTANT_APP_ADMIN_TOKEN, GOOGLE_GENERATIVE_AI_API_KEY
+# Pro Facebook scraping je potřeba mít nainstalovaný Playwright Chromium:
+npx playwright install --with-deps chromium
 ```
 
-Na produkci nasaďte přes EAS Hosting (`eas deploy --prod`) a nastavte cron-job.org na POST `https://<url>/api/scrape` s hlavičkou `Authorization: Bearer <CRON_SECRET>`.
+Na produkci scraping běží automaticky přes GitHub Actions workflow (`.github/workflows/scrape.yml`), denně v 12:00 pražského času. Lze spustit i manuálně přes GitHub UI (workflow_dispatch).
 
 ## Zdroje dat
 
-MěDK, Kina Karviná, Lodičky Dokořán (kalendář města), lodickydokoran.cz, RKKA (knihovna), LiveSport (MFK Karviná, HCB Karviná, JKH GKS Jastrzębie), GoOut (Karviná). Parsování v `server/sources/`.
+MěDK, Kina Karviná, Lodičky Dokořán (kalendář města), lodickydokoran.cz, RKKA (knihovna), LiveSport (MFK Karviná, HCB Karviná, JKH GKS Jastrzębie), GoOut (Karviná), Hard Cafe, Facebook (Lodičky Dokořán, Hasiči, knihovna, město, SVC Juventus). Parsování v `server/sources/`.
 
 ## InstantDB schema
 

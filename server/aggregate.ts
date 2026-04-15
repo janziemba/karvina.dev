@@ -13,6 +13,7 @@ import { fetchLivesportKarvinaEvents } from './sources/livesport-karvina';
 import { fetchGooutKarvinaEvents } from './sources/goout-karvina';
 import { deduplicateCrossSources } from './lib/dedup';
 import { fetchHardCafeEvents } from './sources/hardcafe';
+import { fetchFacebookEvents } from './sources/facebook';
 
 type SourceJob = {
   id: string;
@@ -29,6 +30,7 @@ const SOURCES: SourceJob[] = [
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
   { id: 'hardcafe', run: fetchHardCafeEvents },
+  { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 120_000 },
 ];
 
 const PER_SOURCE_MS = 12000;
@@ -57,23 +59,42 @@ function runSource(
 }
 
 export async function collectAllEvents(): Promise<EventsResponse> {
+  console.log(`[aggregate] Fetching from ${SOURCES.length} sources…`);
+  const t0 = Date.now();
   const results = await Promise.all(SOURCES.map((s) => runSource(s, PER_SOURCE_MS)));
+  console.log(`[aggregate] All sources done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+
   const events: AggregatedEvent[] = [];
   const errors: SourceError[] = [];
   for (const r of results) {
     if (r.err) {
+      console.warn(`[aggregate]   ✗ ${r.id}: ${r.err}`);
       errors.push({ source: r.id, message: r.err });
     } else if (r.events) {
+      console.log(`[aggregate]   ✓ ${r.id}: ${r.events.length} events`);
+      for (const ev of r.events) {
+        console.log(`[aggregate]       • ${ev.title} (${ev.start.slice(0, 10)}${ev.venue ? `, ${ev.venue}` : ''})`);
+      }
       events.push(...r.events);
     }
   }
+  console.log(`[aggregate] Total raw: ${events.length} events, ${errors.length} errors`);
+
   const upcoming = filterUpcomingEvents(events);
+  console.log(`[aggregate] After upcoming filter: ${upcoming.length} events`);
+
   const deduped = await deduplicateCrossSources(upcoming);
+  console.log(`[aggregate] After dedup: ${deduped.length} events`);
+
   const classified = await classifyEvents(deduped);
+  console.log(`[aggregate] Classification done`);
+
   const withCsfd = await enrichCsfdRatings(classified);
   const withRatings = await enrichIDivadloRatings(withCsfd);
+
   const { regular, longRunning } = partitionLongRunning(withRatings);
   regular.sort((a, b) => a.start.localeCompare(b.start));
   longRunning.sort((a, b) => a.start.localeCompare(b.start));
+  console.log(`[aggregate] Final: ${regular.length} regular + ${longRunning.length} long-running`);
   return { events: regular, longRunningEvents: longRunning, errors };
 }

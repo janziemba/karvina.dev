@@ -1,17 +1,18 @@
+#!/usr/bin/env npx tsx
+/**
+ * Standalone scrape script for GitHub Actions.
+ * Collects all events (including Facebook via Playwright),
+ * deduplicates, enriches, and upserts into InstantDB.
+ *
+ * Required env vars: INSTANT_APP_ID, INSTANT_APP_ADMIN_TOKEN, GOOGLE_GENERATIVE_AI_API_KEY
+ */
 import { id } from '@instantdb/admin';
-import adminDb from '../../lib/db.server';
-import { collectAllEvents } from '../../server/aggregate';
-import { makeSlug } from '../../server/lib/id';
-import type { AggregatedEvent } from '../../lib/types';
+import adminDb from '../lib/db.server';
+import { collectAllEvents } from '../server/aggregate';
+import { makeSlug } from '../server/lib/id';
+import type { AggregatedEvent } from '../lib/types';
 
-const CRON_SECRET = process.env.CRON_SECRET ?? '';
 const BATCH_SIZE = 50;
-
-function authOk(request: Request): boolean {
-  if (!CRON_SECRET) return true;
-  const h = request.headers.get('authorization') ?? '';
-  return h === `Bearer ${CRON_SECRET}`;
-}
 
 function eventToRow(ev: AggregatedEvent, isLongRunning: boolean) {
   return {
@@ -46,8 +47,27 @@ async function runBatched(steps: unknown[]) {
   }
 }
 
-async function doScrape() {
+async function main() {
+  console.log('[scrape] Starting full scrape pipeline…');
+  const t0 = Date.now();
+
   const data = await collectAllEvents();
+
+  console.log(
+    `[scrape] Pipeline done in ${((Date.now() - t0) / 1000).toFixed(1)}s: ` +
+    `regular=${data.events.length} longRunning=${data.longRunningEvents.length} errors=${data.errors.length}`,
+  );
+  for (const err of data.errors) {
+    console.warn(`  [error] ${err.source}: ${err.message}`);
+  }
+
+  console.log('\n[scrape] Final events to upsert:');
+  for (const ev of data.events) {
+    console.log(`  [regular] ${ev.title} | ${ev.start.slice(0, 10)} | ${ev.source}${ev.csfdRating ? ` | ČSFD ${ev.csfdRating}%` : ''}${ev.iDivadloRating ? ` | i-divadlo ${ev.iDivadloRating}%` : ''}${ev.price ? ` | ${ev.price}` : ''}`);
+  }
+  for (const ev of data.longRunningEvents) {
+    console.log(`  [long-running] ${ev.title} | ${ev.start.slice(0, 10)} | ${ev.source}`);
+  }
 
   const failedSources = new Set(data.errors.map((e) => e.source));
 
@@ -59,8 +79,10 @@ async function doScrape() {
     dedupedFresh.set(ev.id, eventToRow(ev, true));
   }
 
+  console.log(`\n[scrape] Querying existing DB events…`);
   const existing = await adminDb.query({ events: {} });
   const existingEvents = existing.events ?? [];
+  console.log(`[scrape] Found ${existingEvents.length} existing events in DB`);
 
   const keepId = new Map<string, string>();
   const existingSource = new Map<string, string>();
@@ -100,48 +122,13 @@ async function doScrape() {
   await runBatched([...deleteTxSteps, ...upsertTxSteps]);
 
   console.log(
-    `[scrape] done: upserted=${dedupedFresh.size} deleted=${staleIds.length} dupsRemoved=${duplicateDbIds.length} errors=${data.errors.length} failedSources=[${[...failedSources].join(',')}]`,
+    `[scrape] Done: upserted=${dedupedFresh.size} deleted=${staleIds.length} ` +
+    `dupsRemoved=${duplicateDbIds.length} errors=${data.errors.length} ` +
+    `failedSources=[${[...failedSources].join(',')}]`,
   );
 }
 
-export async function POST(request: Request) {
-  if (!authOk(request)) {
-    return new Response('Unauthorized', { status: 401 });
-  }
-
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream({
-    async start(controller) {
-      const heartbeat = setInterval(() => {
-        controller.enqueue(encoder.encode('.\n'));
-      }, 10_000);
-      try {
-        await doScrape();
-        clearInterval(heartbeat);
-        controller.enqueue(encoder.encode(JSON.stringify({ ok: true, status: 'scrape done' }) + '\n'));
-      } catch (e) {
-        clearInterval(heartbeat);
-        console.error('[scrape] failed:', e);
-        controller.enqueue(encoder.encode(JSON.stringify({ ok: false, error: e instanceof Error ? e.message : String(e) }) + '\n'));
-      }
-      controller.close();
-    },
-  });
-
-  return new Response(stream, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
-}
-
-export async function GET() {
-  return Response.json({
-    status: 'ok',
-    info: 'POST to this endpoint to trigger a scrape',
-    env: {
-      INSTANT_APP_ID: !!process.env.INSTANT_APP_ID,
-      INSTANT_APP_ADMIN_TOKEN: !!process.env.INSTANT_APP_ADMIN_TOKEN,
-      CRON_SECRET: !!process.env.CRON_SECRET,
-      GOOGLE_GENERATIVE_AI_API_KEY: !!process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-    },
-  });
-}
+main().catch((e) => {
+  console.error('[scrape] Fatal:', e);
+  process.exit(1);
+});
