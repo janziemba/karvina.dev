@@ -140,10 +140,14 @@ async function askGemini(pairs: Pair[], events: AggregatedEvent[]): Promise<Set<
 
 // ── Main entry point ────────────────────────────────────────────────────────
 
+function startDay(iso: string): string {
+  return iso.slice(0, 10);
+}
+
 export async function deduplicateCrossSources(events: AggregatedEvent[]): Promise<AggregatedEvent[]> {
   const byDate = new Map<string, number[]>();
   for (let i = 0; i < events.length; i++) {
-    const key = events[i].start;
+    const key = startDay(events[i].start);
     const arr = byDate.get(key) ?? [];
     arr.push(i);
     byDate.set(key, arr);
@@ -178,6 +182,7 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
     if (norms[i] === norms[j]) {
       const keep = eventScore(events[i]) >= eventScore(events[j]) ? i : j;
       const drop = keep === i ? j : i;
+      console.log(`[dedup]   exact: "${events[drop].title}" [${events[drop].source}] → merged into [${events[keep].source}]`);
       events[keep] = mergeFields(events[keep], events[drop]);
       dropped.add(drop);
     } else {
@@ -187,7 +192,10 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
 
   // Phase 2: ask Gemini about ambiguous pairs
   if (geminiPairs.length > 0 && process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    console.log(`[dedup] asking Gemini about ${geminiPairs.length} ambiguous pairs`);
+    console.log(`[dedup] asking Gemini about ${geminiPairs.length} ambiguous pairs:`);
+    for (const { i, j } of geminiPairs) {
+      console.log(`[dedup]   ? "${events[i].title}" [${events[i].source}] vs "${events[j].title}" [${events[j].source}]`);
+    }
     const confirmed = await askGemini(geminiPairs, events);
 
     for (const { i, j } of geminiPairs) {
@@ -195,6 +203,7 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
       if (!confirmed.has(`${i}:${j}`)) continue;
       const keep = eventScore(events[i]) >= eventScore(events[j]) ? i : j;
       const drop = keep === i ? j : i;
+      console.log(`[dedup]   gemini: "${events[drop].title}" [${events[drop].source}] → merged into "${events[keep].title}" [${events[keep].source}]`);
       events[keep] = mergeFields(events[keep], events[drop]);
       dropped.add(drop);
     }

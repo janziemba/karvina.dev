@@ -112,19 +112,26 @@ export async function polishEvents(
   let changed = 0;
   const polished = events.map((e, i) => {
     const ai = results.get(i);
-    if (!ai) return e;
+    if (!ai) {
+      console.log(`[polish]   ✗ [${i}] "${e.title}" — no AI response`);
+      return e;
+    }
     const titleChanged = ai.title !== e.title;
     const descChanged = ai.description !== (e.description ?? '');
     if (titleChanged || descChanged) {
       changed++;
       if (titleChanged) {
-        console.log(`[polish]   title: "${e.title}" → "${ai.title}"`);
+        console.log(`[polish]   ✎ [${i}] title: "${e.title}" → "${ai.title}"`);
+      } else {
+        console.log(`[polish]   ✓ [${i}] title unchanged: "${e.title}"`);
       }
       if (descChanged) {
-        const before = (e.description ?? '').slice(0, 60);
-        const after = ai.description.slice(0, 60);
-        console.log(`[polish]   desc:  "${before}…" → "${after}…"`);
+        const before = (e.description ?? '').slice(0, 80);
+        const after = ai.description.slice(0, 80);
+        console.log(`[polish]       desc: "${before}…" → "${after}…"`);
       }
+    } else {
+      console.log(`[polish]   ✓ [${i}] "${e.title}" — unchanged`);
     }
     return {
       ...e,

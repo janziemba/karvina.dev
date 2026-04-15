@@ -295,11 +295,25 @@ function parsePage($: cheerio.CheerioAPI): AggregatedEvent[] {
   return pageOut;
 }
 
+async function fetchWithRetry(url: string, ms = 20000, retries = 2): Promise<string> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fetchText(url, ms);
+    } catch (err) {
+      if (attempt === retries) throw err;
+      const wait = 2000 * (attempt + 1);
+      console.log(`[rkka] Retry ${attempt + 1}/${retries} for ${url} after ${wait}ms`);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+  throw new Error('unreachable');
+}
+
 export async function fetchRkkaEvents(): Promise<AggregatedEvent[]> {
   const byId = new Map<string, AggregatedEvent>();
   let url: string | undefined = LIST_URL;
   for (let page = 0; page < MAX_PAGES && url; page++) {
-    const html = await fetchText(url);
+    const html = await fetchWithRetry(url);
     const $ = cheerio.load(html);
     for (const ev of parsePage($)) {
       byId.set(ev.id, ev);
@@ -308,16 +322,23 @@ export async function fetchRkkaEvents(): Promise<AggregatedEvent[]> {
     url = nextHref ? new URL(nextHref, BASE).href : undefined;
   }
   const merged = [...byId.values()];
-  return Promise.all(
-    merged.map(async (ev) => {
-      try {
-        const detailHtml = await fetchText(ev.url);
-        const imageUrl = ev.imageUrl || parseRkkaDetailImage(detailHtml);
-        const venue = parseRkkaDetailVenue(detailHtml) || ev.venue;
-        return { ...ev, ...(imageUrl ? { imageUrl } : {}), venue };
-      } catch {
-        return ev;
-      }
-    }),
-  );
+  const DETAIL_BATCH = 5;
+  const results: AggregatedEvent[] = [];
+  for (let i = 0; i < merged.length; i += DETAIL_BATCH) {
+    const batch = merged.slice(i, i + DETAIL_BATCH);
+    const enriched = await Promise.all(
+      batch.map(async (ev) => {
+        try {
+          const detailHtml = await fetchWithRetry(ev.url, 15000, 1);
+          const imageUrl = ev.imageUrl || parseRkkaDetailImage(detailHtml);
+          const venue = parseRkkaDetailVenue(detailHtml) || ev.venue;
+          return { ...ev, ...(imageUrl ? { imageUrl } : {}), venue };
+        } catch {
+          return ev;
+        }
+      }),
+    );
+    results.push(...enriched);
+  }
+  return results;
 }
