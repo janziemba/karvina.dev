@@ -68,7 +68,7 @@ export async function collectAllEvents(): Promise<EventsResponse> {
     }
   }
   const upcoming = filterUpcomingEvents(events);
-  const deduped = deduplicateCrossSources(upcoming);
+  const deduped = await deduplicateCrossSources(upcoming);
   const classified = await classifyEvents(deduped);
   const withCsfd = await enrichCsfdRatings(classified);
   const withRatings = await enrichIDivadloRatings(withCsfd);
