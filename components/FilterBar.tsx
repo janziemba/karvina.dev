@@ -9,7 +9,6 @@ type Filters = {
   category: EventCategory | '';
   targetAudience: TargetAudience | '';
   dateRange: DateRange | '';
-  freeOnly: boolean;
 };
 
 type Props = {
@@ -24,7 +23,6 @@ const DEFAULT_FILTERS: Filters = {
   category: '',
   targetAudience: '',
   dateRange: '',
-  freeOnly: false,
 };
 
 export default function FilterBar({
@@ -37,8 +35,7 @@ export default function FilterBar({
     filters.search !== '' ||
     filters.category !== '' ||
     filters.targetAudience !== '' ||
-    filters.dateRange !== '' ||
-    filters.freeOnly;
+    filters.dateRange !== '';
   return (
     <View className="border border-slate-800 bg-slate-900/40 p-4">
       <Text className="text-sm font-medium text-slate-400">
@@ -205,24 +202,6 @@ export default function FilterBar({
               })}
             </ScrollView>
           </View>
-
-          <Pressable
-            onPress={() => onChange({ ...filters, freeOnly: !filters.freeOnly })}
-            style={{ marginTop: 8 }}
-            className={`self-start border px-3 py-1.5 ${
-              filters.freeOnly
-                ? 'border-emerald-500 bg-emerald-500/20'
-                : 'border-slate-700 bg-slate-800'
-            }`}
-          >
-            <Text
-              className={`text-xs font-medium ${
-                filters.freeOnly ? 'text-emerald-200' : 'text-slate-300'
-              }`}
-            >
-              Pouze zdarma
-            </Text>
-          </Pressable>
 
           {hasActiveFilters && (
             <Pressable

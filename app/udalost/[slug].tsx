@@ -183,7 +183,35 @@ export default function EventDetailScreen() {
           {price ? (
             <View className="flex-row gap-2">
               <Text className="text-sm text-slate-500">Vstupné:</Text>
-              <Text className="flex-1 text-sm text-emerald-400">{price}</Text>
+              <Text className="flex-1 text-sm font-medium text-emerald-400">{price}</Text>
+            </View>
+          ) : null}
+
+          {csfdRating ? (
+            <View className="flex-row gap-2">
+              <Text className="text-sm text-slate-500">ČSFD:</Text>
+              <Pressable className="flex-1 flex-row items-center gap-2" onPress={() => csfdUrl && Linking.openURL(csfdUrl)} disabled={!csfdUrl}>
+                <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+                  <View className="h-full rounded-full bg-red-500" style={{ width: `${csfdRating}%` }} />
+                </View>
+                <Text className={`text-sm font-semibold ${csfdUrl ? 'text-red-400 underline' : 'text-red-400'}`}>
+                  {csfdRating}%
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {iDivadloRating ? (
+            <View className="flex-row gap-2">
+              <Text className="text-sm text-slate-500">i-divadlo:</Text>
+              <Pressable className="flex-1 flex-row items-center gap-2" onPress={() => iDivadloUrl && Linking.openURL(iDivadloUrl)} disabled={!iDivadloUrl}>
+                <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+                  <View className="h-full rounded-full bg-violet-500" style={{ width: `${iDivadloRating}%` }} />
+                </View>
+                <Text className={`text-sm font-semibold ${iDivadloUrl ? 'text-violet-400 underline' : 'text-violet-400'}`}>
+                  {iDivadloRating}%
+                </Text>
+              </Pressable>
             </View>
           ) : null}
         </View>
@@ -195,30 +223,6 @@ export default function EventDetailScreen() {
               {description}
             </Text>
           </View>
-        ) : null}
-
-        {csfdRating ? (
-          <Pressable
-            onPress={() => csfdUrl && Linking.openURL(csfdUrl)}
-            disabled={!csfdUrl}
-            className="mt-4"
-          >
-            <Text className="text-sm font-medium text-amber-400">
-              Hodnocení na ČSFD.cz: {csfdRating} %
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {iDivadloRating ? (
-          <Pressable
-            onPress={() => iDivadloUrl && Linking.openURL(iDivadloUrl)}
-            disabled={!iDivadloUrl}
-            className="mt-2"
-          >
-            <Text className="text-sm font-medium text-amber-400">
-              Hodnocení na i-divadlo.cz: {iDivadloRating} %
-            </Text>
-          </Pressable>
         ) : null}
 
         <View className="mt-8 flex-row flex-wrap gap-3">

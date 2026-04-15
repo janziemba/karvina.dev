@@ -23,7 +23,6 @@ type Filters = {
   category: EventCategory | '';
   targetAudience: TargetAudience | '';
   dateRange: DateRange | '';
-  freeOnly: boolean;
 };
 
 const VALID_CATEGORIES = new Set<string>([
@@ -48,7 +47,6 @@ function filtersFromParams(params: Record<string, string | string[]>): Filters {
     category: VALID_CATEGORIES.has(kat) ? (kat as EventCategory) : '',
     targetAudience: VALID_AUDIENCES.has(pro) ? (pro as TargetAudience) : '',
     dateRange: VALID_DATE_RANGES.has(kdy) ? (kdy as DateRange) : '',
-    freeOnly: str('zdarma') === '1',
   };
 }
 
@@ -58,7 +56,6 @@ function filtersToParams(f: Filters): Record<string, string> {
   if (f.category) p.kat = f.category;
   if (f.targetAudience) p.pro = f.targetAudience;
   if (f.dateRange) p.kdy = f.dateRange;
-  if (f.freeOnly) p.zdarma = '1';
   return p;
 }
 
@@ -105,10 +102,6 @@ function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
     if (startBound && endBound) {
       const eventDay = ymdPragueFromIso(e.start);
       if (eventDay < startBound || eventDay > endBound) return false;
-    }
-    if (filters.freeOnly) {
-      const p = (e.price ?? '').toLowerCase();
-      if (!p.includes('zdarma') && !p.includes('free') && p !== '0 kč' && p !== '0' && p !== '') return false;
     }
     if (q) {
       const hay = normalize(
