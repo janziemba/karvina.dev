@@ -300,9 +300,13 @@ async function fetchWithRetry(url: string, ms = 20000, retries = 2): Promise<str
     try {
       return await fetchText(url, ms);
     } catch (err) {
-      if (attempt === retries) throw err;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (attempt === retries) {
+        console.error(`[rkka] Failed after ${retries + 1} attempts: ${url} — ${msg}`);
+        throw err;
+      }
       const wait = 2000 * (attempt + 1);
-      console.log(`[rkka] Retry ${attempt + 1}/${retries} for ${url} after ${wait}ms`);
+      console.log(`[rkka] Attempt ${attempt + 1} failed for ${url}: ${msg} — retrying in ${wait}ms`);
       await new Promise((r) => setTimeout(r, wait));
     }
   }
@@ -310,17 +314,23 @@ async function fetchWithRetry(url: string, ms = 20000, retries = 2): Promise<str
 }
 
 export async function fetchRkkaEvents(): Promise<AggregatedEvent[]> {
+  console.log(`[rkka] Fetching listing from ${LIST_URL}`);
   const byId = new Map<string, AggregatedEvent>();
   let url: string | undefined = LIST_URL;
   for (let page = 0; page < MAX_PAGES && url; page++) {
+    console.log(`[rkka] Page ${page + 1}: ${url}`);
     const html = await fetchWithRetry(url);
+    console.log(`[rkka] Page ${page + 1}: got ${html.length} bytes`);
     const $ = cheerio.load(html);
-    for (const ev of parsePage($)) {
+    const pageEvents = parsePage($);
+    console.log(`[rkka] Page ${page + 1}: parsed ${pageEvents.length} events`);
+    for (const ev of pageEvents) {
       byId.set(ev.id, ev);
     }
     const nextHref = $('a.next.page-numbers').attr('href');
     url = nextHref ? new URL(nextHref, BASE).href : undefined;
   }
+  console.log(`[rkka] Listing done: ${byId.size} unique events, fetching details…`);
   const merged = [...byId.values()];
   const DETAIL_BATCH = 5;
   const results: AggregatedEvent[] = [];
@@ -333,12 +343,15 @@ export async function fetchRkkaEvents(): Promise<AggregatedEvent[]> {
           const imageUrl = ev.imageUrl || parseRkkaDetailImage(detailHtml);
           const venue = parseRkkaDetailVenue(detailHtml) || ev.venue;
           return { ...ev, ...(imageUrl ? { imageUrl } : {}), venue };
-        } catch {
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn(`[rkka] Detail failed for "${ev.title}": ${msg}`);
           return ev;
         }
       }),
     );
     results.push(...enriched);
   }
+  console.log(`[rkka] Done: ${results.length} events`);
   return results;
 }

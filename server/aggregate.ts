@@ -2,7 +2,7 @@ import type { AggregatedEvent, EventsResponse, SourceError } from './types';
 import { enrichCsfdRatings } from './lib/csfd';
 import { enrichIDivadloRatings } from './lib/idivadlo';
 import { partitionLongRunning } from './lib/longRunning';
-import { polishEvents } from './lib/polish';
+import { polishTitles, polishDescriptions } from './lib/polish';
 import { classifyEvents } from './lib/targetAudience';
 import { filterUpcomingEvents } from './lib/upcoming';
 import { fetchMedkEvents } from './sources/medk';
@@ -84,19 +84,22 @@ export async function collectAllEvents(): Promise<EventsResponse> {
   const upcoming = filterUpcomingEvents(events);
   console.log(`[aggregate] After upcoming filter: ${upcoming.length} events`);
 
-  const deduped = await deduplicateCrossSources(upcoming);
-  console.log(`[aggregate] After dedup: ${deduped.length} events`);
-
-  const classified = await classifyEvents(deduped);
+  const classified = await classifyEvents(upcoming);
   console.log(`[aggregate] Classification done`);
 
-  const withCsfd = await enrichCsfdRatings(classified);
+  const cleanTitles = await polishTitles(classified);
+  console.log(`[aggregate] Titles polished`);
+
+  const deduped = await deduplicateCrossSources(cleanTitles);
+  console.log(`[aggregate] After dedup: ${deduped.length} events`);
+
+  const withCsfd = await enrichCsfdRatings(cleanTitles);
   const withRatings = await enrichIDivadloRatings(withCsfd);
 
-  const polished = await polishEvents(withRatings);
-  console.log(`[aggregate] Polish done`);
+  const cleanDescs = await polishDescriptions(withRatings);
+  console.log(`[aggregate] Descriptions polished`);
 
-  const { regular, longRunning } = partitionLongRunning(polished);
+  const { regular, longRunning } = partitionLongRunning(cleanDescs);
   regular.sort((a, b) => a.start.localeCompare(b.start));
   longRunning.sort((a, b) => a.start.localeCompare(b.start));
   console.log(`[aggregate] Final: ${regular.length} regular + ${longRunning.length} long-running`);
