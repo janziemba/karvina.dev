@@ -122,47 +122,47 @@ export default function EventDetailScreen() {
 
         <Text className="mt-1 text-xs text-slate-500">Zdroj: {sourceLabel}</Text>
 
-        {imageUrl ? (
-          <>
-            <Pressable onPress={() => setImageOpen(true)}>
-              <View className={`mt-4 aspect-square self-center overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
-                <Image
-                  source={{ uri: imageUrl }}
-                  className="h-full w-full"
-                  resizeMode="contain"
-                />
-              </View>
-            </Pressable>
-            <Modal visible={imageOpen} transparent animationType="fade">
-              <GestureViewer
-                data={[imageUrl]}
-                renderItem={renderViewerImage}
-                ListComponent={ScrollView}
-                onDismiss={() => setImageOpen(false)}
-                maxZoomScale={4}
-                enableDoubleTapZoom
-                enablePinchZoom
-                backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
+        <Pressable onPress={() => imageUrl && setImageOpen(true)} disabled={!imageUrl}>
+          <View className={`mt-4 aspect-square self-center overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
+            {imageUrl ? (
+              <Image
+                source={{ uri: imageUrl }}
+                className="h-full w-full"
+                resizeMode="contain"
               />
-              <Pressable
-                onPress={() => setImageOpen(false)}
-                style={{
-                  position: 'absolute',
-                  top: 48,
-                  right: 16,
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: 'rgba(0,0,0,0.6)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 10,
-                }}
-              >
-                <Text style={{ color: '#fff', fontSize: 22, lineHeight: 24 }}>✕</Text>
-              </Pressable>
-            </Modal>
-          </>
+            ) : null}
+          </View>
+        </Pressable>
+        {imageUrl ? (
+          <Modal visible={imageOpen} transparent animationType="fade">
+            <GestureViewer
+              data={[imageUrl]}
+              renderItem={renderViewerImage}
+              ListComponent={ScrollView}
+              onDismiss={() => setImageOpen(false)}
+              maxZoomScale={4}
+              enableDoubleTapZoom
+              enablePinchZoom
+              backdropStyle={{ backgroundColor: 'rgba(0,0,0,0.95)' }}
+            />
+            <Pressable
+              onPress={() => setImageOpen(false)}
+              style={{
+                position: 'absolute',
+                top: 48,
+                right: 16,
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: 'rgba(0,0,0,0.6)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 10,
+              }}
+            >
+              <Text style={{ color: '#fff', fontSize: 22, lineHeight: 24 }}>✕</Text>
+            </Pressable>
+          </Modal>
         ) : null}
 
         <View className="mt-6 gap-3">

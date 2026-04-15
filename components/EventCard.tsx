@@ -48,15 +48,15 @@ export default function EventCard({ event }: Props) {
       onPress={() => router.push(`/udalost/${event.slug}` as never)}
       className="flex-1 border border-slate-800 bg-slate-900/60 overflow-hidden"
     >
-      {event.imageUrl ? (
-        <View className="aspect-square overflow-hidden bg-slate-950/40">
+      <View className="aspect-square overflow-hidden bg-slate-950/40">
+        {event.imageUrl ? (
           <Image
             source={{ uri: event.imageUrl }}
             className="h-full w-full"
             resizeMode="contain"
           />
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
       <View className="px-5 pb-5">
         <View className="flex-row flex-wrap gap-1.5 mt-5">
