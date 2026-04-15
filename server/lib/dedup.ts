@@ -36,7 +36,7 @@ function mergeFields(keep: AggregatedEvent, drop: AggregatedEvent): AggregatedEv
 
 // ── Pre-filter: group candidate pairs by date ───────────────────────────────
 
-function normalize(title: string): string {
+export function normalize(title: string): string {
   return title
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

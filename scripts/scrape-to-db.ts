@@ -9,6 +9,7 @@
 import { id } from '@instantdb/admin';
 import adminDb from '../lib/db.server';
 import { collectAllEvents } from '../server/aggregate';
+import { normalize } from '../server/lib/dedup';
 import { makeSlug } from '../server/lib/id';
 import type { AggregatedEvent } from '../lib/types';
 
@@ -108,6 +109,30 @@ async function main() {
       })
       .map(([, dbId]) => dbId),
   ];
+
+  const retainedDbKeys = new Map<string, string>();
+  for (const e of existingEvents) {
+    const row = e as Record<string, unknown>;
+    const eid = row.eventId as string;
+    const src = (row.source as string) ?? '';
+    if (!failedSources.has(src)) continue;
+    if (staleIds.includes(e.id)) continue;
+    const key = `${normalize(row.title as string)}::${(row.start as string).slice(0, 10)}`;
+    retainedDbKeys.set(key, eid);
+  }
+
+  let crossDedupCount = 0;
+  for (const [eventId, row] of dedupedFresh) {
+    const key = `${normalize(row.title)}::${row.start.slice(0, 10)}`;
+    if (retainedDbKeys.has(key) && !retainedDbKeys.has(eventId)) {
+      console.log(`[scrape] Cross-dedup: removing fresh "${row.title}" [${row.source}] — retained from DB [${retainedDbKeys.get(key)}]`);
+      dedupedFresh.delete(eventId);
+      crossDedupCount++;
+    }
+  }
+  if (crossDedupCount > 0) {
+    console.log(`[scrape] Cross-dedup removed ${crossDedupCount} fresh events that match retained DB events`);
+  }
 
   const deleteTxSteps = staleIds.map(
     (sid) => adminDb.tx.events[sid].delete(),
