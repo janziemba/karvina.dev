@@ -91,7 +91,7 @@ export async function collectAllEvents(): Promise<EventsResponse> {
   const deduped = await deduplicateCrossSources(cleanTitles);
   console.log(`[aggregate] After dedup: ${deduped.length} events`);
 
-  const withCsfd = await enrichCsfdRatings(cleanTitles);
+  const withCsfd = await enrichCsfdRatings(deduped);
   const withRatings = await enrichIDivadloRatings(withCsfd);
 
   const cleanDescs = await polishDescriptions(withRatings);

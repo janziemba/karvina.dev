@@ -3,7 +3,7 @@ name: Scrape Events
 on:
   schedule:
     - cron: '0 10 * * *' # daily at 10:00 UTC (12:00 Prague)
-  workflow_dispatch:      # allow manual trigger
+  workflow_dispatch:
 
 jobs:
   scrape:
