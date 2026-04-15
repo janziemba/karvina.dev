@@ -20,6 +20,7 @@ import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCa
 import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
 import { venueMapsUrl } from '@/lib/venueAddress';
+import { ImageOff } from 'lucide-react-native';
 
 export default function EventDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -91,7 +92,7 @@ export default function EventDetailScreen() {
         style={{ flex: 1 }}
         contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-4"
       >
-        <Pressable onPress={() => router.back()} className="mb-4 self-start">
+        <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace('/')} className="mb-4 self-start">
           <Text className="text-sm text-amber-500">← Zpět na seznam</Text>
         </Pressable>
 
@@ -123,14 +124,16 @@ export default function EventDetailScreen() {
         <Text className="mt-1 text-xs text-slate-500">Zdroj: {sourceLabel}</Text>
 
         <Pressable onPress={() => imageUrl && setImageOpen(true)} disabled={!imageUrl}>
-          <View className={`mt-4 aspect-square self-center overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
+          <View className={`mt-4 aspect-square self-center items-center justify-center overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
             {imageUrl ? (
               <Image
                 source={{ uri: imageUrl }}
                 className="h-full w-full"
                 resizeMode="contain"
               />
-            ) : null}
+            ) : (
+              <ImageOff size={64} color="#334155" />
+            )}
           </View>
         </Pressable>
         {imageUrl ? (

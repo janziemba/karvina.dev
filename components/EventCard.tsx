@@ -1,4 +1,5 @@
 import { Platform, Pressable, Text, View, Image } from 'react-native';
+import { ImageOff } from 'lucide-react-native';
 import { router } from 'expo-router';
 import type { EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
@@ -48,14 +49,16 @@ export default function EventCard({ event }: Props) {
       onPress={() => router.push(`/udalost/${event.slug}` as never)}
       className="flex-1 border border-slate-800 bg-slate-900/60 overflow-hidden"
     >
-      <View className="aspect-square overflow-hidden bg-slate-950/40">
+      <View className="aspect-square overflow-hidden bg-slate-950/40 items-center justify-center">
         {event.imageUrl ? (
           <Image
             source={{ uri: event.imageUrl }}
             className="h-full w-full"
             resizeMode="contain"
           />
-        ) : null}
+        ) : (
+          <ImageOff size={48} color="#334155" />
+        )}
       </View>
 
       <View className="px-5 pb-5">
