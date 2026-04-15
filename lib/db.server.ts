@@ -1,5 +1,5 @@
 import { init } from '@instantdb/admin';
-import schema from '../instant.schema';
+import schema from '../instant.schema.server';
 
 const adminDb = init({
   appId: process.env.INSTANT_APP_ID ?? '',
