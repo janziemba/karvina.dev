@@ -7,7 +7,6 @@ import { classifyEvents } from './lib/targetAudience';
 import { filterUpcomingEvents } from './lib/upcoming';
 import { fetchMedkEvents } from './sources/medk';
 import { fetchKinoKarvinaEvents } from './sources/kinokarvina';
-import { fetchLodickyDokoranWebEvents } from './sources/lodicky-dokoran-web';
 import { fetchRkkaEvents } from './sources/rkka';
 import { fetchLivesportKarvinaEvents } from './sources/livesport-karvina';
 import { fetchGooutKarvinaEvents } from './sources/goout-karvina';
@@ -24,7 +23,6 @@ type SourceJob = {
 const SOURCES: SourceJob[] = [
   { id: 'medk', run: fetchMedkEvents, timeoutMs: 18000 },
   { id: 'kino-centrum', run: fetchKinoKarvinaEvents, timeoutMs: 18000 },
-  { id: 'lodickydokoran-web', run: fetchLodickyDokoranWebEvents },
   { id: 'rkka', run: fetchRkkaEvents, timeoutMs: 180_000 },
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },

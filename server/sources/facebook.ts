@@ -250,7 +250,17 @@ export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
   const events: AggregatedEvent[] = [];
   for (const raw of rawCards) {
     const ev = rawToEvent(raw);
-    if (ev) events.push(ev);
+    if (ev) {
+      events.push(ev);
+    } else {
+      const dateInfo = parseFbDateText(raw.cardText);
+      const { title } = parseCardText(raw.cardText);
+      console.warn(
+        `[facebook] ✗ dropped event from "${raw.pageLabel}" (fbId=${raw.fbId}): ` +
+        `date=${dateInfo ? 'ok' : 'FAILED'} title=${title ? `"${title}"` : 'MISSING'} ` +
+        `cardText="${raw.cardText.slice(0, 200).replace(/\n/g, '\\n')}"`,
+      );
+    }
   }
   return events;
 }

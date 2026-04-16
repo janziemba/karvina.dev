@@ -187,6 +187,9 @@ function parseRowsFromBlob(blob: string, participantId: string): ParsedRow[] {
 
 function rowToEvent(row: ParsedRow, team: TeamFeed, nowMs: number): AggregatedEvent | null {
   const f = row.fields;
+  if (f.PX !== team.participantId) {
+    return null;
+  }
   if (!isUpcomingOrLiveMatch(f, nowMs)) {
     return null;
   }

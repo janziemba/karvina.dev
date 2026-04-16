@@ -44,7 +44,7 @@ Na produkci scraping běží automaticky přes GitHub Actions workflow (`.github
 
 ## Zdroje dat
 
-MěDK, Kina Karviná, lodickydokoran.cz, RKKA (knihovna), LiveSport (MFK Karviná, HCB Karviná, JKH GKS Jastrzębie), GoOut (Karviná), Hard Cafe, Facebook (Lodičky Dokořán, Hasiči, knihovna, město, SVC Juventus). Parsování v `server/sources/`.
+MěDK, Kina Karviná, RKKA (knihovna), LiveSport (MFK Karviná, HCB Karviná, JKH GKS Jastrzębie), GoOut (Karviná), Hard Cafe, Facebook (Lodičky Dokořán, Hasiči, knihovna, město, SVC Juventus, Valíme se, Rodinná Porodnice, TJ Jäkl, Inspira eventy, Hard Cafe, OPF SU + discovery Karviná). Parsování v `server/sources/`.
 
 ## InstantDB schema
 

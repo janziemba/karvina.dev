@@ -129,6 +129,22 @@ function isSkippableRkkaDetailImageSrc(src: string): boolean {
   return false;
 }
 
+function parseRkkaDetailDescription(html: string): string | undefined {
+  const $ = cheerio.load(html);
+  const $text = $('#content-ts .text, .news_details .text').first();
+  if (!$text.length) return undefined;
+  const $clone = $text.clone();
+  $clone.find('strong').each((_, el) => {
+    const t = $(el).text();
+    if (/datum|čas|místo|organizátor|vstupné|kontakt|e-?mail|telefon/i.test(t)) {
+      $(el).closest('p').remove();
+    }
+  });
+  $clone.find('img, script, style, iframe').remove();
+  const text = $clone.text().replace(/\s+/g, ' ').trim();
+  return text.length > 20 ? text.slice(0, 2000) : undefined;
+}
+
 function parseRkkaDetailVenue(html: string): string | undefined {
   const $ = cheerio.load(html);
   const venueStrong = $('strong')
@@ -346,7 +362,8 @@ export async function fetchRkkaEvents(): Promise<AggregatedEvent[]> {
           const detailHtml = await fetchWithRetry(ev.url, 15000, 1);
           const imageUrl = ev.imageUrl || parseRkkaDetailImage(detailHtml);
           const venue = parseRkkaDetailVenue(detailHtml) || ev.venue;
-          return { ...ev, ...(imageUrl ? { imageUrl } : {}), venue };
+          const description = parseRkkaDetailDescription(detailHtml) || ev.description;
+          return { ...ev, ...(imageUrl ? { imageUrl } : {}), venue, description };
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           console.warn(`[rkka] Detail failed for "${ev.title}": ${msg}`);
