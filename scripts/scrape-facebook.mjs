@@ -156,48 +156,87 @@ async function scrapeDetailPage(page, fbId) {
     );
   } catch { /* images may not load in time, continue anyway */ }
 
-  return page.evaluate(() => {
-    let coverImage = null;
-    let bestArea = 0;
+  const bodyText = await page.evaluate(() => document.body.innerText.slice(0, 8000));
 
+  // Click the cover image to open the lightbox with high-res version
+  let hiResImage = null;
+  try {
+    const coverImg = page.locator('img[src*="scontent"]').first();
+    if (await coverImg.isVisible({ timeout: 2000 })) {
+      await coverImg.click();
+      await page.waitForTimeout(1500);
+
+      // Wait for the high-res image to load in the lightbox
+      try {
+        await page.waitForFunction(
+          () => {
+            const dialog = document.querySelector('[role="dialog"], [aria-modal="true"]');
+            if (!dialog) return false;
+            return [...dialog.querySelectorAll('img')].some(i => i.naturalWidth > 800);
+          },
+          { timeout: 5000 },
+        );
+      } catch { /* may not fully load */ }
+
+      hiResImage = await page.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"], [aria-modal="true"]');
+        if (!dialog) return null;
+        let best = null;
+        let bestArea = 0;
+        for (const img of dialog.querySelectorAll('img')) {
+          const area = img.naturalWidth * img.naturalHeight;
+          const src = img.src || '';
+          if (area > bestArea && src.includes('scontent')) {
+            bestArea = area;
+            best = src;
+          }
+        }
+        return best;
+      });
+
+      // Close lightbox
+      try {
+        const close = page.locator('[role="dialog"] [aria-label="Close"], [role="dialog"] [aria-label="Zavřít"]').first();
+        if (await close.isVisible({ timeout: 1000 })) {
+          await close.click();
+        } else {
+          await page.keyboard.press('Escape');
+        }
+      } catch {
+        await page.keyboard.press('Escape');
+      }
+    }
+  } catch { /* lightbox extraction failed, fall through to page-level image */ }
+
+  const pageImage = await page.evaluate(() => {
+    let best = null;
+    let bestArea = 0;
     for (const img of document.querySelectorAll('img')) {
       const candidates = [];
-
-      // Check srcset for high-res variants
       if (img.srcset) {
-        const parts = img.srcset.split(',').map(s => s.trim());
-        for (const part of parts) {
-          const [url] = part.split(/\s+/);
-          if (url && url.includes('scontent')) candidates.push(url);
+        for (const part of img.srcset.split(',').map(s => s.trim())) {
+          const [u] = part.split(/\s+/);
+          if (u && u.includes('scontent')) candidates.push(u);
         }
       }
-
-      if (img.src && img.src.includes('scontent')) {
-        candidates.push(img.src);
-      }
-
+      if (img.src && img.src.includes('scontent')) candidates.push(img.src);
       const area = img.naturalWidth * img.naturalHeight;
       if (area > bestArea && candidates.length > 0) {
         bestArea = area;
-        // Pick the last srcset entry (typically the highest resolution)
-        coverImage = candidates[candidates.length - 1];
+        best = candidates[candidates.length - 1];
       }
     }
-
-    // Fallback: og:image meta tag (works when freshly fetched, even lookaside URLs)
-    if (!coverImage || bestArea < 200 * 200) {
-      const ogMeta = document.querySelector('meta[property="og:image"]');
-      if (ogMeta) {
-        const ogUrl = ogMeta.getAttribute('content');
-        if (ogUrl) coverImage = ogUrl;
-      }
+    if (!best || bestArea < 200 * 200) {
+      const og = document.querySelector('meta[property="og:image"]');
+      if (og) best = og.getAttribute('content') || best;
     }
-
-    return {
-      ogImage: coverImage,
-      bodyText: document.body.innerText.slice(0, 8000),
-    };
+    return best;
   });
+
+  return {
+    ogImage: hiResImage || pageImage,
+    bodyText,
+  };
 }
 
 // ── Main ────────────────────────────────────────────────────────────────────
