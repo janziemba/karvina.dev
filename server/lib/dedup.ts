@@ -61,7 +61,7 @@ function jaccardSets(a: Set<string>, b: Set<string>): number {
 
 const PREFILTER_TRIGRAM = 0.35;
 
-function mightBeDuplicate(normA: string, normB: string): boolean {
+export function mightBeDuplicate(normA: string, normB: string): boolean {
   if (normA === normB) return true;
   if (normA.includes(normB) || normB.includes(normA)) return true;
   if (normA.length >= 6 && normB.length >= 6) {
@@ -144,17 +144,35 @@ function startDay(iso: string): string {
   return iso.slice(0, 10);
 }
 
+const MAX_RANGE_DAYS = 90;
+
+function addToDateGroup(map: Map<string, number[]>, key: string, idx: number) {
+  const arr = map.get(key) ?? [];
+  arr.push(idx);
+  map.set(key, arr);
+}
+
 export async function deduplicateCrossSources(events: AggregatedEvent[]): Promise<AggregatedEvent[]> {
   const byDate = new Map<string, number[]>();
   for (let i = 0; i < events.length; i++) {
-    const key = startDay(events[i].start);
-    const arr = byDate.get(key) ?? [];
-    arr.push(i);
-    byDate.set(key, arr);
+    const sKey = startDay(events[i].start);
+    addToDateGroup(byDate, sKey, i);
+
+    const eKey = events[i].end ? startDay(events[i].end) : undefined;
+    if (eKey && eKey !== sKey) {
+      const cur = new Date(sKey);
+      const end = new Date(eKey);
+      for (let d = 0; d < MAX_RANGE_DAYS && cur <= end; d++) {
+        cur.setDate(cur.getDate() + 1);
+        const key = cur.toISOString().slice(0, 10);
+        addToDateGroup(byDate, key, i);
+      }
+    }
   }
 
   // Phase 1: pre-filter candidate pairs using trigram similarity
   const candidatePairs: Pair[] = [];
+  const seenPairs = new Set<string>();
   const norms = events.map((ev) => normalize(ev.title));
 
   for (const indices of byDate.values()) {
@@ -162,8 +180,11 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
     for (let a = 0; a < indices.length; a++) {
       for (let b = a + 1; b < indices.length; b++) {
         const i = indices[a], j = indices[b];
+        const pk = i < j ? `${i}:${j}` : `${j}:${i}`;
+        if (seenPairs.has(pk)) continue;
         if (mightBeDuplicate(norms[i], norms[j])) {
           candidatePairs.push({ i, j });
+          seenPairs.add(pk);
         }
       }
     }

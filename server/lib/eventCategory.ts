@@ -5,8 +5,24 @@ export function inferEventCategory(combinedText: string): EventCategory {
   if (x.includes('koncert')) {
     return 'koncerty';
   }
-  if (x.includes('divadlo') || x.includes('představení') || x.includes('predstaveni')) {
+  if (x.includes('divadlo') || x.includes('divadelní') || x.includes('divadelni')) {
     return 'divadlo';
+  }
+  if (
+    x.includes('představení') ||
+    x.includes('predstaveni') ||
+    x.includes('show') ||
+    x.includes('kabare') ||
+    x.includes('varieté') ||
+    x.includes('variete') ||
+    x.includes('one man') ||
+    x.includes('one-man') ||
+    x.includes('stand-up') ||
+    x.includes('stand up') ||
+    x.includes('cirkus') ||
+    x.includes('iluzionist')
+  ) {
+    return 'predstaveni-show';
   }
   if (x.includes('film') || x.includes('kino')) {
     return 'kino';

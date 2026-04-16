@@ -295,18 +295,22 @@ function parsePage($: cheerio.CheerioAPI): AggregatedEvent[] {
   return pageOut;
 }
 
-async function fetchWithRetry(url: string, ms = 20000, retries = 2): Promise<string> {
+async function fetchWithRetry(url: string, ms = 30000, retries = 3): Promise<string> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       return await fetchText(url, ms);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      const cause = err instanceof Error && err.cause
+        ? (err.cause instanceof Error ? err.cause.message : String(err.cause))
+        : '';
+      const detail = cause ? `${msg} — ${cause}` : msg;
       if (attempt === retries) {
-        console.error(`[rkka] Failed after ${retries + 1} attempts: ${url} — ${msg}`);
+        console.error(`[rkka] Failed after ${retries + 1} attempts: ${url} — ${detail}`);
         throw err;
       }
-      const wait = 2000 * (attempt + 1);
-      console.log(`[rkka] Attempt ${attempt + 1} failed for ${url}: ${msg} — retrying in ${wait}ms`);
+      const wait = 3000 * (attempt + 1);
+      console.log(`[rkka] Attempt ${attempt + 1} failed for ${url}: ${detail} — retrying in ${wait}ms`);
       await new Promise((r) => setTimeout(r, wait));
     }
   }

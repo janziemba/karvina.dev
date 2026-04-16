@@ -9,7 +9,7 @@
 import { id } from '@instantdb/admin';
 import adminDb from '../lib/db.server';
 import { collectAllEvents } from '../server/aggregate';
-import { normalize } from '../server/lib/dedup';
+import { normalize, mightBeDuplicate } from '../server/lib/dedup';
 import { makeSlug } from '../server/lib/id';
 import type { AggregatedEvent } from '../lib/types';
 
@@ -111,23 +111,34 @@ async function main() {
   ];
 
   const staleIdSet = new Set(staleIds);
-  const retainedDbKeys = new Map<string, string>();
+  type RetainedEvent = { norm: string; start: string; end: string; src: string; title: string };
+  const retainedDb: RetainedEvent[] = [];
   for (const e of existingEvents) {
     const row = e as Record<string, unknown>;
     const src = (row.source as string) ?? '';
     if (!failedSources.has(src)) continue;
     if (staleIdSet.has(e.id)) continue;
-    const key = `${normalize(row.title as string)}::${(row.start as string).slice(0, 10)}`;
-    retainedDbKeys.set(key, src);
+    retainedDb.push({
+      norm: normalize(row.title as string),
+      start: ((row.start as string) ?? '').slice(0, 10),
+      end: ((row.end as string) ?? '').slice(0, 10),
+      src,
+      title: row.title as string,
+    });
   }
 
   let crossDedupCount = 0;
   for (const [eventId, row] of dedupedFresh) {
-    const key = `${normalize(row.title)}::${row.start.slice(0, 10)}`;
-    const retainedSrc = retainedDbKeys.get(key);
-    if (retainedSrc !== undefined) {
+    const freshNorm = normalize(row.title);
+    const freshDate = row.start.slice(0, 10);
+    const match = retainedDb.find((db) => {
+      const dateOverlap = db.start === freshDate
+        || (db.end && db.start <= freshDate && freshDate <= db.end);
+      return dateOverlap && mightBeDuplicate(freshNorm, db.norm);
+    });
+    if (match) {
       const dbId = keepId.get(eventId);
-      console.log(`[scrape] Cross-dedup: removing "${row.title}" [${row.source}] — already in DB from [${retainedSrc}]`);
+      console.log(`[scrape] Cross-dedup: removing "${row.title}" [${row.source}] — matches DB "${match.title}" [${match.src}]`);
       dedupedFresh.delete(eventId);
       if (dbId) staleIds.push(dbId);
       crossDedupCount++;

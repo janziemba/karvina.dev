@@ -26,7 +26,7 @@ type Filters = {
 };
 
 const VALID_CATEGORIES = new Set<string>([
-  'koncerty', 'divadlo', 'kino', 'sport', 'vystavy',
+  'koncerty', 'divadlo', 'predstaveni-show', 'kino', 'sport', 'vystavy',
   'prednasky-besedy', 'kurzy-workshopy', 'ostatni',
 ]);
 const VALID_AUDIENCES = new Set<string>(['deti', 'mladistvi', 'dospeli', 'seniori']);

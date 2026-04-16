@@ -11,6 +11,7 @@ type TeamFeed = {
   programUrl: string;
   shortLabel: string;
   durationMinutes: number;
+  homeVenue?: string;
   venueNote?: string;
   websiteUrl?: string;
 };
@@ -28,6 +29,7 @@ const TEAMS: TeamFeed[] = [
     programUrl: 'https://www.livesport.cz/tym/mfk-karvina/dKoDZLRL/program/',
     shortLabel: 'MFK Karviná',
     durationMinutes: 120,
+    homeVenue: 'Městský fotbalový stadion',
     websiteUrl: 'https://www.mfkkarvina.cz/index.asp?cover=nezobrazit',
   },
   {
@@ -35,6 +37,7 @@ const TEAMS: TeamFeed[] = [
     programUrl: 'https://www.livesport.cz/tym/karvina/xb3USRr8/program/',
     shortLabel: 'HCB Karviná',
     durationMinutes: 100,
+    homeVenue: 'Házenkářská hala STARS',
     websiteUrl: 'https://www.hcb-karvina.cz/',
   },
   {
@@ -231,7 +234,7 @@ function rowToEvent(row: ParsedRow, team: TeamFeed, nowMs: number): AggregatedEv
     description,
     imageUrl: TEAM_IMAGES[team.shortLabel],
     time: pragueHmFromUnix(ad),
-    venue: team.venueNote,
+    venue: (f.PX === team.participantId && team.homeVenue) ? team.homeVenue : team.venueNote,
     durationMinutes: team.durationMinutes,
     start: startDayIso,
     url: team.websiteUrl ?? url,

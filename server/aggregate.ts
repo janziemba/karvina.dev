@@ -25,7 +25,7 @@ const SOURCES: SourceJob[] = [
   { id: 'medk', run: fetchMedkEvents, timeoutMs: 18000 },
   { id: 'kino-centrum', run: fetchKinoKarvinaEvents, timeoutMs: 18000 },
   { id: 'lodickydokoran-web', run: fetchLodickyDokoranWebEvents },
-  { id: 'rkka', run: fetchRkkaEvents, timeoutMs: 60_000 },
+  { id: 'rkka', run: fetchRkkaEvents, timeoutMs: 180_000 },
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
   { id: 'hardcafe', run: fetchHardCafeEvents },

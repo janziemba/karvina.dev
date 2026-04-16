@@ -20,6 +20,7 @@ const classificationSchema = z.object({
       category: z.enum([
         'koncerty',
         'divadlo',
+        'predstaveni-show',
         'kino',
         'sport',
         'vystavy',
@@ -43,6 +44,7 @@ Pokud akce není zaměřena na konkrétní skupinu, vrať "dospeli".
 2) Kategorii akce (category):
 - "koncert" – koncerty, hudební vystoupení, festivaly
 - "divadlo" – divadelní představení, muzikály, loutkové divadlo
+- "predstaveni-show" – představení, show, kabaret, varieté, one-man show, stand-up, cirkus
 - "kino" – filmová promítání, filmové festivaly
 - "sport" – sportovní utkání, závody, turnaje
 - "vystavy" – výstavy, expozice, vernisáže

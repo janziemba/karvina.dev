@@ -10,6 +10,8 @@ const KNOWN_ADDRESSES: [test: (v: string) => boolean, address: string][] = [
   [v => v.includes('Kino Ex'), 'tř. Osvobození 1639, Karviná'],
   [v => /M[eě]DK|M[eě]stsk[yý]\s+d[uů]m\s+kultur/i.test(v), 'tř. Osvobození 1639, Karviná'],
   [v => /velk[yý]\s+s[aá]l|mal[yý]\s+s[aá]l/i.test(v), 'tř. Osvobození 1639, Karviná'],
+  [v => /fotbalov[yý]\s+stadion/i.test(v), 'U Hřiště 1700/2, Karviná'],
+  [v => /h[aá]zenk[aá][řr]sk[aá]\s+hala|hala\s+STARS/i.test(v), 'Cihelní 1652/51, Karviná'],
   [v => /[Dd]ružba/i.test(v), 'Fryštátská 181, Karviná'],
   [v => isLibrary(v) && v.includes('Fryštát'), 'Masarykovo náměstí 9/7, Karviná-Fryštát'],
   [v => isLibrary(v) && v.includes('Mizerov'), 'Centrum 2299/16, Karviná-Mizerov'],

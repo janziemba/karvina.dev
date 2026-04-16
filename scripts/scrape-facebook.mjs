@@ -15,6 +15,14 @@ const PAGES = [
   { url: 'https://www.facebook.com/Regionalni.knihovna.Karvina/events', label: 'Regionální knihovna Karviná' },
   { url: 'https://www.facebook.com/karvina.oficialni.stranka.mesta/events', label: 'Karviná - město' },
   { url: 'https://www.facebook.com/svcjuventus/events', label: 'SVC Juventus Karviná' },
+  { url: 'https://www.facebook.com/profile.php?id=61575273418465&sk=events', label: 'SDH Karviná - Staré Město' },
+  { url: 'https://www.facebook.com/valimese/events', label: 'Valíme se' },
+  { url: 'https://www.facebook.com/porodnicekarvina/events', label: 'Rodinná Porodnice Karviná' },
+  { url: 'https://www.facebook.com/tjjaklkarvina/events', label: 'TJ Jäkl Karviná' },
+  { url: 'https://www.facebook.com/profile.php?id=61587028890821&sk=events', label: 'Inspira eventy' },
+  { url: 'https://www.facebook.com/profile.php?id=100063718476182&sk=events', label: 'Hard Cafe' },
+  { url: 'https://www.facebook.com/slu.opf/events', label: 'OPF Slezská univerzita' },
+  { url: 'https://www.facebook.com/events/?date_filter_option=ANY_DATE&discover_tab=CUSTOM&location_id=108155352545415', label: 'Události v Karviné', scrolls: 8 },
 ];
 
 const MAX_EVENTS_PER_PAGE = 20;
@@ -50,7 +58,7 @@ async function dismissOverlays(page) {
 
 // ── Phase 1: Listing pages ──────────────────────────────────────────────────
 
-async function scrapeListingPage(page, listUrl) {
+async function scrapeListingPage(page, listUrl, scrollCount = 3) {
   try {
     await page.goto(listUrl, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
   } catch {
@@ -61,8 +69,7 @@ async function scrapeListingPage(page, listUrl) {
   await dismissOverlays(page);
   await page.waitForTimeout(2000);
 
-  // Scroll in steps to trigger lazy-loaded events
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < scrollCount; i++) {
     try {
       await page.evaluate(() => window.scrollBy(0, 1500));
       await page.waitForTimeout(1000);
@@ -213,7 +220,7 @@ async function main() {
     const allEvents = new Map();
     for (const p of PAGES) {
       try {
-        const cards = await scrapeListingPage(page, p.url);
+        const cards = await scrapeListingPage(page, p.url, p.scrolls);
         for (const c of cards) {
           if (!allEvents.has(c.fbId)) {
             allEvents.set(c.fbId, { ...c, pageLabel: p.label, detail: null });
