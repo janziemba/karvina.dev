@@ -11,10 +11,15 @@ export default function DaySection({
   dayIso: string;
   events: EventRow[];
 }) {
+  const heading = dayHeadingPrague(dayIso);
   return (
     <View className="gap-3">
-      <Text className="text-lg font-semibold text-amber-100/90">
-        {dayHeadingPrague(dayIso)}
+      <Text
+        className="text-lg font-semibold text-amber-100/90"
+        accessibilityRole="header"
+        aria-level={2}
+      >
+        {heading}
       </Text>
       <FlatList
         data={events}
@@ -22,8 +27,15 @@ export default function DaySection({
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 12, alignItems: 'stretch' }}
+        accessibilityRole="list"
+        aria-label={`Události ${heading}`}
+        accessibilityLabel={`Události ${heading}`}
         renderItem={({ item }) => (
-          <View style={{ width: 300 }}>
+          <View
+            style={{ width: 300 }}
+            role="listitem"
+            {...({ role: 'listitem' } as object)}
+          >
             <EventCard event={item} />
           </View>
         )}

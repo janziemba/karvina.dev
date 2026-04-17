@@ -18,6 +18,12 @@ type Props = {
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   scrollEventThrottle?: number;
   style?: ScrollViewProps['style'];
+  /** Accessibility role for the content container on web (e.g. "main"). */
+  role?: 'main' | 'region' | 'article' | 'none';
+  /** DOM id on web / nativeID on native, used by skip-links etc. */
+  nativeID?: string;
+  /** Accessible label for landmark (e.g. when role="region"). */
+  accessibilityLabel?: string;
 };
 
 /**
@@ -31,7 +37,10 @@ type Props = {
  * overflow:visible / height:auto. Cleanup restores the originals.
  */
 export const PageScrollView = forwardRef<PageScrollRef, Props>(
-  function PageScrollView({ children, contentContainerClassName, onScroll, scrollEventThrottle, style }, ref) {
+  function PageScrollView(
+    { children, contentContainerClassName, onScroll, scrollEventThrottle, style, role, nativeID, accessibilityLabel },
+    ref,
+  ) {
     const nativeRef = useRef<ScrollView>(null);
     const webRef = useRef<View>(null);
 
@@ -100,7 +109,13 @@ export const PageScrollView = forwardRef<PageScrollRef, Props>(
 
     if (Platform.OS === 'web') {
       return (
-        <View ref={webRef} className={contentContainerClassName}>
+        <View
+          ref={webRef}
+          className={contentContainerClassName}
+          nativeID={nativeID}
+          {...(role ? { role } : {})}
+          accessibilityLabel={accessibilityLabel}
+        >
           {children}
         </View>
       );
@@ -113,6 +128,8 @@ export const PageScrollView = forwardRef<PageScrollRef, Props>(
         contentContainerClassName={contentContainerClassName}
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
+        nativeID={nativeID}
+        accessibilityLabel={accessibilityLabel}
       >
         {children}
       </ScrollView>

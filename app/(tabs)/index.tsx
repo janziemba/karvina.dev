@@ -213,9 +213,18 @@ export default function EventsScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" color="#f59e0b" />
-        <Text style={{ marginTop: 16, color: '#94a3b8' }}>Načítám události…</Text>
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <View
+          role="status"
+          accessibilityLiveRegion="polite"
+          aria-live="polite"
+          style={{ alignItems: 'center' }}
+        >
+          <ActivityIndicator size="large" color="#f59e0b" accessibilityLabel="Načítám" />
+          <Text style={{ marginTop: 16, color: '#cbd5e1' }}>Načítám události…</Text>
+        </View>
       </SafeAreaView>
     );
   }
@@ -223,9 +232,11 @@ export default function EventsScreen() {
   if (error) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
-        <Text style={{ color: '#f87171', textAlign: 'center' }}>
-          Chyba: {error.message}
-        </Text>
+        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
+          <Text style={{ color: '#fca5a5', textAlign: 'center' }}>
+            Chyba: {error.message}
+          </Text>
+        </View>
       </SafeAreaView>
     );
   }
@@ -243,21 +254,32 @@ export default function EventsScreen() {
         contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-6"
         onScroll={handleScroll}
         scrollEventThrottle={200}
+        role="main"
+        nativeID="obsah"
       >
         <View className="border-b border-slate-800 pb-6">
           <Text className="text-sm font-medium uppercase tracking-wider text-amber-500/90">
             kamvkarvine.cz
           </Text>
-          <Text className="mt-2 text-3xl font-bold tracking-tight text-white">
+          <Text
+            accessibilityRole="header"
+            aria-level={1}
+            className="mt-2 text-3xl font-bold tracking-tight text-white"
+          >
             Kam v Karviné
           </Text>
-          <Text className="mt-3 text-sm leading-relaxed text-slate-400">
+          <Text className="mt-3 text-sm leading-relaxed text-slate-300">
             Přehled nadcházejících akcí v Karviné z více zdrojů. Data se
             pravidelně aktualizují automaticky.
           </Text>
         </View>
 
-        <View className="mt-6">
+        <View
+          className="mt-6"
+          role="region"
+          aria-label="Filtry událostí"
+          accessibilityLabel="Filtry událostí"
+        >
           <FilterBar
             filters={filters}
             onChange={(f) => setFilters(f)}
@@ -267,19 +289,17 @@ export default function EventsScreen() {
         </View>
 
         {allEvents.length === 0 ? (
-          <View className="py-16">
-            <Text className="text-center text-slate-400">
-              Zatím nejsou žádné události. Spusťte scrape endpoint.
-            </Text>
-            <Text className="mt-2 text-center text-xs text-slate-600">
-              data keys: {JSON.stringify(Object.keys(data ?? {}))}
-              {' | '}count: {data?.events?.length ?? 'nil'}
+          <View className="py-16" accessibilityLiveRegion="polite" aria-live="polite">
+            <Text className="text-center text-slate-300">
+              Zatím nejsou žádné události.
             </Text>
           </View>
         ) : visibleCount === 0 ? (
-          <Text className="py-16 text-center text-slate-400">
-            Žádné akce nevyhovují filtru.
-          </Text>
+          <View accessibilityLiveRegion="polite" aria-live="polite">
+            <Text className="py-16 text-center text-slate-300">
+              Žádné akce nevyhovují filtru.
+            </Text>
+          </View>
         ) : (
           <View className="mt-8 gap-10">
             <LongRunningSection events={longRunning} />

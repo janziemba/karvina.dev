@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Pressable, Text, TextInput, View, ScrollView, Platform } from 'react-native';
 import type { DateRange, EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryIcon, categoryBadgeClasses, ALL_CATEGORIES } from '@/lib/eventCategory';
@@ -31,6 +32,11 @@ export default function FilterBar({
   totalCount,
   visibleCount,
 }: Props) {
+  const searchLabelId = useId();
+  const dateLabelId = useId();
+  const catLabelId = useId();
+  const audLabelId = useId();
+
   const hasActiveFilters =
     filters.search !== '' ||
     filters.category !== '' ||
@@ -38,27 +44,46 @@ export default function FilterBar({
     filters.dateRange !== '';
   return (
     <View className="border border-slate-800 bg-slate-900/40 p-4">
-      <Text className="text-sm font-medium text-slate-400">
+      <Text
+        className="text-sm font-medium text-slate-300"
+        accessibilityLiveRegion="polite"
+        aria-live="polite"
+      >
         Filtry · {visibleCount} z {totalCount}
       </Text>
 
       <View className="mt-4 gap-3">
           <View>
-            <Text className="mb-1 text-sm text-slate-400">Hledat</Text>
+            <Text
+              className="mb-1 text-sm text-slate-300"
+              nativeID={searchLabelId}
+            >
+              Hledat
+            </Text>
             <TextInput
               value={filters.search}
               onChangeText={(t) => onChange({ ...filters, search: t })}
               placeholder="název, místo, zdroj…"
-              placeholderTextColor="#475569"
+              placeholderTextColor="#94a3b8"
               className="border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100"
               autoCapitalize="none"
               autoCorrect={false}
+              accessibilityLabel="Hledat podle názvu, místa nebo zdroje"
+              aria-labelledby={searchLabelId}
+              accessibilityLabelledBy={searchLabelId}
+              returnKeyType="search"
               {...(Platform.OS === 'web' ? { inputMode: 'search' as const } : {})}
             />
           </View>
 
-          <View>
-            <Text className="mb-1 text-sm text-slate-400">Datum</Text>
+          <View
+            accessibilityRole="radiogroup"
+            aria-labelledby={dateLabelId}
+            accessibilityLabelledBy={dateLabelId}
+          >
+            <Text className="mb-1 text-sm text-slate-300" nativeID={dateLabelId}>
+              Datum
+            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -66,6 +91,10 @@ export default function FilterBar({
             >
               <Pressable
                 onPress={() => onChange({ ...filters, dateRange: '' })}
+                accessibilityRole="radio"
+                accessibilityLabel="Datum: Vše"
+                accessibilityState={{ selected: filters.dateRange === '', checked: filters.dateRange === '' }}
+                aria-checked={filters.dateRange === ''}
                 className={`border px-3 py-1.5 ${
                   filters.dateRange === ''
                     ? 'border-amber-500 bg-amber-500/20'
@@ -74,41 +103,55 @@ export default function FilterBar({
               >
                 <Text
                   className={`text-xs font-medium ${
-                    filters.dateRange === '' ? 'text-amber-200' : 'text-slate-300'
+                    filters.dateRange === '' ? 'text-amber-200' : 'text-slate-200'
                   }`}
                 >
                   Vše
                 </Text>
               </Pressable>
-              {ALL_DATE_RANGES.map((r) => (
-                <Pressable
-                  key={r}
-                  onPress={() =>
-                    onChange({
-                      ...filters,
-                      dateRange: filters.dateRange === r ? '' : r,
-                    })
-                  }
-                  className={`border px-3 py-1.5 ${
-                    filters.dateRange === r
-                      ? 'border-amber-500 bg-amber-500/20'
-                      : 'border-slate-700 bg-slate-800'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-medium ${
-                      filters.dateRange === r ? 'text-amber-200' : 'text-slate-300'
+              {ALL_DATE_RANGES.map((r) => {
+                const active = filters.dateRange === r;
+                const label = dateRangeLabel(r);
+                return (
+                  <Pressable
+                    key={r}
+                    onPress={() =>
+                      onChange({
+                        ...filters,
+                        dateRange: active ? '' : r,
+                      })
+                    }
+                    accessibilityRole="radio"
+                    accessibilityLabel={`Datum: ${label}`}
+                    accessibilityState={{ selected: active, checked: active }}
+                    aria-checked={active}
+                    className={`border px-3 py-1.5 ${
+                      active
+                        ? 'border-amber-500 bg-amber-500/20'
+                        : 'border-slate-700 bg-slate-800'
                     }`}
                   >
-                    {dateRangeLabel(r)}
-                  </Text>
-                </Pressable>
-              ))}
+                    <Text
+                      className={`text-xs font-medium ${
+                        active ? 'text-amber-200' : 'text-slate-200'
+                      }`}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
           </View>
 
-          <View>
-            <Text className="mb-1 text-sm text-slate-400">Kategorie</Text>
+          <View
+            accessibilityRole="radiogroup"
+            aria-labelledby={catLabelId}
+            accessibilityLabelledBy={catLabelId}
+          >
+            <Text className="mb-1 text-sm text-slate-300" nativeID={catLabelId}>
+              Kategorie
+            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -116,6 +159,10 @@ export default function FilterBar({
             >
               <Pressable
                 onPress={() => onChange({ ...filters, category: '' })}
+                accessibilityRole="radio"
+                accessibilityLabel="Kategorie: Vše"
+                accessibilityState={{ selected: filters.category === '', checked: filters.category === '' }}
+                aria-checked={filters.category === ''}
                 className={`border px-3 py-1.5 ${
                   filters.category === ''
                     ? 'border-amber-500 bg-amber-500/20'
@@ -124,7 +171,7 @@ export default function FilterBar({
               >
                 <Text
                   className={`text-xs font-medium ${
-                    filters.category === '' ? 'text-amber-200' : 'text-slate-300'
+                    filters.category === '' ? 'text-amber-200' : 'text-slate-200'
                   }`}
                 >
                   Vše
@@ -133,6 +180,7 @@ export default function FilterBar({
               {ALL_CATEGORIES.map((c) => {
                 const Icon = categoryIcon(c);
                 const active = filters.category === c;
+                const label = categoryLabel(c);
                 return (
                   <Pressable
                     key={c}
@@ -142,11 +190,22 @@ export default function FilterBar({
                         category: active ? '' : c,
                       })
                     }
+                    accessibilityRole="radio"
+                    accessibilityLabel={`Kategorie: ${label}`}
+                    accessibilityState={{ selected: active, checked: active }}
+                    aria-checked={active}
                   >
                     <View className={`flex-row items-center gap-1 border px-3 py-1.5 ${active ? categoryBadgeClasses(c) : 'border-slate-700 bg-slate-800'}`}>
-                      <Icon size={12} color={active ? 'currentColor' : '#cbd5e1'} />
-                      <Text className={`text-xs font-medium ${active ? '' : 'text-slate-300'}`} style={active ? { color: 'inherit' } : undefined}>
-                        {categoryLabel(c)}
+                      <Icon
+                        size={12}
+                        color={active ? 'currentColor' : '#cbd5e1'}
+                        {...({ 'aria-hidden': true } as object)}
+                      />
+                      <Text
+                        className={`text-xs font-medium ${active ? '' : 'text-slate-200'}`}
+                        style={active ? { color: 'inherit' } : undefined}
+                      >
+                        {label}
                       </Text>
                     </View>
                   </Pressable>
@@ -155,8 +214,14 @@ export default function FilterBar({
             </ScrollView>
           </View>
 
-          <View>
-            <Text className="mb-1 text-sm text-slate-400">Cílová skupina</Text>
+          <View
+            accessibilityRole="radiogroup"
+            aria-labelledby={audLabelId}
+            accessibilityLabelledBy={audLabelId}
+          >
+            <Text className="mb-1 text-sm text-slate-300" nativeID={audLabelId}>
+              Cílová skupina
+            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -164,6 +229,10 @@ export default function FilterBar({
             >
               <Pressable
                 onPress={() => onChange({ ...filters, targetAudience: '' })}
+                accessibilityRole="radio"
+                accessibilityLabel="Cílová skupina: Vše"
+                accessibilityState={{ selected: filters.targetAudience === '', checked: filters.targetAudience === '' }}
+                aria-checked={filters.targetAudience === ''}
                 className={`border px-3 py-1.5 ${
                   filters.targetAudience === ''
                     ? 'border-amber-500 bg-amber-500/20'
@@ -172,7 +241,7 @@ export default function FilterBar({
               >
                 <Text
                   className={`text-xs font-medium ${
-                    filters.targetAudience === '' ? 'text-amber-200' : 'text-slate-300'
+                    filters.targetAudience === '' ? 'text-amber-200' : 'text-slate-200'
                   }`}
                 >
                   Vše
@@ -181,6 +250,7 @@ export default function FilterBar({
               {ALL_AUDIENCES.map((a) => {
                 const Icon = audienceIcon(a);
                 const active = filters.targetAudience === a;
+                const label = audienceLabel(a);
                 return (
                   <Pressable
                     key={a}
@@ -190,11 +260,22 @@ export default function FilterBar({
                         targetAudience: active ? '' : a,
                       })
                     }
+                    accessibilityRole="radio"
+                    accessibilityLabel={`Cílová skupina: ${label}`}
+                    accessibilityState={{ selected: active, checked: active }}
+                    aria-checked={active}
                   >
                     <View className={`flex-row items-center gap-1 border px-3 py-1.5 ${active ? audienceBadgeClasses(a) : 'border-slate-700 bg-slate-800'}`}>
-                      <Icon size={12} color={active ? 'currentColor' : '#cbd5e1'} />
-                      <Text className={`text-xs font-medium ${active ? '' : 'text-slate-300'}`} style={active ? { color: 'inherit' } : undefined}>
-                        {audienceLabel(a)}
+                      <Icon
+                        size={12}
+                        color={active ? 'currentColor' : '#cbd5e1'}
+                        {...({ 'aria-hidden': true } as object)}
+                      />
+                      <Text
+                        className={`text-xs font-medium ${active ? '' : 'text-slate-200'}`}
+                        style={active ? { color: 'inherit' } : undefined}
+                      >
+                        {label}
                       </Text>
                     </View>
                   </Pressable>
@@ -206,10 +287,12 @@ export default function FilterBar({
           {hasActiveFilters && (
             <Pressable
               onPress={() => onChange(DEFAULT_FILTERS)}
+              accessibilityRole="button"
+              accessibilityLabel="Resetovat všechny filtry"
               style={{ marginTop: 8 }}
               className="self-start border border-slate-700 bg-slate-800 px-3 py-1.5"
             >
-              <Text className="text-xs font-medium text-slate-300">
+              <Text className="text-xs font-medium text-slate-200">
                 Resetovat filtry
               </Text>
             </Pressable>
