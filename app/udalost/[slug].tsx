@@ -18,10 +18,12 @@ import db from '@/lib/db';
 import type { EventCategory, TargetAudience } from '@/lib/types';
 import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
 import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
-import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
+import { formatWhenLine, stripVenueNoise, ymdPragueFromIso } from '@/lib/formatting';
 import { venueMapsUrl } from '@/lib/venueAddress';
-import { Calendar, CalendarPlus, ExternalLink, ImageOff, MapPin, Star, Ticket } from 'lucide-react-native';
+import { Calendar, CalendarPlus, ExternalLink, Film, ImageOff, Languages, MapPin, ShieldCheck, Star, Ticket } from 'lucide-react-native';
 import { buildIcsEvent, icsFilename } from '@/lib/ics';
+import { normalizeTitle } from '@/lib/titleMatch';
+import EventCard from '@/components/EventCard';
 
 export default function EventDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -85,6 +87,21 @@ export default function EventDetailScreen() {
   const csfdUrl = event.csfdUrl as string | undefined;
   const iDivadloRating = event.iDivadloRating as number | undefined;
   const iDivadloUrl = event.iDivadloUrl as string | undefined;
+  const movieFormat = event.movieFormat as string | undefined;
+  const movieLanguage = event.movieLanguage as string | undefined;
+  const movieAccessibility = event.movieAccessibility as string | undefined;
+  const isKino = cat === 'kino';
+
+  const currentNorm = normalizeTitle(title);
+  const todayYmd = ymdPragueFromIso(new Date().toISOString());
+  const relatedEvents = (data?.events ?? [])
+    .filter((e: Record<string, unknown>) => e.id !== event.id)
+    .filter((e: Record<string, unknown>) => normalizeTitle((e.title as string) || '') === currentNorm)
+    .filter((e: Record<string, unknown>) => ymdPragueFromIso(e.start as string) >= todayYmd)
+    .sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
+      ((a.start as string) || '').localeCompare((b.start as string) || ''),
+    )
+    .slice(0, 12);
 
   return (
     <SafeAreaView
@@ -198,6 +215,30 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
+          {isKino && movieFormat ? (
+            <View className="flex-row items-start gap-2">
+              <Film size={16} color="#64748b" style={{ marginTop: 2 }} />
+              <Text className="text-sm text-slate-500">Formát:</Text>
+              <Text className="flex-1 text-sm text-slate-200">{movieFormat}</Text>
+            </View>
+          ) : null}
+
+          {isKino && movieLanguage ? (
+            <View className="flex-row items-start gap-2">
+              <Languages size={16} color="#64748b" style={{ marginTop: 2 }} />
+              <Text className="text-sm text-slate-500">Znění:</Text>
+              <Text className="flex-1 text-sm text-slate-200">{movieLanguage}</Text>
+            </View>
+          ) : null}
+
+          {isKino && movieAccessibility ? (
+            <View className="flex-row items-start gap-2">
+              <ShieldCheck size={16} color="#64748b" style={{ marginTop: 2 }} />
+              <Text className="text-sm text-slate-500">Přístupnost:</Text>
+              <Text className="flex-1 text-sm text-slate-200">{movieAccessibility}</Text>
+            </View>
+          ) : null}
+
           {csfdRating ? (
             <View className="flex-row items-start gap-2">
               <Star size={16} color="#64748b" style={{ marginTop: 2 }} />
@@ -281,6 +322,17 @@ export default function EventDetailScreen() {
             </Text>
           </Pressable>
         </View>
+
+        {relatedEvents.length > 0 ? (
+          <View className="mt-10">
+            <Text className="mb-3 text-sm font-medium text-slate-400">Další termíny</Text>
+            <View className="gap-2">
+              {relatedEvents.map((e: Record<string, unknown>) => (
+                <EventCard key={e.id as string} event={e as never} compact showDate replace />
+              ))}
+            </View>
+          </View>
+        ) : null}
       </PageScrollView>
     </SafeAreaView>
   );

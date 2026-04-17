@@ -99,6 +99,23 @@ export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
       const venueKey = $item.find('.skratenyNazovIkona').first().text().trim();
       const venue = VENUE_MAP[venueKey] ?? 'Kino Centrum';
 
+      let movieFormat: string | undefined;
+      let movieLanguage: string | undefined;
+      let movieAccessibility: string | undefined;
+      $item.find('.icons .btn').each((__, el) => {
+        const $el = $(el);
+        const cls = $el.attr('class') || '';
+        const text = $el.text().replace(/\s+/g, ' ').trim();
+        const title = ($el.attr('title') || text).trim();
+        if (/\bfrmt_/.test(cls)) {
+          movieFormat = text || title;
+        } else if (/\bpristupnost_/.test(cls)) {
+          movieAccessibility = title;
+        } else if (title && title !== text) {
+          movieLanguage = title;
+        }
+      });
+
       let price: string | undefined;
       const priceMatch = $item
         .find('.iconWrapper a[title]')
@@ -138,6 +155,9 @@ export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
           source: SOURCE,
           sourceLabel: LABEL,
           category: 'kino',
+          ...(movieFormat ? { movieFormat } : {}),
+          ...(movieLanguage ? { movieLanguage } : {}),
+          ...(movieAccessibility ? { movieAccessibility } : {}),
         });
       }
     });

@@ -37,6 +37,9 @@ function eventToRow(ev: AggregatedEvent, isLongRunning: boolean) {
     iDivadloRating: ev.iDivadloRating ?? 0,
     iDivadloUrl: ev.iDivadloUrl ?? '',
     price: ev.price ?? '',
+    movieFormat: ev.movieFormat ?? '',
+    movieLanguage: ev.movieLanguage ?? '',
+    movieAccessibility: ev.movieAccessibility ?? '',
     isLongRunning,
   };
 }

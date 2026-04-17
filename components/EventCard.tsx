@@ -33,22 +33,28 @@ type EventRow = {
 type Props = {
   event: EventRow;
   compact?: boolean;
+  showDate?: boolean;
+  replace?: boolean;
 };
 
-export default function EventCard({ event, compact }: Props) {
+export default function EventCard({ event, compact, showDate, replace }: Props) {
+  const navigate = () => {
+    const href = `/udalost/${event.slug}` as never;
+    if (replace) router.replace(href); else router.push(href);
+  };
   const cat = event.category as EventCategory;
   const aud = (event.targetAudience || 'dospeli') as TargetAudience;
   const badgeCls = categoryBadgeClasses(cat);
   const audBadgeCls = audienceBadgeClasses(aud);
   const vClean = event.venue ? stripVenueNoise(event.venue) : '';
-  const when = event.isLongRunning
+  const when = (event.isLongRunning || showDate)
     ? formatWhenLine(event.start, event.time || undefined, event.end || undefined, true)
     : event.time || undefined;
 
   if (compact) {
     return (
       <Pressable
-        onPress={() => router.push(`/udalost/${event.slug}` as never)}
+        onPress={navigate}
         className="flex-1 flex-row border border-slate-800 bg-slate-900/60 overflow-hidden"
       >
         <View className="w-24 overflow-hidden bg-slate-950/40 items-center justify-center">
@@ -85,7 +91,7 @@ export default function EventCard({ event, compact }: Props) {
 
   return (
     <Pressable
-      onPress={() => router.push(`/udalost/${event.slug}` as never)}
+      onPress={navigate}
       className="flex-1 border border-slate-800 bg-slate-900/60 overflow-hidden"
     >
       <View className="aspect-square overflow-hidden bg-slate-950/40 items-center justify-center">

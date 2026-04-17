@@ -33,6 +33,9 @@ export type AggregatedEvent = {
   iDivadloRating?: number;
   iDivadloUrl?: string;
   price?: string;
+  movieFormat?: string;
+  movieLanguage?: string;
+  movieAccessibility?: string;
 };
 
 export type SourceError = {
