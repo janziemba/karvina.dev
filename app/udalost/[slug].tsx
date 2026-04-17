@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PageScrollView } from '@/components/PageScrollView';
+import { PageScrollView, type PageScrollRef } from '@/components/PageScrollView';
 import { useLocalSearchParams, router } from 'expo-router';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
 import db from '@/lib/db';
@@ -29,6 +29,15 @@ export default function EventDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { isLoading, data } = db.useQuery({ events: {} });
   const [imageOpen, setImageOpen] = useState(false);
+  const scrollRef = useRef<PageScrollRef>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    } else {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [slug]);
 
   const event = (data?.events ?? []).find(
     (e: Record<string, unknown>) => e.slug === slug || e.id === slug,
@@ -111,6 +120,7 @@ export default function EventDetailScreen() {
       edges={['top']}
     >
       <PageScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-4"
       >
