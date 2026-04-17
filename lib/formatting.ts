@@ -1,8 +1,8 @@
-export function formatPragueDate(iso: string): string {
+export function formatPragueDate(iso: string, longWeekday = false): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString('cs-CZ', {
-    weekday: 'short',
+    weekday: longWeekday ? 'long' : 'short',
     day: 'numeric',
     month: 'numeric',
     timeZone: 'Europe/Prague',
@@ -73,10 +73,11 @@ export function formatWhenLine(
   time?: string,
   end?: string,
   isLongRunning?: boolean,
+  longWeekday = false,
 ): string {
-  const dateStr = formatPragueDate(start);
+  const dateStr = formatPragueDate(start, longWeekday);
   if (isLongRunning && end && end !== start) {
-    const range = `${dateStr} – ${formatPragueDate(end)}`;
+    const range = `${dateStr} – ${formatPragueDate(end, longWeekday)}`;
     return time ? `${range} · ${time}` : range;
   }
   return time ? `${dateStr} · ${time}` : dateStr;

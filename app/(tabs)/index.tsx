@@ -39,23 +39,23 @@ function filtersFromParams(params: Record<string, string | string[]>): Filters {
     const v = params[key];
     return typeof v === 'string' ? v : '';
   };
-  const kat = str('kat');
-  const pro = str('pro');
-  const kdy = str('kdy');
+  const kategorie = str('kategorie');
+  const cilovka = str('cilovka');
+  const datum = str('datum');
   return {
-    search: str('q'),
-    category: VALID_CATEGORIES.has(kat) ? (kat as EventCategory) : '',
-    targetAudience: VALID_AUDIENCES.has(pro) ? (pro as TargetAudience) : '',
-    dateRange: VALID_DATE_RANGES.has(kdy) ? (kdy as DateRange) : '',
+    search: str('hledat'),
+    category: VALID_CATEGORIES.has(kategorie) ? (kategorie as EventCategory) : '',
+    targetAudience: VALID_AUDIENCES.has(cilovka) ? (cilovka as TargetAudience) : '',
+    dateRange: VALID_DATE_RANGES.has(datum) ? (datum as DateRange) : '',
   };
 }
 
 function filtersToParams(f: Filters): Record<string, string> {
   const p: Record<string, string> = {};
-  if (f.search) p.q = f.search;
-  if (f.category) p.kat = f.category;
-  if (f.targetAudience) p.pro = f.targetAudience;
-  if (f.dateRange) p.kdy = f.dateRange;
+  if (f.search) p.hledat = f.search;
+  if (f.category) p.kategorie = f.category;
+  if (f.targetAudience) p.cilovka = f.targetAudience;
+  if (f.dateRange) p.datum = f.dateRange;
   return p;
 }
 
@@ -191,6 +191,12 @@ export default function EventsScreen() {
   );
   const hasMoreDays = visibleDayCount < dayGroups.length;
 
+  const currentMonth = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Prague',
+    year: 'numeric',
+    month: '2-digit',
+  }).format(new Date());
+
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
@@ -288,7 +294,7 @@ export default function EventsScreen() {
               const prevMonth = i > 0
                 ? (visibleDayGroups[i - 1].events[0]?.start ?? visibleDayGroups[i - 1].day).slice(0, 7)
                 : null;
-              const showMonthHeader = month !== prevMonth;
+              const showMonthHeader = month !== prevMonth && !(i === 0 && month === currentMonth);
 
               return (
                 <View key={g.day}>

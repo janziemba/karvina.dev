@@ -20,7 +20,8 @@ import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCa
 import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
 import { venueMapsUrl } from '@/lib/venueAddress';
-import { ImageOff } from 'lucide-react-native';
+import { Calendar, CalendarPlus, ExternalLink, ImageOff, MapPin, Star, Ticket } from 'lucide-react-native';
+import { buildIcsEvent, icsFilename } from '@/lib/ics';
 
 export default function EventDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -54,7 +55,10 @@ export default function EventDetailScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: '#94a3b8' }}>Událost nenalezena</Text>
-        <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
+        <Pressable
+          onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
+          style={{ marginTop: 16 }}
+        >
           <Text style={{ color: '#f59e0b' }}>Zpět</Text>
         </Pressable>
       </SafeAreaView>
@@ -72,6 +76,7 @@ export default function EventDetailScreen() {
     (event.time as string) || undefined,
     (event.end as string) || undefined,
     event.isLongRunning as boolean,
+    true,
   );
   const price = event.price as string | undefined;
   const sourceLabel = event.sourceLabel as string;
@@ -170,7 +175,8 @@ export default function EventDetailScreen() {
 
         <View className="mt-6 gap-3">
           {venue ? (
-            <View className="flex-row gap-2">
+            <View className="flex-row items-start gap-2">
+              <MapPin size={16} color="#64748b" style={{ marginTop: 2 }} />
               <Text className="text-sm text-slate-500">Místo:</Text>
               <Pressable className="flex-1" onPress={() => Linking.openURL(venueMapsUrl(venue))}>
                 <Text className="text-sm text-amber-400">{venue}</Text>
@@ -178,20 +184,23 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
-          <View className="flex-row gap-2">
-            <Text className="text-sm text-slate-500">Kdy:</Text>
+          <View className="flex-row items-start gap-2">
+            <Calendar size={16} color="#64748b" style={{ marginTop: 2 }} />
+            <Text className="text-sm text-slate-500">Datum:</Text>
             <Text className="flex-1 text-sm text-slate-200">{when}</Text>
           </View>
 
           {price ? (
-            <View className="flex-row gap-2">
+            <View className="flex-row items-start gap-2">
+              <Ticket size={16} color="#64748b" style={{ marginTop: 2 }} />
               <Text className="text-sm text-slate-500">Vstupné:</Text>
               <Text className="flex-1 text-sm font-medium text-emerald-400">{price}</Text>
             </View>
           ) : null}
 
           {csfdRating ? (
-            <View className="flex-row gap-2">
+            <View className="flex-row items-start gap-2">
+              <Star size={16} color="#64748b" style={{ marginTop: 2 }} />
               <Text className="text-sm text-slate-500">ČSFD:</Text>
               <Pressable className="flex-1" onPress={() => csfdUrl && Linking.openURL(csfdUrl)} disabled={!csfdUrl}>
                 <Text className="text-sm font-medium text-amber-400">
@@ -202,7 +211,8 @@ export default function EventDetailScreen() {
           ) : null}
 
           {iDivadloRating ? (
-            <View className="flex-row gap-2">
+            <View className="flex-row items-start gap-2">
+              <Star size={16} color="#64748b" style={{ marginTop: 2 }} />
               <Text className="text-sm text-slate-500">i-divadlo:</Text>
               <Pressable className="flex-1" onPress={() => iDivadloUrl && Linking.openURL(iDivadloUrl)} disabled={!iDivadloUrl}>
                 <Text className="text-sm font-medium text-amber-400">
@@ -225,10 +235,49 @@ export default function EventDetailScreen() {
         <View className="mt-8 flex-row flex-wrap gap-3">
           <Pressable
             onPress={() => Linking.openURL(url)}
-            className="rounded-lg border border-amber-500/70 bg-amber-500/15 px-5 py-3"
+            className="flex-row items-center gap-2 rounded-lg border border-amber-500/70 bg-amber-500/15 px-5 py-3"
           >
+            <ExternalLink size={14} color="#fde68a" />
             <Text className="text-sm font-semibold text-amber-200">
               Podrobnosti
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              const ics = buildIcsEvent({
+                uid: (event.eventId as string) || (event.id as string),
+                title,
+                description,
+                location: venue || undefined,
+                url,
+                startIso: event.start as string,
+                endIso: (event.end as string) || undefined,
+                time: (event.time as string) || undefined,
+                durationMinutes: (event.durationMinutes as number) || undefined,
+              });
+              if (Platform.OS === 'web') {
+                const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+                const href = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = href;
+                a.download = icsFilename(title);
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(href), 1000);
+              } else {
+                const dataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+                Linking.openURL(dataUri).catch(() => {
+                  // Fallback: try without charset
+                  Linking.openURL(`data:text/calendar,${encodeURIComponent(ics)}`);
+                });
+              }
+            }}
+            className="flex-row items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-5 py-3"
+          >
+            <CalendarPlus size={14} color="#cbd5e1" />
+            <Text className="text-sm font-semibold text-slate-200">
+              Do kalendáře
             </Text>
           </Pressable>
         </View>
