@@ -4,12 +4,13 @@
  * The site moved to a JS-rendered Next.js layout with Vercel bot protection,
  * so plain HTTP fetching no longer works.
  *
- * Outputs JSON array to stdout; logs go to stderr.
+ * Outputs JSON to stdout; logs go to stderr.
  */
 import { chromium } from 'playwright';
 
 const PROGRAM_URL = 'https://www.kinokarvina.cz/';
 const NAV_TIMEOUT = 45_000;
+const PROGRAM_READY_TIMEOUT = 90_000;
 
 const log = (msg) => process.stderr.write(`[kinokarvina] ${msg}\n`);
 
@@ -55,8 +56,9 @@ function scrapeDayRows() {
 
 function scrapeFilmMeta() {
   const map = new Map();
-  for (const dateEl of document.querySelectorAll('div.mui-1a0quft')) {
+  for (const dateEl of document.querySelectorAll('div, p, span')) {
     const dateText = dateEl.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    if (dateText.length > 80 || dateText.length < 12) continue;
     if (!/\d{1,2}\.\s*\d{1,2}\.\s*\d{4}\s*•\s*\d{1,2}:\d{2}/.test(dateText)) continue;
     const card = dateEl.closest('.grid');
     if (!card) continue;
@@ -69,7 +71,7 @@ function scrapeFilmMeta() {
       (t) =>
         t.length > 25 &&
         !t.includes('•') &&
-        !t.includes('2026') &&
+        !/\d{4}/.test(t) &&
         t !== title &&
         !/^Kino|^Letní|^Dnes|^Zítra/.test(t),
     );
@@ -79,43 +81,86 @@ function scrapeFilmMeta() {
   return Object.fromEntries(map);
 }
 
+async function scrollPage(page) {
+  for (let i = 0; i < 8; i++) {
+    await page.evaluate(() => window.scrollBy(0, 1500));
+    await page.waitForTimeout(250);
+  }
+}
+
+async function waitForProgram(page) {
+  const title = await page.title();
+  if (/security checkpoint|verifying/i.test(title)) {
+    log(`Vercel checkpoint detected (${title}), waiting for program…`);
+  }
+  await page.waitForSelector('a[href*="filterIndex="]', {
+    timeout: PROGRAM_READY_TIMEOUT,
+  });
+  const readyTitle = await page.title();
+  if (/security checkpoint|verifying/i.test(readyTitle)) {
+    throw new Error(`still on Vercel checkpoint: ${readyTitle}`);
+  }
+}
+
+async function launchBrowser() {
+  return chromium.launch({
+    headless: true,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-blink-features=AutomationControlled',
+    ],
+  });
+}
+
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   try {
     const context = await browser.newContext({
       locale: 'cs-CZ',
       timezoneId: 'Europe/Prague',
       userAgent:
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       viewport: { width: 1280, height: 900 },
+    });
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', {
+        get: () => undefined,
+      });
     });
     const page = await context.newPage();
 
-    await page.goto(PROGRAM_URL, { waitUntil: 'networkidle', timeout: NAV_TIMEOUT });
-    await page.waitForTimeout(1500);
-
-    for (let i = 0; i < 8; i++) {
-      await page.evaluate(() => window.scrollBy(0, 1500));
-      await page.waitForTimeout(300);
-    }
+    await page.goto(PROGRAM_URL, {
+      waitUntil: 'domcontentloaded',
+      timeout: NAV_TIMEOUT,
+    });
+    await waitForProgram(page);
+    await page.waitForTimeout(1000);
+    await scrollPage(page);
 
     const filmMeta = await page.evaluate(scrapeFilmMeta);
     log(`film meta entries: ${Object.keys(filmMeta).length}`);
 
     const tabs = await page.evaluate(() =>
       [...document.querySelectorAll('a[href*="filterIndex="]')].map((a) => ({
-        href: a.href,
+        filterIndex: new URL(a.href).searchParams.get('filterIndex') ?? '',
         label: a.textContent?.replace(/\s+/g, ' ').trim() ?? '',
       })),
     );
+    log(`day tabs: ${tabs.length}`);
 
     const seen = new Set();
     const screenings = [];
 
     for (const tab of tabs) {
       try {
-        await page.goto(tab.href, { waitUntil: 'networkidle', timeout: NAV_TIMEOUT });
-        await page.waitForTimeout(800);
+        const tabLink = page.locator(`a[href*="filterIndex=${tab.filterIndex}"]`).first();
+        await tabLink.click({ timeout: 10_000 });
+        await page.waitForTimeout(600);
+        await page
+          .waitForSelector('div.w-full.py-1.grid, .swiper-slide', { timeout: 12_000 })
+          .catch(() => undefined);
+
         const rows = await page.evaluate(scrapeDayRows);
         for (const row of rows) {
           const key = [row.title, tab.label, row.time, row.venue ?? ''].join('|');
@@ -133,6 +178,14 @@ async function main() {
     }
 
     log(`screenings: ${screenings.length} across ${tabs.length} days`);
+    if (screenings.length === 0) {
+      const debug = await page.evaluate(() => ({
+        title: document.title,
+        url: location.href,
+        body: document.body.innerText.slice(0, 300),
+      }));
+      log(`debug: title=${debug.title} url=${debug.url} body=${JSON.stringify(debug.body)}`);
+    }
     process.stdout.write(JSON.stringify({ screenings, filmMeta }));
   } finally {
     await browser.close();

@@ -10,7 +10,7 @@ const PROGRAM_URL = 'https://www.kinokarvina.cz/';
 const SOURCE = 'kino-centrum';
 const LABEL = 'Kina Karviná (Centrum)';
 const PRAGUE_TZ = 'Europe/Prague';
-const SCRIPT_TIMEOUT = 120_000;
+const SCRIPT_TIMEOUT = 180_000;
 
 type RawScreening = {
   title: string;
