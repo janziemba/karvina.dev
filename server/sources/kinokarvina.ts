@@ -1,175 +1,196 @@
-import * as cheerio from 'cheerio';
-import { fetchText } from '../lib/http';
-import { makeEventId } from '../lib/id';
+import { execFile } from 'child_process';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { addCalendarDays, ymdFromParts } from '../lib/calendarDays';
-import { extractOgImageFromHtml } from '../lib/extractOgImage';
+import { makeEventId } from '../lib/id';
 import { toIsoUtcNoon } from '../lib/normalize';
 import type { AggregatedEvent } from '../types';
 
-const PROGRAM_URL = 'https://www.kinokarvina.cz/klient-310/kino-82';
-const BASE = 'https://www.kinokarvina.cz';
+const PROGRAM_URL = 'https://www.kinokarvina.cz/';
 const SOURCE = 'kino-centrum';
 const LABEL = 'Kina Karviná (Centrum)';
 const PRAGUE_TZ = 'Europe/Prague';
+const SCRIPT_TIMEOUT = 120_000;
 
-const VENUE_MAP: Record<string, string> = {
-  Centr: 'Kino Centrum',
-  Ex: 'Kino Ex (malý sál KD)',
+type RawScreening = {
+  title: string;
+  venue?: string;
+  format?: string;
+  chip?: string;
+  time: string;
+  href: string;
+  tabLabel: string;
+  eventUrl: string | null;
 };
 
-function todayYmdPrague(): string {
-  return new Intl.DateTimeFormat('en-CA', {
+type RawFilmMeta = {
+  description?: string;
+  imageUrl?: string;
+};
+
+type RawPayload = {
+  screenings: RawScreening[];
+  filmMeta: Record<string, RawFilmMeta>;
+};
+
+function todayYmdPrague(): { y: number; m: number; d: number; ymd: string } {
+  const ymd = new Intl.DateTimeFormat('en-CA', {
     timeZone: PRAGUE_TZ,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
+  const [y, m, d] = ymd.split('-').map(Number);
+  return { y, m, d, ymd };
 }
 
-type FilmDetail = { imageUrl?: string; description?: string };
-
-function parseFilmDetailPage(html: string): FilmDetail {
-  const $ = cheerio.load(html);
-  const imageUrl = extractOgImageFromHtml(html) || undefined;
-  const description =
-    $('#popis').text().replace(/\s+/g, ' ').trim().slice(0, 2000) || undefined;
-  return { imageUrl, description };
+function parseTabDate(
+  label: string,
+  today: { y: number; m: number; d: number },
+): { y: number; m: number; d: number } | null {
+  const norm = label.trim().toLowerCase();
+  if (norm === 'dnes') {
+    return today;
+  }
+  if (norm === 'zítra') {
+    return addCalendarDays(today.y, today.m, today.d, 1);
+  }
+  const m = norm.match(/(\d{1,2})\.\s*(\d{1,2})\./);
+  if (!m) {
+    return null;
+  }
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  let year = today.y;
+  const candidate = ymdFromParts(year, month, day);
+  if (candidate < todayYmdPrague().ymd) {
+    year += 1;
+  }
+  return { y: year, m: month, d: day };
 }
 
-async function filmDetailsByUrl(urls: string[]): Promise<Map<string, FilmDetail>> {
-  const map = new Map<string, FilmDetail>();
-  const batch = 5;
-  for (let i = 0; i < urls.length; i += batch) {
-    const slice = urls.slice(i, i + batch);
-    await Promise.all(
-      slice.map(async (u) => {
-        try {
-          const html = await fetchText(u, 6000);
-          const detail = parseFilmDetailPage(html);
-          if (detail.imageUrl || detail.description) {
-            map.set(u, detail);
-          }
-        } catch {
+function parseMovieMeta(formatLine: string | undefined): {
+  movieFormat?: string;
+  movieLanguage?: string;
+  movieAccessibility?: string;
+} {
+  if (!formatLine) {
+    return {};
+  }
+  const parts = formatLine
+    .split('•')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  let movieFormat: string | undefined;
+  let movieLanguage: string | undefined;
+  let movieAccessibility: string | undefined;
+  for (const part of parts) {
+    if (/^\dD(\s|$)|projekce/i.test(part)) {
+      movieFormat = part;
+    } else if (/dabing|titulky|originální|česky|angličtin/i.test(part)) {
+      movieLanguage = part;
+    } else if (/přístupné|nevhodné|mládeži|letil|ztp|senior/i.test(part)) {
+      movieAccessibility = part;
+    }
+  }
+  return { movieFormat, movieLanguage, movieAccessibility };
+}
+
+function normalizeVenue(raw: string | undefined): string {
+  if (!raw) {
+    return 'Kino Centrum';
+  }
+  const t = raw.trim();
+  if (/^kino ex/i.test(t)) {
+    return 'Kino Ex (malý sál KD)';
+  }
+  return t;
+}
+
+function runScript(): Promise<RawPayload> {
+  const scriptPath = join(process.cwd(), 'scripts', 'scrape-kinokarvina.mjs');
+  if (!existsSync(scriptPath)) {
+    console.error(`[kinokarvina] script not found at ${scriptPath}`);
+    return Promise.resolve({ screenings: [], filmMeta: {} });
+  }
+
+  return new Promise((resolve) => {
+    execFile(
+      'node',
+      [scriptPath],
+      { timeout: SCRIPT_TIMEOUT, maxBuffer: 8 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        if (stderr) {
+          console.log(stderr.trimEnd());
+        }
+        if (err) {
+          console.error(`[kinokarvina] script failed: ${err.message}`);
+          resolve({ screenings: [], filmMeta: {} });
           return;
         }
-      }),
+        if (!stdout?.trim()) {
+          console.error('[kinokarvina] script returned empty stdout');
+          resolve({ screenings: [], filmMeta: {} });
+          return;
+        }
+        try {
+          resolve(JSON.parse(stdout) as RawPayload);
+        } catch (e) {
+          console.error(`[kinokarvina] JSON parse failed: ${e}`);
+          resolve({ screenings: [], filmMeta: {} });
+        }
+      },
     );
+  });
+}
+
+function rawToEvents(payload: RawPayload): AggregatedEvent[] {
+  const today = todayYmdPrague();
+  const out: AggregatedEvent[] = [];
+
+  for (const row of payload.screenings) {
+    const dateParts = parseTabDate(row.tabLabel, today);
+    if (!dateParts) {
+      continue;
+    }
+    const ymd = ymdFromParts(dateParts.y, dateParts.m, dateParts.d);
+    const start = toIsoUtcNoon(dateParts.y, dateParts.m, dateParts.d);
+    const hmMatch = row.time.match(/^(\d{1,2}):(\d{2})$/);
+    if (!hmMatch) {
+      continue;
+    }
+    const hm = `${String(Number(hmMatch[1])).padStart(2, '0')}:${hmMatch[2]}`;
+    const url = row.eventUrl ?? PROGRAM_URL;
+    const meta = payload.filmMeta[row.title];
+    const { movieFormat, movieLanguage, movieAccessibility } = parseMovieMeta(row.format);
+
+    out.push({
+      id: makeEventId([SOURCE, url, ymd, hm]),
+      title: row.title,
+      time: hm,
+      venue: normalizeVenue(row.venue),
+      start,
+      url,
+      source: SOURCE,
+      sourceLabel: LABEL,
+      category: 'kino',
+      description: meta?.description,
+      imageUrl: meta?.imageUrl,
+      ...(movieFormat ? { movieFormat } : {}),
+      ...(movieLanguage ? { movieLanguage } : {}),
+      ...(movieAccessibility ? { movieAccessibility } : {}),
+    });
   }
-  return map;
+
+  return out;
 }
 
 export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
-  const html = await fetchText(PROGRAM_URL);
-  const $ = cheerio.load(html);
-  const out: AggregatedEvent[] = [];
-  const today = todayYmdPrague();
-  const [ty, tm, td] = today.split('-').map(Number);
-  const tabDenIndices: number[] = [];
-  $('#table_days a[data-den]').each((_, a) => {
-    const v = $(a).attr('data-den');
-    if (v) {
-      const n = Number(v);
-      if (Number.isFinite(n) && n > 0) {
-        tabDenIndices.push(n);
-      }
-    }
-  });
-  const maxDen = tabDenIndices.length > 0 ? Math.max(...tabDenIndices) : 0;
-  for (let den = 1; den <= maxDen; den++) {
-    const { y, m, d } = addCalendarDays(ty, tm, td, den - 1);
-    const ymd = ymdFromParts(y, m, d);
-    const startDay = toIsoUtcNoon(y, m, d);
-    const $day = $(`#den_${den}`);
-    if ($day.length === 0) {
-      continue;
-    }
-    $day.find('.item').each((_, item) => {
-      const $item = $(item);
-      const $titleA = $item.find('.heading h2 a').first();
-      const href = $titleA.attr('href');
-      if (!href || !href.includes('film-')) {
-        return;
-      }
-      const clone = $titleA.clone();
-      clone.find('small').remove();
-      const titleBase = clone.text().replace(/\s+/g, ' ').trim();
-      if (!titleBase) {
-        return;
-      }
-      const venueKey = $item.find('.skratenyNazovIkona').first().text().trim();
-      const venue = VENUE_MAP[venueKey] ?? 'Kino Centrum';
-
-      let movieFormat: string | undefined;
-      let movieLanguage: string | undefined;
-      let movieAccessibility: string | undefined;
-      $item.find('.icons .btn').each((__, el) => {
-        const $el = $(el);
-        const cls = $el.attr('class') || '';
-        const text = $el.text().replace(/\s+/g, ' ').trim();
-        const title = ($el.attr('title') || text).trim();
-        if (/\bfrmt_/.test(cls)) {
-          movieFormat = text || title;
-        } else if (/\bpristupnost_/.test(cls)) {
-          movieAccessibility = title;
-        } else if (title && title !== text) {
-          movieLanguage = title;
-        }
-      });
-
-      let price: string | undefined;
-      const priceMatch = $item
-        .find('.iconWrapper a[title]')
-        .first()
-        .attr('title')
-        ?.match(/(\d+),?-?\s*Kč/);
-      if (priceMatch) {
-        price = `${priceMatch[1]} Kč`;
-      }
-
-      const times: string[] = [];
-      $item.find('.times a, .times span.disabled-time').each((__, el) => {
-        const raw = $(el).text().replace(/\s+/g, ' ').trim();
-        const mm = raw.match(/\b(\d{1,2}):(\d{2})\b/);
-        if (mm) {
-          const h = Number(mm[1]);
-          const min = Number(mm[2]);
-          if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
-            times.push(`${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`);
-          }
-        }
-      });
-      if (times.length === 0) {
-        return;
-      }
-      const url = new URL(href, BASE).href;
-      for (const hm of times) {
-        const id = makeEventId([SOURCE, url, ymd, hm]);
-        out.push({
-          id,
-          title: titleBase,
-          time: hm,
-          venue,
-          price,
-          start: startDay,
-          url,
-          source: SOURCE,
-          sourceLabel: LABEL,
-          category: 'kino',
-          ...(movieFormat ? { movieFormat } : {}),
-          ...(movieLanguage ? { movieLanguage } : {}),
-          ...(movieAccessibility ? { movieAccessibility } : {}),
-        });
-      }
-    });
-  }
-  const uniqueFilms = [...new Set(out.map((e) => e.url))];
-  const details = await filmDetailsByUrl(uniqueFilms);
-  return out.map((e) => {
-    const d = details.get(e.url);
-    return {
-      ...e,
-      imageUrl: d?.imageUrl ?? e.imageUrl,
-      description: d?.description,
-    };
-  });
+  const payload = await runScript();
+  const events = rawToEvents(payload);
+  console.log(`[kinokarvina] parsed ${events.length} screenings`);
+  return events;
 }

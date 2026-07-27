@@ -9,3 +9,10 @@ android/
 .env.*
 expo-env.d.ts
 uniwind-env.d.ts
+
+# Playwright
+.playwright-browsers/
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
