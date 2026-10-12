@@ -20,9 +20,10 @@ import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCa
 import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
 import { venueMapsUrl } from '@/lib/venueAddress';
-import { Calendar, CalendarPlus, ExternalLink, Film, ImageOff, Languages, MapPin, ShieldCheck, Star, Ticket } from 'lucide-react-native';
+import { Calendar, CalendarPlus, ExternalLink, Film, ImageOff, Languages, MapPin, ShieldCheck, Star, Ticket, X } from 'lucide-react-native';
 import { buildIcsEvent, icsFilename } from '@/lib/ics';
 import EventCard from '@/components/EventCard';
+import TileGrid from '@/components/TileGrid';
 
 function truncate(s: string, n: number): string {
   const clean = s.replace(/\s+/g, ' ').trim();
@@ -95,7 +96,7 @@ export default function EventDetailScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
         <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
           <Text style={{ color: '#fca5a5', textAlign: 'center' }}>
-            Událost se nepodařilo načíst: {error.message}
+            Událost se nepodařilo načíst. Zkontrolujte připojení k internetu a zkuste to znovu.
           </Text>
         </View>
         <Pressable
@@ -189,21 +190,21 @@ export default function EventDetailScreen() {
         <Link href="/" asChild accessibilityLabel="Zpět na seznam událostí">
           <Pressable
             accessibilityRole="link"
-            className="mb-4 self-start py-2 pr-3"
+            className="mb-2 min-h-11 justify-center self-start pr-3"
           >
-            <Text className="text-sm text-amber-400">← Zpět na seznam</Text>
+            <Text className="text-base text-amber-400">← Zpět na seznam</Text>
           </Pressable>
         </Link>
 
-        <View className="flex-row flex-wrap gap-1.5">
+        <View className="flex-row flex-wrap gap-x-1.5">
           <Link
             href={`/?kategorie=${cat}` as never}
             asChild
             replace
             accessibilityLabel={`Filtrovat akce v kategorii ${categoryLabel(cat)}`}
           >
-            <Pressable accessibilityRole="link">
-              <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${categoryBadgeClasses(cat)}`}>
+            <Pressable accessibilityRole="link" className="min-h-11 justify-center">
+              <View className={`flex-row items-center gap-1 border px-2.5 py-1 ${categoryBadgeClasses(cat)}`}>
                 {(() => { const Icon = categoryIcon(cat); return <Icon size={12} color="currentColor" {...({ 'aria-hidden': true } as object)} />; })()}
                 <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
                   {categoryLabel(cat)}
@@ -218,8 +219,8 @@ export default function EventDetailScreen() {
               replace
               accessibilityLabel={`Filtrovat akce pro cílovou skupinu ${audienceLabel(aud)}`}
             >
-              <Pressable accessibilityRole="link">
-                <View className={`flex-row items-center gap-1 rounded-full border px-2.5 py-0.5 ${audienceBadgeClasses(aud)}`}>
+              <Pressable accessibilityRole="link" className="min-h-11 justify-center">
+                <View className={`flex-row items-center gap-1 border px-2.5 py-1 ${audienceBadgeClasses(aud)}`}>
                   {(() => { const Icon = audienceIcon(aud); return <Icon size={12} color="currentColor" {...({ 'aria-hidden': true } as object)} />; })()}
                   <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
                     {audienceLabel(aud)}
@@ -238,7 +239,7 @@ export default function EventDetailScreen() {
           {title}
         </Text>
 
-        <Text className="mt-1 text-xs text-slate-400">Zdroj: {sourceLabel}</Text>
+        <Text className="mt-1 text-sm text-slate-400">Zdroj: {sourceLabel}</Text>
 
         <Pressable
           onPress={() => imageUrl && setImageOpen(true)}
@@ -248,7 +249,7 @@ export default function EventDetailScreen() {
           accessibilityHint={imageUrl ? 'Otevře celoobrazovkový prohlížeč obrázku' : undefined}
           accessibilityState={{ disabled: !imageUrl }}
         >
-          <View className={`mt-4 aspect-square self-center items-center justify-center overflow-hidden rounded-lg border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
+          <View className={`mt-4 aspect-square self-center items-center justify-center overflow-hidden border border-slate-800/80 bg-slate-950/40 ${Platform.OS === 'web' ? 'w-1/2' : 'w-full'}`}>
             {imageUrl ? (
               <Image
                 source={{ uri: imageUrl }}
@@ -295,14 +296,13 @@ export default function EventDetailScreen() {
                 right: 16,
                 width: 44,
                 height: 44,
-                borderRadius: 22,
                 backgroundColor: 'rgba(0,0,0,0.6)',
                 alignItems: 'center',
                 justifyContent: 'center',
                 zIndex: 10,
               }}
             >
-              <Text style={{ color: '#fff', fontSize: 22, lineHeight: 24 }}>✕</Text>
+              <X size={22} color="#ffffff" />
             </Pressable>
           </Modal>
         ) : null}
@@ -316,7 +316,7 @@ export default function EventDetailScreen() {
                 style={{ marginTop: 2 }}
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm text-slate-400">Místo:</Text>
+              <Text className="text-base text-slate-400">Místo:</Text>
               <Link
                 href={venueMapsUrl(venue) as never}
                 asChild
@@ -326,7 +326,7 @@ export default function EventDetailScreen() {
               >
                 <Pressable
                   accessibilityRole="link"
-                  className="flex-1"
+                  className="min-h-11 flex-1 justify-center"
                   onPress={(ev) => {
                     if (Platform.OS !== 'web') {
                       ev.preventDefault?.();
@@ -334,7 +334,7 @@ export default function EventDetailScreen() {
                     }
                   }}
                 >
-                  <Text className="text-sm text-amber-400 underline">{venue}</Text>
+                  <Text className="text-base text-amber-400 underline">{venue}</Text>
                 </Pressable>
               </Link>
             </View>
@@ -347,8 +347,8 @@ export default function EventDetailScreen() {
               style={{ marginTop: 2 }}
               {...({ 'aria-hidden': true } as object)}
             />
-            <Text className="text-sm text-slate-400">Datum:</Text>
-            <Text className="flex-1 text-sm text-slate-100">{when}</Text>
+            <Text className="text-base text-slate-400">Datum:</Text>
+            <Text className="flex-1 text-base text-slate-100">{when}</Text>
           </View>
 
           {price ? (
@@ -359,8 +359,8 @@ export default function EventDetailScreen() {
                 style={{ marginTop: 2 }}
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm text-slate-400">Vstupné:</Text>
-              <Text className="flex-1 text-sm font-medium text-emerald-300">{price}</Text>
+              <Text className="text-base text-slate-400">Vstupné:</Text>
+              <Text className="flex-1 text-base font-medium text-emerald-300">{price}</Text>
             </View>
           ) : null}
 
@@ -372,8 +372,8 @@ export default function EventDetailScreen() {
                 style={{ marginTop: 2 }}
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm text-slate-400">Formát:</Text>
-              <Text className="flex-1 text-sm text-slate-100">{movieFormat}</Text>
+              <Text className="text-base text-slate-400">Formát:</Text>
+              <Text className="flex-1 text-base text-slate-100">{movieFormat}</Text>
             </View>
           ) : null}
 
@@ -385,8 +385,8 @@ export default function EventDetailScreen() {
                 style={{ marginTop: 2 }}
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm text-slate-400">Znění:</Text>
-              <Text className="flex-1 text-sm text-slate-100">{movieLanguage}</Text>
+              <Text className="text-base text-slate-400">Znění:</Text>
+              <Text className="flex-1 text-base text-slate-100">{movieLanguage}</Text>
             </View>
           ) : null}
 
@@ -398,8 +398,8 @@ export default function EventDetailScreen() {
                 style={{ marginTop: 2 }}
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm text-slate-400">Přístupnost:</Text>
-              <Text className="flex-1 text-sm text-slate-100">{movieAccessibility}</Text>
+              <Text className="text-base text-slate-400">Přístupnost:</Text>
+              <Text className="flex-1 text-base text-slate-100">{movieAccessibility}</Text>
             </View>
           ) : null}
 
@@ -411,7 +411,7 @@ export default function EventDetailScreen() {
                 style={{ marginTop: 2 }}
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm text-slate-400">ČSFD:</Text>
+              <Text className="text-base text-slate-400">ČSFD:</Text>
               {csfdUrl ? (
                 <Link
                   href={csfdUrl as never}
@@ -422,7 +422,7 @@ export default function EventDetailScreen() {
                 >
                   <Pressable
                     accessibilityRole="link"
-                    className="flex-1"
+                    className="min-h-11 flex-1 justify-center"
                     onPress={(ev) => {
                       if (Platform.OS !== 'web') {
                         ev.preventDefault?.();
@@ -430,13 +430,13 @@ export default function EventDetailScreen() {
                       }
                     }}
                   >
-                    <Text className="text-sm font-medium text-amber-400 underline">
+                    <Text className="text-base font-medium text-amber-400 underline">
                       {csfdRating} %
                     </Text>
                   </Pressable>
                 </Link>
               ) : (
-                <Text className="text-sm font-medium text-amber-400">{csfdRating} %</Text>
+                <Text className="text-base font-medium text-slate-100">{csfdRating} %</Text>
               )}
             </View>
           ) : null}
@@ -449,7 +449,7 @@ export default function EventDetailScreen() {
                 style={{ marginTop: 2 }}
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm text-slate-400">i-divadlo:</Text>
+              <Text className="text-base text-slate-400">i-divadlo:</Text>
               {iDivadloUrl ? (
                 <Link
                   href={iDivadloUrl as never}
@@ -460,7 +460,7 @@ export default function EventDetailScreen() {
                 >
                   <Pressable
                     accessibilityRole="link"
-                    className="flex-1"
+                    className="min-h-11 flex-1 justify-center"
                     onPress={(ev) => {
                       if (Platform.OS !== 'web') {
                         ev.preventDefault?.();
@@ -468,13 +468,13 @@ export default function EventDetailScreen() {
                       }
                     }}
                   >
-                    <Text className="text-sm font-medium text-amber-400 underline">
+                    <Text className="text-base font-medium text-amber-400 underline">
                       {iDivadloRating} %
                     </Text>
                   </Pressable>
                 </Link>
               ) : (
-                <Text className="text-sm font-medium text-amber-400">{iDivadloRating} %</Text>
+                <Text className="text-base font-medium text-slate-100">{iDivadloRating} %</Text>
               )}
             </View>
           ) : null}
@@ -485,11 +485,11 @@ export default function EventDetailScreen() {
             <Text
               accessibilityRole="header"
               aria-level={2}
-              className="mb-2 text-sm font-medium text-slate-300"
+              className="mb-2 text-base font-semibold text-white"
             >
               Popis
             </Text>
-            <Text className="text-sm leading-relaxed text-slate-200">
+            <Text className="max-w-2xl text-base leading-relaxed text-slate-200">
               {description}
             </Text>
           </View>
@@ -501,7 +501,7 @@ export default function EventDetailScreen() {
             asChild
             target="_blank"
             rel="noopener noreferrer"
-            accessibilityLabel={`Podrobnosti o události${externalHost ? ` na ${externalHost}` : ''} (nové okno)`}
+            accessibilityLabel={`Otevřít stránku pořadatele${externalHost ? ` ${externalHost}` : ''} (nové okno)`}
           >
             <Pressable
               accessibilityRole="link"
@@ -512,15 +512,15 @@ export default function EventDetailScreen() {
                   Linking.openURL(url);
                 }
               }}
-              className="flex-row items-center gap-2 rounded-lg border border-amber-500/70 bg-amber-500/15 px-5 py-3"
+              className="min-h-12 flex-row items-center gap-2 border border-amber-500/70 bg-amber-500/15 px-5"
             >
               <ExternalLink
-                size={14}
+                size={16}
                 color="#fde68a"
                 {...({ 'aria-hidden': true } as object)}
               />
-              <Text className="text-sm font-semibold text-amber-200">
-                Podrobnosti
+              <Text className="text-base font-semibold text-amber-200">
+                Na stránky pořadatele
               </Text>
             </Pressable>
           </Link>
@@ -557,14 +557,14 @@ export default function EventDetailScreen() {
                 });
               }
             }}
-            className="flex-row items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/60 px-5 py-3"
+            className="min-h-12 flex-row items-center gap-2 border border-slate-700 bg-slate-900/60 px-5"
           >
             <CalendarPlus
-              size={14}
+              size={16}
               color="#cbd5e1"
               {...({ 'aria-hidden': true } as object)}
             />
-            <Text className="text-sm font-semibold text-slate-100">
+            <Text className="text-base font-semibold text-slate-100">
               Do kalendáře
             </Text>
           </Pressable>
@@ -580,22 +580,15 @@ export default function EventDetailScreen() {
             <Text
               accessibilityRole="header"
               aria-level={2}
-              className="mb-3 text-sm font-medium text-slate-300"
+              className="mb-3 text-xl font-semibold text-white"
             >
               Další termíny
             </Text>
-            <View
-              className="gap-2"
-              accessibilityRole="list"
-              aria-label="Další termíny"
-              accessibilityLabel="Další termíny"
-            >
+            <TileGrid label="Další termíny">
               {relatedEvents.map((e) => (
-                <View key={e.id} role="listitem">
-                  <EventCard event={e} compact showDate replace />
-                </View>
+                <EventCard key={e.id} event={e} showDate replace />
               ))}
-            </View>
+            </TileGrid>
           </View>
         ) : null}
       </PageScrollView>

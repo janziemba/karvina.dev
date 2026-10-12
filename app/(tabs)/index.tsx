@@ -26,6 +26,8 @@ import { dateRangeBounds } from '@/lib/dateRange';
 import FilterBar from '@/components/FilterBar';
 import DaySection from '@/components/DaySection';
 import LongRunningSection from '@/components/LongRunningSection';
+import { categoryLabel } from '@/lib/eventCategory';
+import { audienceLabel } from '@/lib/targetAudience';
 
 type Filters = {
   search: string;
@@ -84,7 +86,7 @@ function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
     }
     if (q) {
       const hay = normalize(
-        `${e.title} ${e.description ?? ''} ${e.venue ?? ''} ${e.sourceLabel}`,
+        `${e.title} ${e.description ?? ''} ${e.venue ?? ''} ${e.sourceLabel} ${categoryLabel(e.category)} ${audienceLabel(e.targetAudience)}`,
       );
       if (!hay.includes(q)) return false;
     }
@@ -129,6 +131,11 @@ export default function EventsScreen() {
     const qs = new URLSearchParams(filtersToParams(next)).toString();
     router.replace(qs ? `/?${qs}` : '/' );
   }, []);
+
+  const resetFilters = useCallback(
+    () => setFilters({ search: '', category: '', targetAudience: '', dateRange: '' }),
+    [setFilters],
+  );
 
   const allEvents = data ?? NO_EVENTS;
 
@@ -213,7 +220,7 @@ export default function EventsScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
         <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
           <Text style={{ color: '#fca5a5', textAlign: 'center' }}>
-            Události se nepodařilo načíst: {error.message}
+            Události se nepodařilo načíst. Zkontrolujte připojení k internetu a zkuste to znovu.
           </Text>
         </View>
         <Pressable
@@ -247,30 +254,26 @@ export default function EventsScreen() {
         role="main"
         nativeID="obsah"
       >
-        <View className="border-b border-slate-800 pb-6">
-          <Text className="text-sm font-medium uppercase tracking-wider text-amber-500/90">
-            kamvkarvine.cz
-          </Text>
+        <View className="border-b border-slate-800 pb-5">
           <Text
             accessibilityRole="header"
             aria-level={1}
-            className="mt-2 text-3xl font-bold tracking-tight text-white"
+            className="text-3xl font-bold tracking-tight text-white"
           >
             Kam v Karviné
           </Text>
-          <Text className="mt-3 text-sm leading-relaxed text-slate-300">
-            Přehled nadcházejících akcí v Karviné z více zdrojů. Data se
-            pravidelně aktualizují automaticky.
+          <Text className="mt-2 text-base text-slate-300">
+            Akce z celé Karviné na jednom místě.
           </Text>
           {lastUpdated ? (
-            <Text className="mt-1 text-xs text-slate-400">
+            <Text className="mt-1 text-sm text-slate-400">
               Naposledy aktualizováno {formatUpdatedAt(lastUpdated)}
             </Text>
           ) : null}
         </View>
 
         <View
-          className="mt-6"
+          className="mt-4"
           role="region"
           aria-label="Filtry událostí"
           accessibilityLabel="Filtry událostí"
@@ -285,50 +288,75 @@ export default function EventsScreen() {
 
         {allEvents.length === 0 ? (
           <View className="py-16" accessibilityLiveRegion="polite" aria-live="polite">
-            <Text className="text-center text-slate-300">
+            <Text className="text-center text-base text-slate-300">
               Zatím nejsou žádné události.
             </Text>
           </View>
         ) : visibleCount === 0 ? (
-          <View accessibilityLiveRegion="polite" aria-live="polite">
-            <Text className="py-16 text-center text-slate-300">
+          <View
+            className="items-center gap-3 py-16"
+            accessibilityLiveRegion="polite"
+            aria-live="polite"
+          >
+            <Text className="text-center text-base text-slate-300">
               Žádné akce nevyhovují filtru.
             </Text>
+            <Pressable
+              onPress={resetFilters}
+              accessibilityRole="button"
+              accessibilityLabel="Zrušit všechny filtry"
+              className="min-h-11 justify-center border border-slate-700 bg-slate-800 px-4"
+            >
+              <Text className="text-sm font-medium text-slate-100">Zrušit filtry</Text>
+            </Pressable>
           </View>
         ) : (
-          <View className="mt-8 gap-10">
-            <LongRunningSection events={longRunning} />
-
-            {longRunning.length > 0 && dayGroups.length > 0 && (
-              <View className="border-t border-slate-800" />
+          <>
+            {longRunning.length > 0 && (
+              <View className="mt-4">
+                <LongRunningSection
+                  events={longRunning}
+                  forceOpen={dayGroups.length === 0 || filters.category === 'vystavy'}
+                />
+              </View>
             )}
 
-            {visibleDayGroups.map((g, i) => {
-              const iso = g.events[0]?.start ?? g.day;
-              const month = iso.slice(0, 7);
-              const prevMonth = i > 0
-                ? (visibleDayGroups[i - 1].events[0]?.start ?? visibleDayGroups[i - 1].day).slice(0, 7)
-                : null;
-              const showMonthHeader = month !== prevMonth && !(i === 0 && month === currentMonth);
+            <View className="mt-8 gap-10">
+              {visibleDayGroups.map((g, i) => {
+                const iso = g.events[0]?.start ?? g.day;
+                const month = iso.slice(0, 7);
+                const prevMonth = i > 0
+                  ? (visibleDayGroups[i - 1].events[0]?.start ?? visibleDayGroups[i - 1].day).slice(0, 7)
+                  : null;
+                const showMonthHeader = month !== prevMonth && !(i === 0 && month === currentMonth);
 
-              return (
-                <View key={g.day}>
-                  {showMonthHeader && (
-                    <View className="mb-4 mt-2 border-b border-slate-700 pb-2">
-                      <Text className="text-base font-semibold tracking-wide text-slate-300">
-                        {monthLabelPrague(iso)}
-                      </Text>
-                    </View>
-                  )}
-                  <DaySection dayIso={iso} events={g.events} />
-                </View>
-              );
-            })}
+                return (
+                  <View key={g.day}>
+                    {showMonthHeader && (
+                      <View className="mb-4 mt-2 border-b border-slate-700 pb-2">
+                        <Text className="text-base font-semibold tracking-wide text-slate-300">
+                          {monthLabelPrague(iso)}
+                        </Text>
+                      </View>
+                    )}
+                    <DaySection dayIso={iso} events={g.events} />
+                  </View>
+                );
+              })}
 
-            {hasMoreDays && (
-              <ActivityIndicator size="small" color="#f59e0b" style={{ marginTop: 8 }} />
-            )}
-          </View>
+              {hasMoreDays ? (
+                <ActivityIndicator
+                  size="small"
+                  color="#f59e0b"
+                  accessibilityLabel="Načítám další dny"
+                />
+              ) : dayGroups.length > 0 ? (
+                <Text className="pb-4 text-center text-sm text-slate-400">
+                  To je všechno, co zatím víme.
+                </Text>
+              ) : null}
+            </View>
+          </>
         )}
       </PageScrollView>
     </SafeAreaView>

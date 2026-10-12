@@ -84,13 +84,19 @@ export function dayHeadingPrague(iso: string): string {
   return capitalized;
 }
 
+/** The time to show, or undefined for "no time": sources use 00:00 when they know only the day. */
+export function visibleTime(time?: string): string | undefined {
+  return !time || time === '00:00' ? undefined : time;
+}
+
 export function formatWhenLine(
   start: string,
-  time?: string,
+  rawTime?: string,
   end?: string,
   isLongRunning?: boolean,
   longWeekday = false,
 ): string {
+  const time = visibleTime(rawTime);
   const dateStr = formatPragueDate(start, longWeekday);
   if (isLongRunning && end && end !== start) {
     const range = `${dateStr} – ${formatPragueDate(end, longWeekday)}`;

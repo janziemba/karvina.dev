@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import { dateRangeBounds } from '../lib/dateRange';
-import { dayHeadingPrague, formatWhenLine, todayPragueYmd, ymdPragueFromIso } from '../lib/formatting';
+import {
+  dayHeadingPrague,
+  formatWhenLine,
+  todayPragueYmd,
+  visibleTime,
+  ymdPragueFromIso,
+} from '../lib/formatting';
 
 describe('Prague calendar days', () => {
   it('reads plain days and noon-UTC timestamps as the same day', () => {
@@ -21,6 +27,12 @@ describe('Prague calendar days', () => {
   it('formats a date line with and without time', () => {
     assert.match(formatWhenLine('2026-10-20', '19:30'), /19:30/);
     assert.ok(!formatWhenLine('2026-10-20').includes('·'));
+  });
+
+  it('treats 00:00 as "no time known"', () => {
+    assert.equal(formatWhenLine('2026-10-20', '00:00'), formatWhenLine('2026-10-20'));
+    assert.equal(visibleTime('00:00'), undefined);
+    assert.equal(visibleTime('19:30'), '19:30');
   });
 });
 

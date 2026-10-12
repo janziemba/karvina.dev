@@ -28,7 +28,7 @@ const A11Y_CSS = `
   color: #020617;
   font-weight: 600;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: 0;
   transform: translateY(-150%);
   transition: transform 0.15s ease-out;
 }
