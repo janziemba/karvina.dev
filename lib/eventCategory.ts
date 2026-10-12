@@ -10,7 +10,7 @@ import {
   LayoutGrid,
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import type { EventCategory } from './types';
+import { EVENT_CATEGORIES, type EventCategory } from './types';
 
 export function categoryLabel(c: EventCategory): string {
   const m: Record<EventCategory, string> = {
@@ -57,16 +57,6 @@ export function categoryBadgeClasses(c: EventCategory): string {
   return m[c] ?? m.ostatni;
 }
 
-const ALL_CATEGORIES: EventCategory[] = [
-  'koncerty',
-  'divadlo',
-  'predstaveni-show',
-  'kino',
-  'sport',
-  'vystavy',
-  'prednasky-besedy',
-  'kurzy-workshopy',
-  'ostatni',
-];
+const ALL_CATEGORIES: EventCategory[] = [...EVENT_CATEGORIES];
 
 export { ALL_CATEGORIES };

@@ -1,4 +1,5 @@
 import { csfd } from 'node-csfd-api';
+import { normalizeTitle, titlesLookSimilar } from '../../lib/titleMatch';
 import type { AggregatedEvent } from '../types';
 
 const TITLE_PREFIXES = [
@@ -29,16 +30,17 @@ async function lookupCsfd(rawTitle: string, description?: string): Promise<CsfdR
   const year = extractYear(rawTitle) ?? (description ? extractYear(description) : undefined);
   try {
     const results = await csfd.search(year ? `${title} ${year}` : title);
-    const movies = results.movies ?? [];
-    if (movies.length === 0) return undefined;
-    const film =
-      (year && movies.find((m: Record<string, unknown>) => m.year === year)) ||
-      movies[0];
+    // The search is fuzzy: only accept results whose title really resembles ours, otherwise a
+    // film we know nothing about would get the rating of whatever ČSFD happens to list first.
+    const wanted = normalizeTitle(title);
+    const candidates = (results.movies ?? []).filter((m) => titlesLookSimilar(wanted, normalizeTitle(m.title)));
+    const film = (year ? candidates.find((m) => m.year === year) : undefined) ?? candidates[0];
+    if (!film) return undefined;
     const detail = await csfd.movie(film.id);
     if (!detail.rating) return undefined;
-    const descriptions: string[] = (detail as Record<string, unknown>).descriptions as string[] ?? [];
-    const desc = descriptions.find((d: string) => d.length > 30) ?? descriptions[0];
-    return { rating: detail.rating, url: detail.url ?? film.url, description: desc };
+    const descriptions = detail.descriptions ?? [];
+    const desc = descriptions.find((d) => d.length > 30) ?? descriptions[0];
+    return { rating: detail.rating, url: detail.url || film.url, description: desc };
   } catch {
     return undefined;
   }

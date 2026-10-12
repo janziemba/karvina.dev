@@ -1,8 +1,6 @@
-import type { DateRange } from './types';
+import { DATE_RANGES, type DateRange } from './types';
 
-export const ALL_DATE_RANGES: DateRange[] = [
-  'dnes', 'zitra', 'tento-vikend', 'pristi-vikend', 'tento-tyden', 'pristi-tyden',
-];
+export const ALL_DATE_RANGES: DateRange[] = [...DATE_RANGES];
 
 export function dateRangeLabel(r: DateRange): string {
   const m: Record<DateRange, string> = {

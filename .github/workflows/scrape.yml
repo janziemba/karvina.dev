@@ -2,14 +2,22 @@ name: Scrape Events
 
 on:
   schedule:
-    - cron: '0 10 * * *' # daily at 10:00 UTC (12:00 Prague)
+    - cron: '0 10 * * *' # daily at 10:00 UTC (11:00–12:00 Prague time, depending on DST)
   workflow_dispatch:
+
+# Never run two scrapes at once; they would fight over the same rows.
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   scrape:
-    name: Scrape all sources → InstantDB
+    name: Scrape all sources → Supabase
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,18 +25,18 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: 22
+          cache: yarn
 
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --frozen-lockfile
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
       - name: Run scraper
         env:
-          INSTANT_APP_ID: ${{ secrets.INSTANT_APP_ID }}
-          INSTANT_APP_ADMIN_TOKEN: ${{ secrets.INSTANT_APP_ADMIN_TOKEN }}
-          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-        run: npm run scrape
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL || secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: yarn scrape

@@ -1,9 +1,7 @@
-import { execFile } from 'child_process';
-import { existsSync } from 'fs';
-import { join } from 'path';
 import { addCalendarDays, ymdFromParts } from '../lib/calendarDays';
 import { makeEventId } from '../lib/id';
 import { toIsoUtcNoon } from '../lib/normalize';
+import { runNodeScript } from '../lib/runScript';
 import type { AggregatedEvent } from '../types';
 
 const PROGRAM_URL = 'https://www.kinokarvina.cz/';
@@ -110,43 +108,6 @@ function normalizeVenue(raw: string | undefined): string {
   return t;
 }
 
-function runScript(): Promise<RawPayload> {
-  const scriptPath = join(process.cwd(), 'scripts', 'scrape-kinokarvina.mjs');
-  if (!existsSync(scriptPath)) {
-    console.error(`[kinokarvina] script not found at ${scriptPath}`);
-    return Promise.resolve({ screenings: [], filmMeta: {} });
-  }
-
-  return new Promise((resolve) => {
-    execFile(
-      'node',
-      [scriptPath],
-      { timeout: SCRIPT_TIMEOUT, maxBuffer: 8 * 1024 * 1024 },
-      (err, stdout, stderr) => {
-        if (stderr) {
-          console.log(stderr.trimEnd());
-        }
-        if (err) {
-          console.error(`[kinokarvina] script failed: ${err.message}`);
-          resolve({ screenings: [], filmMeta: {} });
-          return;
-        }
-        if (!stdout?.trim()) {
-          console.error('[kinokarvina] script returned empty stdout');
-          resolve({ screenings: [], filmMeta: {} });
-          return;
-        }
-        try {
-          resolve(JSON.parse(stdout) as RawPayload);
-        } catch (e) {
-          console.error(`[kinokarvina] JSON parse failed: ${e}`);
-          resolve({ screenings: [], filmMeta: {} });
-        }
-      },
-    );
-  });
-}
-
 function rawToEvents(payload: RawPayload): AggregatedEvent[] {
   const today = todayYmdPrague();
   const out: AggregatedEvent[] = [];
@@ -189,7 +150,11 @@ function rawToEvents(payload: RawPayload): AggregatedEvent[] {
 }
 
 export async function fetchKinoKarvinaEvents(): Promise<AggregatedEvent[]> {
-  const payload = await runScript();
+  const payload = await runNodeScript<RawPayload>('scrape-kinokarvina.mjs', {
+    label: 'kinokarvina',
+    timeoutMs: SCRIPT_TIMEOUT,
+    maxBufferBytes: 8 * 1024 * 1024,
+  });
   const events = rawToEvents(payload);
   console.log(`[kinokarvina] parsed ${events.length} screenings`);
   return events;

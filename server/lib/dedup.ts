@@ -1,7 +1,8 @@
-import { google } from '@ai-sdk/google';
-import { generateText, Output } from 'ai';
 import { z } from 'zod';
+import { normalizeTitle, titlesLookSimilar } from '../../lib/titleMatch';
 import type { AggregatedEvent } from '../types';
+import { chunk } from './concurrency';
+import { chatJson, hasOpenRouterKey, warn } from './openrouter';
 
 // ── Source priority & scoring ───────────────────────────────────────────────
 
@@ -35,106 +36,79 @@ function mergeFields(keep: AggregatedEvent, drop: AggregatedEvent): AggregatedEv
 
 // ── Pre-filter: group candidate pairs by date ───────────────────────────────
 
-export function normalize(title: string): string {
-  return title
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-}
+export const normalize = normalizeTitle;
+export const mightBeDuplicate = titlesLookSimilar;
 
-function trigrams(s: string): Set<string> {
-  const out = new Set<string>();
-  for (let i = 0; i <= s.length - 3; i++) out.add(s.slice(i, i + 3));
-  return out;
-}
-
-function jaccardSets(a: Set<string>, b: Set<string>): number {
-  if (a.size === 0 && b.size === 0) return 1;
-  let inter = 0;
-  for (const v of a) { if (b.has(v)) inter++; }
-  const union = a.size + b.size - inter;
-  return union === 0 ? 0 : inter / union;
-}
-
-const PREFILTER_TRIGRAM = 0.35;
-
-export function mightBeDuplicate(normA: string, normB: string): boolean {
-  if (normA === normB) return true;
-  if (normA.includes(normB) || normB.includes(normA)) return true;
-  if (normA.length >= 6 && normB.length >= 6) {
-    if (jaccardSets(trigrams(normA), trigrams(normB)) >= PREFILTER_TRIGRAM) return true;
-  }
-  return false;
-}
-
-// ── Gemini dedup ────────────────────────────────────────────────────────────
+// ── LLM judgement of ambiguous pairs ────────────────────────────────────────
 
 type Pair = { i: number; j: number };
 
+const pairKey = (i: number, j: number) => `${i}:${j}`;
+
 const dedupSchema = z.object({
-  duplicates: z.array(z.object({
-    i: z.number(),
-    j: z.number(),
-  })),
+  duplicates: z.array(z.object({ i: z.number(), j: z.number() })),
 });
 
 const SYSTEM = `Jsi detektor duplicitních kulturních/sportovních akcí.
-Dostaneš seznam kandidátních párů událostí (se stejným datem konání).
+Dostaneš seznam kandidátních párů událostí (se stejným datem konání) z různých zdrojů.
 Pro každý pár rozhodni, zda jde o STEJNOU akci (i když mají mírně odlišný název,
 různé skloňování, různé zdroje, nebo jeden název obsahuje víc detailů).
 
 Dvě události jsou duplikáty pokud:
 - Mají stejný nebo velmi podobný název (i s odlišným skloňováním, interpunkcí, velkými/malými písmeny)
-- Konají se ve stejný den
+- Konají se ve stejný den a případně ve stejný čas
 - Případně na stejném místě (ale místo nemusí být uvedeno u obou)
 
 Dvě události NEJSOU duplikáty pokud:
 - Jsou to zjevně různé akce (různá témata, různí interpreti)
 - Mají stejné místo ale jiný obsah (např. dvě různé přednášky ve stejné knihovně)
+- Začínají v zásadně jiný čas (např. dvě samostatná promítání téhož filmu)
 
-Vrať POUZE indexy párů [i, j] které jsou skutečné duplikáty.
+Vrať POUZE páry [i, j] z dotazu, které jsou skutečné duplikáty, ve tvaru {"duplicates": [{"i", "j"}]}.
 Pokud žádné duplikáty nejsou, vrať prázdné pole.`;
+
+function describe(ev: AggregatedEvent): string {
+  const when = `${ev.start.slice(0, 10)}${ev.time ? ` ${ev.time}` : ''}`;
+  return `"${ev.title}"${ev.venue ? ` (${ev.venue})` : ''} [zdroj: ${ev.sourceLabel}, ${when}]`;
+}
 
 function buildPrompt(pairs: Pair[], events: AggregatedEvent[]): string {
   const lines: string[] = [];
   for (const { i, j } of pairs) {
-    const a = events[i];
-    const b = events[j];
     lines.push(`Pár [${i}, ${j}]:`);
-    lines.push(`  A: "${a.title}"${a.venue ? ` (${a.venue})` : ''} [zdroj: ${a.sourceLabel}]`);
-    lines.push(`  B: "${b.title}"${b.venue ? ` (${b.venue})` : ''} [zdroj: ${b.sourceLabel}]`);
+    lines.push(`  A: ${describe(events[i])}`);
+    lines.push(`  B: ${describe(events[j])}`);
     lines.push('');
   }
   return lines.join('\n');
 }
 
-const GEMINI_BATCH = 40;
+const PAIRS_PER_REQUEST = 40;
 
-async function askGemini(pairs: Pair[], events: AggregatedEvent[]): Promise<Set<string>> {
-  const confirmedPairs = new Set<string>();
+async function askModel(pairs: Pair[], events: AggregatedEvent[]): Promise<Set<string>> {
+  const confirmed = new Set<string>();
 
-  for (let i = 0; i < pairs.length; i += GEMINI_BATCH) {
-    const batch = pairs.slice(i, i + GEMINI_BATCH);
+  for (const batch of chunk(pairs, PAIRS_PER_REQUEST)) {
+    const asked = new Set(batch.map((p) => pairKey(p.i, p.j)));
     try {
-      const { output } = await generateText({
-        model: google('gemini-2.5-flash'),
-        output: Output.object({ schema: dedupSchema }),
+      const out = await chatJson({
         system: SYSTEM,
         prompt: buildPrompt(batch, events),
+        schema: dedupSchema,
+        schemaName: 'duplicate_pairs',
+        maxTokens: 2048,
       });
-      if (output) {
-        for (const d of output.duplicates) {
-          confirmedPairs.add(`${d.i}:${d.j}`);
-        }
+      for (const d of out.duplicates) {
+        // Only trust answers about pairs that were actually asked.
+        const key = asked.has(pairKey(d.i, d.j)) ? pairKey(d.i, d.j) : pairKey(d.j, d.i);
+        if (asked.has(key)) confirmed.add(key);
       }
     } catch (err) {
-      console.error('[dedup] Gemini batch failed:', err);
+      console.error('[dedup] model batch failed:', err instanceof Error ? err.message : err);
     }
   }
 
-  return confirmedPairs;
+  return confirmed;
 }
 
 // ── Main entry point ────────────────────────────────────────────────────────
@@ -145,26 +119,45 @@ function startDay(iso: string): string {
 
 const MAX_RANGE_DAYS = 90;
 
+/** Start times further apart than this mean two separate showings, not one event reported twice. */
+const MAX_SAME_EVENT_TIME_GAP_MIN = 90;
+
+function minutesOfDay(time: string | undefined): number | undefined {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time ?? '');
+  return m ? Number(m[1]) * 60 + Number(m[2]) : undefined;
+}
+
+export function startTimesConflict(a: AggregatedEvent, b: AggregatedEvent): boolean {
+  const x = minutesOfDay(a.time);
+  const y = minutesOfDay(b.time);
+  return x !== undefined && y !== undefined && Math.abs(x - y) >= MAX_SAME_EVENT_TIME_GAP_MIN;
+}
+
 function addToDateGroup(map: Map<string, number[]>, key: string, idx: number) {
   const arr = map.get(key) ?? [];
   arr.push(idx);
   map.set(key, arr);
 }
 
+/**
+ * Removes the same event reported by different sources. Entries from the same source are never
+ * merged (they are distinct by construction, e.g. two screenings of one film on the same day),
+ * and neither are entries that start at clearly different times.
+ */
 export async function deduplicateCrossSources(events: AggregatedEvent[]): Promise<AggregatedEvent[]> {
   const byDate = new Map<string, number[]>();
   for (let i = 0; i < events.length; i++) {
     const sKey = startDay(events[i].start);
     addToDateGroup(byDate, sKey, i);
 
-    const eKey = events[i].end ? startDay(events[i].end) : undefined;
+    const end = events[i].end;
+    const eKey = end ? startDay(end) : undefined;
     if (eKey && eKey !== sKey) {
       const cur = new Date(sKey);
-      const end = new Date(eKey);
-      for (let d = 0; d < MAX_RANGE_DAYS && cur <= end; d++) {
-        cur.setDate(cur.getDate() + 1);
-        const key = cur.toISOString().slice(0, 10);
-        addToDateGroup(byDate, key, i);
+      const last = new Date(eKey);
+      for (let d = 0; d < MAX_RANGE_DAYS && cur <= last; d++) {
+        cur.setUTCDate(cur.getUTCDate() + 1);
+        addToDateGroup(byDate, cur.toISOString().slice(0, 10), i);
       }
     }
   }
@@ -179,10 +172,12 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
     for (let a = 0; a < indices.length; a++) {
       for (let b = a + 1; b < indices.length; b++) {
         const i = indices[a], j = indices[b];
-        const pk = i < j ? `${i}:${j}` : `${j}:${i}`;
+        if (events[i].source === events[j].source) continue;
+        if (startTimesConflict(events[i], events[j])) continue;
+        const pk = i < j ? pairKey(i, j) : pairKey(j, i);
         if (seenPairs.has(pk)) continue;
         if (mightBeDuplicate(norms[i], norms[j])) {
-          candidatePairs.push({ i, j });
+          candidatePairs.push(i < j ? { i, j } : { i: j, j: i });
           seenPairs.add(pk);
         }
       }
@@ -193,9 +188,9 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
 
   console.log(`[dedup] ${candidatePairs.length} candidate pairs from ${events.length} events`);
 
-  // Exact normalized matches can be resolved without Gemini
+  // Exact normalized matches can be resolved without the model
   const dropped = new Set<number>();
-  const geminiPairs: Pair[] = [];
+  const ambiguous: Pair[] = [];
 
   for (const { i, j } of candidatePairs) {
     if (dropped.has(i) || dropped.has(j)) continue;
@@ -206,29 +201,29 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
       events[keep] = mergeFields(events[keep], events[drop]);
       dropped.add(drop);
     } else {
-      geminiPairs.push({ i, j });
+      ambiguous.push({ i, j });
     }
   }
 
-  // Phase 2: ask Gemini about ambiguous pairs
-  if (geminiPairs.length > 0 && process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    console.log(`[dedup] asking Gemini about ${geminiPairs.length} ambiguous pairs:`);
-    for (const { i, j } of geminiPairs) {
+  // Phase 2: ask the model about ambiguous pairs
+  if (ambiguous.length > 0 && hasOpenRouterKey()) {
+    console.log(`[dedup] asking the model about ${ambiguous.length} ambiguous pairs:`);
+    for (const { i, j } of ambiguous) {
       console.log(`[dedup]   ? "${events[i].title}" [${events[i].source}] vs "${events[j].title}" [${events[j].source}]`);
     }
-    const confirmed = await askGemini(geminiPairs, events);
+    const confirmed = await askModel(ambiguous, events);
 
-    for (const { i, j } of geminiPairs) {
+    for (const { i, j } of ambiguous) {
       if (dropped.has(i) || dropped.has(j)) continue;
-      if (!confirmed.has(`${i}:${j}`)) continue;
+      if (!confirmed.has(pairKey(i, j))) continue;
       const keep = eventScore(events[i]) >= eventScore(events[j]) ? i : j;
       const drop = keep === i ? j : i;
-      console.log(`[dedup]   gemini: "${events[drop].title}" [${events[drop].source}] → merged into "${events[keep].title}" [${events[keep].source}]`);
+      console.log(`[dedup]   model: "${events[drop].title}" [${events[drop].source}] → merged into "${events[keep].title}" [${events[keep].source}]`);
       events[keep] = mergeFields(events[keep], events[drop]);
       dropped.add(drop);
     }
-  } else if (geminiPairs.length > 0) {
-    console.warn('[dedup] GOOGLE_GENERATIVE_AI_API_KEY not set, skipping Gemini dedup for ambiguous pairs');
+  } else if (ambiguous.length > 0) {
+    warn('[dedup] OPENROUTER_API_KEY not set, skipping model dedup for ambiguous pairs');
   }
 
   console.log(`[dedup] removed ${dropped.size} duplicates`);

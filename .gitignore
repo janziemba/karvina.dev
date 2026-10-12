@@ -7,8 +7,13 @@ android/
 *.log
 .env
 .env.*
+!.env.example
 expo-env.d.ts
 uniwind-env.d.ts
+
+# Supabase CLI
+supabase/.temp/
+supabase/.branches/
 
 # Playwright
 .playwright-browsers/

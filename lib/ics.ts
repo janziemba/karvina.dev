@@ -125,10 +125,12 @@ export function buildIcsEvent(ev: IcsEventInput): string {
   );
   if (ev.description) parts.push(foldLine(`DESCRIPTION:${escapeIcsText(ev.description)}`));
   if (ev.location) parts.push(foldLine(`LOCATION:${escapeIcsText(ev.location)}`));
-  if (ev.url) parts.push(foldLine(`URL:${escapeIcsText(ev.url)}`));
+  // URL is a URI value, not TEXT: commas and semicolons must not be backslash-escaped.
+  if (ev.url) parts.push(foldLine(`URL:${ev.url}`));
   parts.push('END:VEVENT', 'END:VCALENDAR');
 
-  return parts.join('\r\n');
+  // RFC 5545: every content line, including the last, ends with CRLF.
+  return `${parts.join('\r\n')}\r\n`;
 }
 
 export function icsFilename(title: string): string {

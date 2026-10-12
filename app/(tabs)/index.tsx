@@ -4,15 +4,24 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
+  Pressable,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import { PageScrollView, type PageScrollRef } from '@/components/PageScrollView';
-import db from '@/lib/db';
-import type { DateRange, EventCategory, TargetAudience } from '@/lib/types';
-import { ymdPragueFromIso, monthLabelPrague } from '@/lib/formatting';
+import { useUpcomingEvents } from '@/lib/events';
+import {
+  isDateRange,
+  isEventCategory,
+  isTargetAudience,
+  type DateRange,
+  type EventCategory,
+  type EventRow,
+  type TargetAudience,
+} from '@/lib/types';
+import { ymdPragueFromIso, monthLabelPrague, todayPragueYmd, formatUpdatedAt } from '@/lib/formatting';
 import { dateRangeBounds } from '@/lib/dateRange';
 import FilterBar from '@/components/FilterBar';
 import DaySection from '@/components/DaySection';
@@ -25,14 +34,7 @@ type Filters = {
   dateRange: DateRange | '';
 };
 
-const VALID_CATEGORIES = new Set<string>([
-  'koncerty', 'divadlo', 'predstaveni-show', 'kino', 'sport', 'vystavy',
-  'prednasky-besedy', 'kurzy-workshopy', 'ostatni',
-]);
-const VALID_AUDIENCES = new Set<string>(['deti', 'mladistvi', 'dospeli', 'seniori']);
-const VALID_DATE_RANGES = new Set<string>([
-  'dnes', 'zitra', 'tento-vikend', 'pristi-vikend', 'tento-tyden', 'pristi-tyden',
-]);
+const NO_EVENTS: EventRow[] = [];
 
 function filtersFromParams(params: Record<string, string | string[]>): Filters {
   const str = (key: string) => {
@@ -44,9 +46,9 @@ function filtersFromParams(params: Record<string, string | string[]>): Filters {
   const datum = str('datum');
   return {
     search: str('hledat'),
-    category: VALID_CATEGORIES.has(kategorie) ? (kategorie as EventCategory) : '',
-    targetAudience: VALID_AUDIENCES.has(cilovka) ? (cilovka as TargetAudience) : '',
-    dateRange: VALID_DATE_RANGES.has(datum) ? (datum as DateRange) : '',
+    category: isEventCategory(kategorie) ? kategorie : '',
+    targetAudience: isTargetAudience(cilovka) ? cilovka : '',
+    dateRange: isDateRange(datum) ? datum : '',
   };
 }
 
@@ -58,29 +60,6 @@ function filtersToParams(f: Filters): Record<string, string> {
   if (f.dateRange) p.datum = f.dateRange;
   return p;
 }
-
-type EventRow = {
-  id: string;
-  eventId: string;
-  slug: string;
-  title: string;
-  description: string;
-  imageUrl: string;
-  time: string;
-  venue: string;
-  start: string;
-  end: string;
-  url: string;
-  source: string;
-  sourceLabel: string;
-  category: string;
-  targetAudience: string;
-  csfdRating: number;
-  iDivadloRating: number;
-  price: string;
-  isLongRunning: boolean;
-  durationMinutes: number;
-};
 
 function normalize(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -105,7 +84,7 @@ function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
     }
     if (q) {
       const hay = normalize(
-        `${e.title} ${e.description} ${e.venue} ${e.sourceLabel}`,
+        `${e.title} ${e.description ?? ''} ${e.venue ?? ''} ${e.sourceLabel}`,
       );
       if (!hay.includes(q)) return false;
     }
@@ -113,15 +92,8 @@ function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
   });
 }
 
-function isNotPast(e: EventRow): boolean {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Prague',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-  const endDay = ymdPragueFromIso(e.end || e.start);
-  return endDay >= today;
+function isNotPast(e: EventRow, today: string): boolean {
+  return ymdPragueFromIso(e.end || e.start) >= today;
 }
 
 function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
@@ -149,7 +121,7 @@ function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
 
 export default function EventsScreen() {
   const scrollRef = useRef<PageScrollRef>(null);
-  const { isLoading, error, data } = db.useQuery({ events: {} });
+  const { isLoading, error, data, refetch, isRefetching } = useUpcomingEvents();
   const params = useLocalSearchParams();
   const filters = useMemo(() => filtersFromParams(params), [params]);
 
@@ -158,10 +130,16 @@ export default function EventsScreen() {
     router.replace(qs ? `/?${qs}` : '/' );
   }, []);
 
-  const allEvents = (data?.events ?? []) as unknown as EventRow[];
+  const allEvents = data ?? NO_EVENTS;
+
+  const lastUpdated = useMemo(
+    () => allEvents.reduce((latest, e) => (e.updatedAt > latest ? e.updatedAt : latest), ''),
+    [allEvents],
+  );
 
   const { regular, longRunning, totalCount, visibleCount } = useMemo(() => {
-    const current = allEvents.filter(isNotPast);
+    const today = todayPragueYmd();
+    const current = allEvents.filter((e) => isNotPast(e, today));
     const reg = current.filter((e) => !e.isLongRunning);
     const lr = current.filter((e) => e.isLongRunning);
     const filteredReg = applyFilters(reg, filters);
@@ -229,14 +207,26 @@ export default function EventsScreen() {
     );
   }
 
-  if (error) {
+  // A failed background refresh must not hide events we already have.
+  if (error && !data) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
         <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
           <Text style={{ color: '#fca5a5', textAlign: 'center' }}>
-            Chyba: {error.message}
+            Události se nepodařilo načíst: {error.message}
           </Text>
         </View>
+        <Pressable
+          onPress={() => refetch()}
+          disabled={isRefetching}
+          accessibilityRole="button"
+          accessibilityLabel="Zkusit načíst události znovu"
+          style={{ marginTop: 16, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 1, borderColor: '#334155', backgroundColor: '#1e293b', opacity: isRefetching ? 0.6 : 1 }}
+        >
+          <Text style={{ color: '#e2e8f0', fontWeight: '600' }}>
+            {isRefetching ? 'Načítám…' : 'Zkusit znovu'}
+          </Text>
+        </Pressable>
       </SafeAreaView>
     );
   }
@@ -272,6 +262,11 @@ export default function EventsScreen() {
             Přehled nadcházejících akcí v Karviné z více zdrojů. Data se
             pravidelně aktualizují automaticky.
           </Text>
+          {lastUpdated ? (
+            <Text className="mt-1 text-xs text-slate-400">
+              Naposledy aktualizováno {formatUpdatedAt(lastUpdated)}
+            </Text>
+          ) : null}
         </View>
 
         <View

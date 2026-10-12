@@ -49,6 +49,8 @@ a { color: inherit; }
 }
 `;
 
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
+
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="cs">
@@ -68,7 +70,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Kam v Karviné" />
         <meta name="twitter:card" content="summary_large_image" />
-        <link rel="preconnect" href="https://instant-storage.s3.amazonaws.com" crossOrigin="anonymous" />
+        {SUPABASE_URL ? <link rel="preconnect" href={SUPABASE_URL} crossOrigin="anonymous" /> : null}
         <style dangerouslySetInnerHTML={{ __html: A11Y_CSS }} />
       </head>
       <body>{children}</body>

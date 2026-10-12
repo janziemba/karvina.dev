@@ -1,16 +1,17 @@
 import type { AggregatedEvent, EventsResponse, SourceError } from './types';
+import { classifyEvents } from './lib/classify';
 import { enrichCsfdRatings } from './lib/csfd';
+import { deduplicateCrossSources } from './lib/dedup';
 import { enrichIDivadloRatings } from './lib/idivadlo';
 import { partitionLongRunning } from './lib/longRunning';
+import { logUsageSummary } from './lib/openrouter';
 import { polishTitles, polishDescriptions } from './lib/polish';
-import { classifyEvents } from './lib/targetAudience';
 import { filterUpcomingEvents } from './lib/upcoming';
 import { fetchMedkEvents } from './sources/medk';
 import { fetchKinoKarvinaEvents } from './sources/kinokarvina';
 import { fetchRkkaEvents } from './sources/rkka';
 import { fetchLivesportKarvinaEvents } from './sources/livesport-karvina';
 import { fetchGooutKarvinaEvents } from './sources/goout-karvina';
-import { deduplicateCrossSources } from './lib/dedup';
 import { fetchHardCafeEvents } from './sources/hardcafe';
 import { fetchFacebookEvents } from './sources/facebook';
 
@@ -20,14 +21,14 @@ type SourceJob = {
   timeoutMs?: number;
 };
 
-const SOURCES: SourceJob[] = [
+export const SOURCES: SourceJob[] = [
   { id: 'medk', run: fetchMedkEvents, timeoutMs: 18000 },
   { id: 'kino-centrum', run: fetchKinoKarvinaEvents, timeoutMs: 180_000 },
   { id: 'rkka', run: fetchRkkaEvents, timeoutMs: 180_000 },
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
   { id: 'hardcafe', run: fetchHardCafeEvents },
-  { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 120_000 },
+  { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 180_000 },
 ];
 
 const PER_SOURCE_MS = 12000;
@@ -60,10 +61,16 @@ function runSource(
   });
 }
 
-export async function collectAllEvents(): Promise<EventsResponse> {
-  console.log(`[aggregate] Fetching from ${SOURCES.length} sources…`);
+export type CollectOptions = {
+  /** Restrict the run to these source ids (handy for debugging one scraper). */
+  only?: string[];
+};
+
+export async function collectAllEvents(options: CollectOptions = {}): Promise<EventsResponse> {
+  const jobs = options.only?.length ? SOURCES.filter((s) => options.only?.includes(s.id)) : SOURCES;
+  console.log(`[aggregate] Fetching from ${jobs.length} sources…`);
   const t0 = Date.now();
-  const results = await Promise.all(SOURCES.map((s) => runSource(s, PER_SOURCE_MS)));
+  const results = await Promise.all(jobs.map((s) => runSource(s, PER_SOURCE_MS)));
   console.log(`[aggregate] All sources done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
   const events: AggregatedEvent[] = [];
@@ -104,5 +111,11 @@ export async function collectAllEvents(): Promise<EventsResponse> {
   regular.sort((a, b) => a.start.localeCompare(b.start));
   longRunning.sort((a, b) => a.start.localeCompare(b.start));
   console.log(`[aggregate] Final: ${regular.length} regular + ${longRunning.length} long-running`);
-  return { events: regular, longRunningEvents: longRunning, errors };
+  logUsageSummary();
+  return {
+    events: regular,
+    longRunningEvents: longRunning,
+    errors,
+    attemptedSources: jobs.map((j) => j.id),
+  };
 }

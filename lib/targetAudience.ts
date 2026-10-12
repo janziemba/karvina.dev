@@ -1,6 +1,6 @@
 import { Baby, Backpack, User, HeartHandshake } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import type { TargetAudience } from './types';
+import { TARGET_AUDIENCES, type TargetAudience } from './types';
 
 export function audienceLabel(a: TargetAudience): string {
   const m: Record<TargetAudience, string> = {
@@ -32,11 +32,6 @@ export function audienceBadgeClasses(a: TargetAudience): string {
   return m[a] ?? m.dospeli;
 }
 
-const ALL_AUDIENCES: TargetAudience[] = [
-  'deti',
-  'mladistvi',
-  'dospeli',
-  'seniori',
-];
+const ALL_AUDIENCES: TargetAudience[] = [...TARGET_AUDIENCES];
 
 export { ALL_AUDIENCES };

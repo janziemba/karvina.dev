@@ -1,173 +1,170 @@
 #!/usr/bin/env npx tsx
 /**
- * Standalone scrape script for GitHub Actions.
- * Collects all events (including Facebook via Playwright),
- * deduplicates, enriches, and upserts into InstantDB.
+ * Standalone scrape script (local machine / GitHub Actions).
+ * Collects all events (including Facebook via Playwright), classifies and cleans them,
+ * deduplicates, and syncs the result into the Supabase `events` table.
  *
- * Required env vars: INSTANT_APP_ID, INSTANT_APP_ADMIN_TOKEN, GOOGLE_GENERATIVE_AI_API_KEY
+ * Usage:
+ *   npm run scrape                       full run, writes to Supabase
+ *   npm run scrape -- --dry-run          no database access; prints a summary
+ *   npm run scrape -- --dry-run --out=rows.json   ... and saves the rows that would be written
+ *   npm run scrape -- --only=medk,rkka   run just these sources
+ *
+ * Environment: SUPABASE_URL, SUPABASE_SECRET_KEY, OPENROUTER_API_KEY (see .env.example)
  */
-import { id } from '@instantdb/admin';
-import adminDb from '../lib/db.server';
+import { writeFileSync } from 'node:fs';
+import { todayPragueYmd } from '../lib/formatting';
 import { collectAllEvents } from '../server/aggregate';
-import { normalize, mightBeDuplicate } from '../server/lib/dedup';
-import { makeSlug } from '../server/lib/id';
-import type { AggregatedEvent } from '../lib/types';
+import { chunk } from '../server/lib/concurrency';
+import { warn } from '../server/lib/openrouter';
+import { createAdminClient, type AdminClient } from '../server/lib/supabase';
+import { buildRows, planSync, type EventInsert, type ExistingEvent, type SyncPlan } from '../server/lib/sync';
 
-const BATCH_SIZE = 50;
+const UPSERT_BATCH = 100;
+const DELETE_BATCH = 100;
+const PAGE_SIZE = 1000;
 
-function eventToRow(ev: AggregatedEvent, isLongRunning: boolean) {
-  return {
-    eventId: ev.id,
-    slug: makeSlug(ev.title, ev.id),
-    title: ev.title,
-    description: ev.description ?? '',
-    imageUrl: ev.imageUrl ?? '',
-    time: ev.time ?? '',
-    venue: ev.venue ?? '',
-    durationMinutes: ev.durationMinutes ?? 0,
-    start: ev.start,
-    end: ev.end ?? '',
-    url: ev.url,
-    source: ev.source,
-    sourceLabel: ev.sourceLabel,
-    category: ev.category,
-    targetAudience: ev.targetAudience ?? 'dospeli',
-    csfdRating: ev.csfdRating ?? 0,
-    csfdUrl: ev.csfdUrl ?? '',
-    iDivadloRating: ev.iDivadloRating ?? 0,
-    iDivadloUrl: ev.iDivadloUrl ?? '',
-    price: ev.price ?? '',
-    movieFormat: ev.movieFormat ?? '',
-    movieLanguage: ev.movieLanguage ?? '',
-    movieAccessibility: ev.movieAccessibility ?? '',
-    isLongRunning,
-  };
+function flag(name: string): string | true | undefined {
+  const hit = process.argv.slice(2).find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
+  if (!hit) return undefined;
+  return hit.includes('=') ? hit.slice(hit.indexOf('=') + 1) : true;
 }
 
-async function runBatched(steps: unknown[]) {
-  for (let i = 0; i < steps.length; i += BATCH_SIZE) {
-    const batch = steps.slice(i, i + BATCH_SIZE);
-    await adminDb.transact(batch as Parameters<typeof adminDb.transact>[0]);
+async function fetchExisting(db: AdminClient): Promise<ExistingEvent[]> {
+  const rows: ExistingEvent[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await db
+      .from('events')
+      .select('event_id, source, title, start_date, end_date')
+      .order('event_id')
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(`Cannot read existing events: ${error.message}`);
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
+
+/** Upserts in batches; if a batch is rejected, retries its rows one by one to isolate the bad one. */
+async function upsertRows(db: AdminClient, rows: EventInsert[]): Promise<{ ok: number; failed: string[] }> {
+  let ok = 0;
+  const failed: string[] = [];
+  for (const batch of chunk(rows, UPSERT_BATCH)) {
+    const { error } = await db.from('events').upsert(batch, { onConflict: 'event_id' });
+    if (!error) {
+      ok += batch.length;
+      continue;
+    }
+    console.warn(`[scrape] Batch upsert failed (${error.message}); retrying ${batch.length} rows one by one`);
+    for (const row of batch) {
+      const single = await db.from('events').upsert(row, { onConflict: 'event_id' });
+      if (single.error) {
+        failed.push(`${row.source}: "${row.title}" — ${single.error.message}`);
+      } else {
+        ok += 1;
+      }
+    }
+  }
+  return { ok, failed };
+}
+
+async function deleteRows(db: AdminClient, eventIds: string[]): Promise<number> {
+  let deleted = 0;
+  for (const batch of chunk(eventIds, DELETE_BATCH)) {
+    const { error } = await db.from('events').delete().in('event_id', batch);
+    if (error) throw new Error(`Cannot delete stale events: ${error.message}`);
+    deleted += batch.length;
+  }
+  return deleted;
+}
+
+function logPlan(plan: SyncPlan) {
+  for (const p of plan.protectedSources) {
+    // Not-attempted sources are normal in a partial run; everything else deserves attention.
+    if (p.reason === 'not part of this run') continue;
+    warn(`[scrape] Keeping stored events of "${p.source}": ${p.reason}`);
+  }
+  for (const d of plan.crossDeduped) {
+    console.log(`[scrape] Cross-dedup: skipping "${d.title}" [${d.source}] — already covered by "${d.matchTitle}" [${d.matchSource}]`);
   }
 }
 
 async function main() {
-  console.log('[scrape] Starting full scrape pipeline…');
+  const dryRun = flag('dry-run') === true;
+  const outFile = typeof flag('out') === 'string' ? (flag('out') as string) : undefined;
+  const onlyFlag = flag('only');
+  const only = typeof onlyFlag === 'string' ? onlyFlag.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+
+  console.log(`[scrape] Starting scrape pipeline${dryRun ? ' (dry run)' : ''}${only ? ` for: ${only.join(', ')}` : ''}…`);
   const t0 = Date.now();
 
-  const data = await collectAllEvents();
-
+  const data = await collectAllEvents({ only });
   console.log(
     `[scrape] Pipeline done in ${((Date.now() - t0) / 1000).toFixed(1)}s: ` +
-    `regular=${data.events.length} longRunning=${data.longRunningEvents.length} errors=${data.errors.length}`,
+      `regular=${data.events.length} longRunning=${data.longRunningEvents.length} errors=${data.errors.length}`,
   );
-  for (const err of data.errors) {
-    console.warn(`  [error] ${err.source}: ${err.message}`);
-  }
-
-  console.log('\n[scrape] Final events to upsert:');
-  for (const ev of data.events) {
-    console.log(`  [regular] ${ev.title} | ${ev.start.slice(0, 10)} | ${ev.source}${ev.csfdRating ? ` | ČSFD ${ev.csfdRating}%` : ''}${ev.iDivadloRating ? ` | i-divadlo ${ev.iDivadloRating}%` : ''}${ev.price ? ` | ${ev.price}` : ''}`);
-  }
-  for (const ev of data.longRunningEvents) {
-    console.log(`  [long-running] ${ev.title} | ${ev.start.slice(0, 10)} | ${ev.source}`);
-  }
+  for (const err of data.errors) warn(`[scrape] source "${err.source}" failed: ${err.message}`);
 
   const failedSources = new Set(data.errors.map((e) => e.source));
-
-  const dedupedFresh = new Map<string, ReturnType<typeof eventToRow>>();
-  for (const ev of data.events) {
-    dedupedFresh.set(ev.id, eventToRow(ev, false));
-  }
-  for (const ev of data.longRunningEvents) {
-    dedupedFresh.set(ev.id, eventToRow(ev, true));
+  if (data.attemptedSources.length > 0 && failedSources.size === data.attemptedSources.length) {
+    throw new Error('Every source failed; leaving the database untouched.');
   }
 
-  console.log(`\n[scrape] Querying existing DB events…`);
-  const existing = await adminDb.query({ events: {} });
-  const existingEvents = existing.events ?? [];
-  console.log(`[scrape] Found ${existingEvents.length} existing events in DB`);
-
-  const keepId = new Map<string, string>();
-  const existingSource = new Map<string, string>();
-  const duplicateDbIds: string[] = [];
-  for (const e of existingEvents) {
-    const row = e as Record<string, unknown>;
-    const eid = row.eventId as string;
-    if (keepId.has(eid)) {
-      duplicateDbIds.push(e.id);
-    } else {
-      keepId.set(eid, e.id);
-      existingSource.set(eid, (row.source as string) ?? '');
-    }
+  const { rows, skipped } = buildRows(data.events, data.longRunningEvents);
+  for (const s of skipped) warn(`[scrape] Skipping event with invalid date — ${s}`);
+  if (rows.length === 0) {
+    throw new Error('The pipeline produced no events; leaving the database untouched.');
   }
 
-  const staleIds = [
-    ...duplicateDbIds,
-    ...[...keepId.entries()]
-      .filter(([eid]) => {
-        if (dedupedFresh.has(eid)) return false;
-        const src = existingSource.get(eid) ?? '';
-        return !failedSources.has(src);
-      })
-      .map(([, dbId]) => dbId),
-  ];
-
-  const staleIdSet = new Set(staleIds);
-  type RetainedEvent = { norm: string; start: string; end: string; src: string; title: string };
-  const retainedDb: RetainedEvent[] = [];
-  for (const e of existingEvents) {
-    const row = e as Record<string, unknown>;
-    const src = (row.source as string) ?? '';
-    if (!failedSources.has(src)) continue;
-    if (staleIdSet.has(e.id)) continue;
-    retainedDb.push({
-      norm: normalize(row.title as string),
-      start: ((row.start as string) ?? '').slice(0, 10),
-      end: ((row.end as string) ?? '').slice(0, 10),
-      src,
-      title: row.title as string,
-    });
+  console.log('\n[scrape] Final events:');
+  for (const r of rows) {
+    const extras = [
+      r.csfd_rating ? `ČSFD ${r.csfd_rating}%` : '',
+      r.idivadlo_rating ? `i-divadlo ${r.idivadlo_rating}%` : '',
+      r.price ?? '',
+    ].filter(Boolean);
+    console.log(
+      `  [${r.is_long_running ? 'long-running' : 'regular'}] ${r.title} | ${r.start_date} | ${r.source} | ${r.category}/${r.target_audience}` +
+        (extras.length ? ` | ${extras.join(' | ')}` : ''),
+    );
   }
 
-  let crossDedupCount = 0;
-  for (const [eventId, row] of dedupedFresh) {
-    const freshNorm = normalize(row.title);
-    const freshDate = row.start.slice(0, 10);
-    const match = retainedDb.find((db) => {
-      const dateOverlap = db.start === freshDate
-        || (db.end && db.start <= freshDate && freshDate <= db.end);
-      return dateOverlap && mightBeDuplicate(freshNorm, db.norm);
-    });
-    if (match) {
-      const dbId = keepId.get(eventId);
-      console.log(`[scrape] Cross-dedup: removing "${row.title}" [${row.source}] — matches DB "${match.title}" [${match.src}]`);
-      dedupedFresh.delete(eventId);
-      if (dbId) staleIds.push(dbId);
-      crossDedupCount++;
-    }
-  }
-  if (crossDedupCount > 0) {
-    console.log(`[scrape] Cross-dedup removed ${crossDedupCount} fresh events that match retained DB events`);
+  if (outFile) {
+    writeFileSync(outFile, JSON.stringify(rows, null, 2));
+    console.log(`[scrape] Wrote ${rows.length} rows to ${outFile}`);
   }
 
-  const deleteTxSteps = staleIds.map(
-    (sid) => adminDb.tx.events[sid].delete(),
-  );
+  if (dryRun) {
+    console.log(`\n[scrape] Dry run: would sync ${rows.length} events (no database access).`);
+    return;
+  }
 
-  const upsertTxSteps = [...dedupedFresh.entries()].map(([eventId, row]) => {
-    const existingId = keepId.get(eventId);
-    const rowId = existingId ?? id();
-    return adminDb.tx.events[rowId].update(row);
+  const db = createAdminClient();
+  console.log('\n[scrape] Querying existing events…');
+  const existing = await fetchExisting(db);
+  console.log(`[scrape] Found ${existing.length} existing events`);
+
+  const plan = planSync({
+    fresh: rows,
+    existing,
+    failedSources,
+    attemptedSources: data.attemptedSources,
+    today: todayPragueYmd(),
   });
+  logPlan(plan);
 
-  await runBatched([...deleteTxSteps, ...upsertTxSteps]);
+  // Write new data first so readers never see a gap, then remove what is gone.
+  const { ok, failed } = await upsertRows(db, plan.upserts);
+  const deleted = await deleteRows(db, plan.deleteEventIds);
 
   console.log(
-    `[scrape] Done: upserted=${dedupedFresh.size} deleted=${staleIds.length} ` +
-    `dupsRemoved=${duplicateDbIds.length} errors=${data.errors.length} ` +
-    `failedSources=[${[...failedSources].join(',')}]`,
+    `[scrape] Done: upserted=${ok}/${plan.upserts.length} deleted=${deleted} ` +
+      `crossDeduped=${plan.crossDeduped.length} errors=${data.errors.length} ` +
+      `failedSources=[${[...failedSources].join(',')}]`,
   );
+  if (failed.length > 0) {
+    for (const f of failed) console.error(`[scrape] Row rejected: ${f}`);
+    throw new Error(`${failed.length} rows could not be written`);
+  }
 }
 
 main().catch((e) => {

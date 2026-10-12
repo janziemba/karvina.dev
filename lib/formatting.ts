@@ -1,3 +1,10 @@
+const pragueYmdFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Prague',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 export function formatPragueDate(iso: string, longWeekday = false): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -9,29 +16,38 @@ export function formatPragueDate(iso: string, longWeekday = false): string {
   });
 }
 
+/** Calendar day (`YYYY-MM-DD`) in Europe/Prague. Accepts full ISO timestamps and plain `YYYY-MM-DD` days. */
 export function ymdPragueFromIso(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '9999-12-31';
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Prague',
+  return pragueYmdFormat.format(d);
+}
+
+/** Today's calendar day (`YYYY-MM-DD`) in Europe/Prague. */
+export function todayPragueYmd(now: Date = new Date()): string {
+  return pragueYmdFormat.format(now);
+}
+
+/** "11. 10. 2026 12:05" in Prague time. */
+export function formatUpdatedAt(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('cs-CZ', {
+    day: 'numeric',
+    month: 'numeric',
     year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d);
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Prague',
+  });
 }
 
 export function dayHeadingPrague(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
 
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Prague',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  const eventYmd = fmt.format(d);
-  const todayYmd = fmt.format(new Date());
+  const eventYmd = pragueYmdFormat.format(d);
+  const todayYmd = pragueYmdFormat.format(new Date());
 
   const diff =
     (new Date(eventYmd + 'T12:00:00Z').getTime() -

@@ -4,8 +4,11 @@
  * Runs as a child process to avoid Metro bundling playwright.
  *
  * Phase 1: Extract basic data from listing pages (title, date, venue, image).
- * Phase 2: Enrich with detail pages (description, duration) within a time budget.
+ * Phase 2: Enrich with detail pages (description, duration, photos) within a time budget.
  * Outputs JSON array to stdout; logs go to stderr.
+ *
+ * Images: this script only reports what is on the page. Which photo is the event's own cover is
+ * decided in server/sources/facebook.ts (`pickEventImage`), which is unit-tested.
  */
 import { chromium } from 'playwright';
 
@@ -27,31 +30,46 @@ const PAGES = [
 
 const MAX_EVENTS_PER_PAGE = 20;
 const NAV_TIMEOUT = 15_000;
-const DETAIL_BUDGET_MS = 60_000;
+/** Any single Playwright action (click, wait…) gives up after this; the default of 30 s made pages crawl. */
+const ACTION_TIMEOUT = 5_000;
+/** Pages loaded in parallel while listing. */
+const LISTING_CONCURRENCY = 3;
+/** Hard limits for the whole script. It must print its (possibly partial) result before the parent kills it. */
+const LISTING_BUDGET_MS = 70_000;
+const TOTAL_BUDGET_MS = 110_000;
 
 const log = (msg) => process.stderr.write(`[facebook] ${msg}\n`);
 
 async function dismissOverlays(page) {
-  for (const selector of [
-    '[data-cookiebanner="accept_button"]',
-    '[data-testid="cookie-policy-manage-dialog-accept-button"]',
-    'button[title="Allow all cookies"]',
-    'button[title="Povolit všechny cookies"]',
-    'button[title="Povolit vše"]',
-  ]) {
+  // Two overlays can stack: the cookie consent, and behind it a login dialog. Both cover the page,
+  // so clicks (e.g. "Zobrazit víc") are swallowed until they are gone.
+  const cookieButtons = [
+    // Current markup: <div role="button"> without a title, so it is found by its accessible name.
+    // Declining the optional cookies is enough to remove the dialog.
+    page.getByRole('button', { name: /^(Odmítnout volitelné soubory cookie|Decline optional cookies)$/i }).first(),
+    // Older banner variants.
+    ...[
+      '[data-cookiebanner="accept_button"]',
+      '[data-testid="cookie-policy-manage-dialog-accept-button"]',
+      'button[title="Allow all cookies"]',
+      'button[title="Povolit všechny cookies"]',
+      'button[title="Povolit vše"]',
+    ].map((selector) => page.locator(selector).first()),
+  ];
+  for (const btn of cookieButtons) {
     try {
-      const btn = page.locator(selector).first();
-      if (await btn.isVisible({ timeout: 1500 })) {
-        await btn.click();
+      if (await btn.isVisible()) {
+        await btn.click({ timeout: 2000 });
         await page.waitForTimeout(500);
-        return;
+        break;
       }
     } catch { /* next */ }
   }
   try {
     const close = page.locator('[aria-label="Close"], [aria-label="Zavřít"]').first();
-    if (await close.isVisible({ timeout: 1000 })) {
-      await close.click();
+    if (await close.isVisible()) {
+      // The login dialog's close button is often covered by an overlay; Escape works either way.
+      await close.click({ timeout: 2000 }).catch(() => page.keyboard.press('Escape'));
     }
   } catch { /* ignore */ }
 }
@@ -79,6 +97,7 @@ async function scrapeListingPage(page, listUrl, scrollCount = 3) {
   const cards = await page.evaluate(() => {
     const results = [];
     const seen = new Set();
+    const eventIdOf = (el) => (el.closest('a[href*="/events/"]')?.href.match(/\/events\/(\d+)/) ?? [])[1];
 
     for (const anchor of document.querySelectorAll('a[href*="/events/"]')) {
       const m = anchor.href.match(/\/events\/(\d+)/);
@@ -93,7 +112,9 @@ async function scrapeListingPage(page, listUrl, scrollCount = 3) {
       }
 
       const text = card.innerText || '';
-      const img = card.querySelector('img[src*="fbcdn"], img[src*="scontent"], img[src*="lookaside"]');
+      // Only a photo inside this event's own link belongs to it: a wide container can hold other events' cards too.
+      const img = [...card.querySelectorAll('img[src*="fbcdn"], img[src*="scontent"], img[src*="lookaside"]')]
+        .find((el) => eventIdOf(el) === m[1]);
       let imageUrl = null;
       if (img) {
         // Prefer highest-res from srcset
@@ -133,116 +154,74 @@ async function scrapeDetailPage(page, fbId) {
   for (const label of ['Zobrazit víc', 'See more', 'Zobrazit více']) {
     try {
       const btn = page.getByRole('button', { name: label }).first();
-      if (await btn.isVisible({ timeout: 800 })) {
-        await btn.click();
+      if (await btn.isVisible()) {
+        await btn.click({ timeout: 2000 });
         await page.waitForTimeout(500);
         break;
       }
     } catch { /* next */ }
     try {
       const link = page.locator(`text="${label}"`).first();
-      if (await link.isVisible({ timeout: 500 })) {
-        await link.click();
+      if (await link.isVisible()) {
+        await link.click({ timeout: 2000 });
         await page.waitForTimeout(500);
         break;
       }
     } catch { /* next */ }
   }
 
+  // The cover is the one big photo that is not a link to another event (those are the suggestions).
+  // An event without a cover never gets one, so a timeout here is normal.
   try {
     await page.waitForFunction(
-      () => [...document.querySelectorAll('img')].some(i => i.naturalWidth > 400),
+      () => [...document.images].some((i) => i.src.includes('scontent') && i.naturalWidth >= 400 && !i.closest('a[href*="/events/"]')),
       { timeout: 5000 },
     );
-  } catch { /* images may not load in time, continue anyway */ }
+  } catch { /* no cover (yet), report what is there */ }
 
   const bodyText = await page.evaluate(() => document.body.innerText.slice(0, 8000));
+  const photos = await page.evaluate(collectPhotos);
 
-  // Click the cover image to open the lightbox with high-res version
-  let hiResImage = null;
-  try {
-    const coverImg = page.locator('img[src*="scontent"]').first();
-    if (await coverImg.isVisible({ timeout: 2000 })) {
-      await coverImg.click();
-      await page.waitForTimeout(1500);
+  return { photos, bodyText };
+}
 
-      // Wait for the high-res image to load in the lightbox
-      try {
-        await page.waitForFunction(
-          () => {
-            const dialog = document.querySelector('[role="dialog"], [aria-modal="true"]');
-            if (!dialog) return false;
-            return [...dialog.querySelectorAll('img')].some(i => i.naturalWidth > 800);
-          },
-          { timeout: 5000 },
-        );
-      } catch { /* may not fully load */ }
-
-      hiResImage = await page.evaluate(() => {
-        const dialog = document.querySelector('[role="dialog"], [aria-modal="true"]');
-        if (!dialog) return null;
-        let best = null;
-        let bestArea = 0;
-        for (const img of dialog.querySelectorAll('img')) {
-          const area = img.naturalWidth * img.naturalHeight;
-          const src = img.src || '';
-          if (area > bestArea && src.includes('scontent')) {
-            bestArea = area;
-            best = src;
-          }
-        }
-        return best;
-      });
-
-      // Close lightbox
-      try {
-        const close = page.locator('[role="dialog"] [aria-label="Close"], [role="dialog"] [aria-label="Zavřít"]').first();
-        if (await close.isVisible({ timeout: 1000 })) {
-          await close.click();
-        } else {
-          await page.keyboard.press('Escape');
-        }
-      } catch {
-        await page.keyboard.press('Escape');
+/**
+ * Runs in the page (so it must not use anything from this file). Lists every Facebook photo with
+ * the context that tells an event's own cover from the thumbnails of other events: Facebook adds
+ * "Navrhované události" below the event, and those thumbnails can be larger than a small cover.
+ * The cover itself is also drawn a second time, blurred and 320 px wide, as the header backdrop.
+ */
+function collectPhotos() {
+  const heading = [...document.querySelectorAll('*')].find(
+    (el) => el.children.length === 0 && /^(Navrhované události|Suggested events)$/i.test((el.textContent || '').trim()),
+  );
+  const photos = [];
+  for (const img of document.images) {
+    let url = img.src;
+    if (img.srcset) {
+      for (const part of img.srcset.split(',')) {
+        const [candidate] = part.trim().split(/\s+/);
+        if (candidate && candidate.includes('scontent')) url = candidate; // the last one is the largest
       }
     }
-  } catch { /* lightbox extraction failed, fall through to page-level image */ }
-
-  const pageImage = await page.evaluate(() => {
-    let best = null;
-    let bestArea = 0;
-    for (const img of document.querySelectorAll('img')) {
-      const candidates = [];
-      if (img.srcset) {
-        for (const part of img.srcset.split(',').map(s => s.trim())) {
-          const [u] = part.split(/\s+/);
-          if (u && u.includes('scontent')) candidates.push(u);
-        }
-      }
-      if (img.src && img.src.includes('scontent')) candidates.push(img.src);
-      const area = img.naturalWidth * img.naturalHeight;
-      if (area > bestArea && candidates.length > 0) {
-        bestArea = area;
-        best = candidates[candidates.length - 1];
-      }
-    }
-    if (!best || bestArea < 200 * 200) {
-      const og = document.querySelector('meta[property="og:image"]');
-      if (og) best = og.getAttribute('content') || best;
-    }
-    return best;
-  });
-
-  return {
-    ogImage: hiResImage || pageImage,
-    bodyText,
-  };
+    if (!url.includes('scontent')) continue;
+    const link = img.closest('a[href*="/events/"]');
+    photos.push({
+      url,
+      width: img.naturalWidth,
+      height: img.naturalHeight,
+      linkedEventId: link ? (link.href.match(/\/events\/(\d+)/) ?? [])[1] ?? null : null,
+      belowSuggestions: heading ? Boolean(heading.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING) : false,
+    });
+  }
+  return photos;
 }
 
 // ── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
   const t0 = Date.now();
+  const allEvents = new Map();
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({
@@ -253,51 +232,66 @@ async function main() {
       viewport: { width: 1280, height: 900 },
       deviceScaleFactor: 2,
     });
-    const page = await context.newPage();
+    context.setDefaultTimeout(ACTION_TIMEOUT);
 
-    // Phase 1: listings
-    const allEvents = new Map();
-    for (const p of PAGES) {
-      try {
-        const cards = await scrapeListingPage(page, p.url, p.scrolls);
-        for (const c of cards) {
-          if (!allEvents.has(c.fbId)) {
-            allEvents.set(c.fbId, { ...c, pageLabel: p.label, detail: null });
+    // Phase 1: listings, a few pages at a time (each worker owns one tab).
+    const queue = [...PAGES];
+    const listingWorker = async () => {
+      const page = await context.newPage();
+      while (queue.length > 0) {
+        if (Date.now() - t0 > LISTING_BUDGET_MS) {
+          log(`listing budget exhausted, ${queue.length} pages skipped`);
+          queue.length = 0;
+          break;
+        }
+        const p = queue.shift();
+        try {
+          const cards = await scrapeListingPage(page, p.url, p.scrolls);
+          for (const c of cards) {
+            if (!allEvents.has(c.fbId)) {
+              allEvents.set(c.fbId, { ...c, pageLabel: p.label, detail: null });
+            }
           }
+          log(`${p.label}: ${cards.length} events`);
+        } catch (e) {
+          log(`error ${p.label}: ${e}`);
         }
-        log(`${p.label}: ${cards.length} events`);
-      } catch (e) {
-        log(`error ${p.label}: ${e}`);
       }
-    }
+      await page.close().catch(() => {});
+    };
+    await Promise.all(Array.from({ length: LISTING_CONCURRENCY }, listingWorker));
+    log(`listings done in ${((Date.now() - t0) / 1000).toFixed(1)}s — ${allEvents.size} unique events`);
 
-    const listingDone = Date.now();
-    log(`listings done in ${((listingDone - t0) / 1000).toFixed(1)}s — ${allEvents.size} unique events`);
-
-    // Phase 2: detail pages within time budget
-    const deadline = t0 + DETAIL_BUDGET_MS;
+    // Phase 2: detail pages (description, duration, photos) for as many events as the budget allows.
+    const pending = [...allEvents.values()];
     let enriched = 0;
-    for (const [fbId, ev] of allEvents) {
-      if (Date.now() > deadline) {
-        log(`detail budget exhausted after ${enriched} pages`);
-        break;
-      }
-      try {
-        const detail = await scrapeDetailPage(page, fbId);
-        if (detail) {
-          ev.detail = detail;
-          enriched++;
+    const detailWorker = async () => {
+      const page = await context.newPage();
+      while (pending.length > 0) {
+        if (Date.now() - t0 > TOTAL_BUDGET_MS) {
+          log(`detail budget exhausted after ${enriched} pages`);
+          pending.length = 0;
+          break;
         }
-      } catch { /* skip */ }
-    }
-    log(`enriched ${enriched}/${allEvents.size} events with detail pages`);
+        const ev = pending.shift();
+        try {
+          const detail = await scrapeDetailPage(page, ev.fbId);
+          if (detail) {
+            ev.detail = detail;
+            enriched++;
+          }
+        } catch { /* skip */ }
+      }
+      await page.close().catch(() => {});
+    };
+    await Promise.all(Array.from({ length: LISTING_CONCURRENCY }, detailWorker));
+    log(`enriched ${enriched}/${allEvents.size} events with detail pages in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
     await context.close();
-
-    const results = [...allEvents.values()];
-    process.stdout.write(JSON.stringify(results));
   } finally {
-    await browser.close();
+    // Whatever happened, hand over what we have; the parent treats a non-JSON stdout as a failure.
+    process.stdout.write(JSON.stringify([...allEvents.values()]));
+    await browser.close().catch(() => {});
   }
 }
 

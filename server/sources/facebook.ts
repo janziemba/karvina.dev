@@ -1,13 +1,13 @@
-import { execFile } from 'child_process';
-import { existsSync } from 'fs';
-import { join } from 'path';
+import { todayPragueYmd } from '../../lib/formatting';
 import { inferEventCategory } from '../lib/eventCategory';
 import { makeEventId } from '../lib/id';
 import { toIsoUtcNoon } from '../lib/normalize';
+import { runNodeScript } from '../lib/runScript';
 import type { AggregatedEvent } from '../types';
 
 const SOURCE = 'facebook';
-const SCRIPT_TIMEOUT = 70_000;
+// The script limits itself to ~2 minutes and prints partial results; this is only the safety net.
+const SCRIPT_TIMEOUT = 150_000;
 
 const CZ_MONTHS: Record<string, number> = {
   ledna: 1, února: 2, března: 3, dubna: 4, května: 5, června: 6,
@@ -22,14 +22,27 @@ const EN_MONTHS: Record<string, number> = {
 type ParsedDate = { start: string; time?: string };
 
 function todayNoon(): string {
-  const now = new Date();
-  return toIsoUtcNoon(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const [y, m, d] = todayPragueYmd().split('-').map(Number);
+  return toIsoUtcNoon(y, m, d);
 }
 
-function parseFbDateText(text: string): ParsedDate | null {
+/**
+ * A detail page lists *other* events after the event itself ("Navrhované události"), some of which
+ * may be "Právě probíhá" or carry other dates. Only the text above that section describes the event.
+ */
+export function mainSection(pageText: string): string {
+  const cut = pageText.search(/Navrhované události|Suggested events/i);
+  return cut > 0 ? pageText.slice(0, cut) : pageText;
+}
+
+/**
+ * Reads the date (and time) from a listing card or a detail page header.
+ * `allowOngoing`: a listing card says "Právě probíhá" instead of a date for events happening now.
+ */
+export function parseFbDateText(text: string, { allowOngoing = true } = {}): ParsedDate | null {
   const t = text.replace(/\u00a0/g, ' ');
 
-  if (/Právě probíhá/i.test(t)) {
+  if (allowOngoing && /Právě probíhá/i.test(t)) {
     return { start: todayNoon() };
   }
 
@@ -124,18 +137,91 @@ function parseCardText(text: string): { title?: string; venue?: string; descript
   return { title, venue, description };
 }
 
+/**
+ * A photo found on an event page, with what is needed to tell the event's own cover from the
+ * thumbnails of other events that Facebook shows on the same page.
+ */
+export type FbPhoto = {
+  /** Largest rendition on offer (last `srcset` entry, otherwise `src`). */
+  url: string;
+  /** Natural size in pixels. */
+  width: number;
+  height: number;
+  /** Id of the event whose link wraps the photo. The cover is not a link; suggested events are links to *other* events. */
+  linkedEventId: string | null;
+  /** The photo sits below the "Suggested events" heading. */
+  belowSuggestions: boolean;
+};
+
 type DetailData = {
-  ogImage: string | null;
+  photos?: FbPhoto[];
   bodyText: string;
 } | null;
 
-type RawFbCard = {
+export type RawFbCard = {
   fbId: string;
   cardText: string;
+  /** Thumbnail from inside this event's own link on the listing page. */
   imageUrl: string | null;
   pageLabel: string;
   detail: DetailData;
 };
+
+/** The blurred backdrop Facebook draws behind a cover is 320 px wide; a real cover is larger. */
+const MIN_COVER_PX = 400;
+
+/**
+ * Only photos from Facebook's image CDN can be shown. Excluded: UI assets (icons, emoji) and the
+ * `lookaside.fbsbx.com` links that og:image points to, which answer with an HTML redirect page.
+ */
+export function isFacebookPhotoUrl(url: string): boolean {
+  try {
+    const { protocol, hostname, pathname } = new URL(url);
+    return protocol === 'https:' && /^scontent[\w.-]*\.fbcdn\.net$/.test(hostname) && !pathname.startsWith('/rsrc.php');
+  } catch {
+    return false;
+  }
+}
+
+/** The file name is shared by every rendition (thumbnail, cover…) of one photo; the query string is not. */
+export function photoFileName(url: string): string {
+  try {
+    return new URL(url).pathname.split('/').pop() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The image of a Facebook event: its own cover, or nothing.
+ *
+ * The biggest photo on an event page is not necessarily the cover: the page also lists thumbnails
+ * of other events, and a small cover loses against those. So a photo only counts when it is not
+ * linked to another event, is not below the suggestions and is large enough to be a cover. The
+ * listing thumbnail (taken from inside the event's own link) is the fallback and the referee:
+ * if the cover found on the page is another photo than the listing shows, the page is not trusted.
+ */
+export function pickEventImage(raw: RawFbCard): string | undefined {
+  const listing = raw.imageUrl && isFacebookPhotoUrl(raw.imageUrl) ? raw.imageUrl : undefined;
+
+  let cover: FbPhoto | undefined;
+  for (const p of raw.detail?.photos ?? []) {
+    const own = p.linkedEventId === null || p.linkedEventId === raw.fbId;
+    if (!own || p.belowSuggestions || !isFacebookPhotoUrl(p.url)) continue;
+    if (Math.max(p.width, p.height) < MIN_COVER_PX) continue;
+    if (!cover || p.width * p.height > cover.width * cover.height) cover = p;
+  }
+
+  if (!cover) return listing;
+  if (listing && photoFileName(listing) !== photoFileName(cover.url)) {
+    console.warn(
+      `[facebook] fbId=${raw.fbId}: the page's cover (${photoFileName(cover.url)}) is not the photo the listing shows ` +
+      `(${photoFileName(listing)}); using the listing's`,
+    );
+    return listing;
+  }
+  return cover.url;
+}
 
 function extractDescription(text: string): string | undefined {
   for (const marker of [
@@ -178,16 +264,12 @@ function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
 
   // Prefer detail-page data when available
   const detailDesc = raw.detail ? extractDescription(raw.detail.bodyText) : undefined;
-  const detailDate = raw.detail ? parseFbDateText(raw.detail.bodyText) : null;
+  const detailDate = raw.detail
+    ? parseFbDateText(mainSection(raw.detail.bodyText), { allowOngoing: false })
+    : null;
   const description = detailDesc || cardDesc;
-  const detailImg = raw.detail?.ogImage ?? null;
-  const listingImg = raw.imageUrl;
-  const nonEmpty = (u: string | null | undefined): string | undefined => u ? u : undefined;
-  const noLookaside = (u: string | null | undefined): string | undefined =>
-    u && !u.includes('lookaside.fbsbx.com') ? u : undefined;
-  // Detail images are fetched fresh so even lookaside URLs work; listing thumbnails need the filter
-  const imageUrl = nonEmpty(detailImg) || noLookaside(listingImg) || undefined;
-  const durationMinutes = raw.detail ? extractDuration(raw.detail.bodyText) : undefined;
+  const imageUrl = pickEventImage(raw);
+  const durationMinutes = raw.detail ? extractDuration(mainSection(raw.detail.bodyText)) : undefined;
   const time = detailDate?.time || dateInfo.time;
   const start = detailDate?.start || dateInfo.start;
 
@@ -209,44 +291,8 @@ function rawToEvent(raw: RawFbCard): AggregatedEvent | null {
   };
 }
 
-function runScript(): Promise<RawFbCard[]> {
-  const scriptPath = join(process.cwd(), 'scripts', 'scrape-facebook.mjs');
-  console.log(`[facebook] cwd=${process.cwd()} script=${scriptPath} exists=${existsSync(scriptPath)}`);
-
-  if (!existsSync(scriptPath)) {
-    console.error(`[facebook] script not found at ${scriptPath}`);
-    return Promise.resolve([]);
-  }
-
-  return new Promise((resolve) => {
-    execFile('node', [scriptPath], { timeout: SCRIPT_TIMEOUT, maxBuffer: 5 * 1024 * 1024 }, (err, stdout, stderr) => {
-      if (stderr) console.log(stderr.trimEnd());
-      if (err) {
-        console.error(`[facebook] script failed (exit): ${err.message}`);
-        if (stdout) console.error(`[facebook] partial stdout (${stdout.length} bytes): ${stdout.slice(0, 300)}`);
-        resolve([]);
-        return;
-      }
-      if (!stdout || !stdout.trim()) {
-        console.error('[facebook] script returned empty stdout');
-        resolve([]);
-        return;
-      }
-      try {
-        const data = JSON.parse(stdout);
-        console.log(`[facebook] script returned ${data.length} raw events`);
-        resolve(data);
-      } catch (e) {
-        console.error(`[facebook] JSON parse failed: ${e}`);
-        console.error(`[facebook] stdout preview: ${stdout.slice(0, 300)}`);
-        resolve([]);
-      }
-    });
-  });
-}
-
-export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
-  const rawCards = await runScript();
+/** Converts the cards scraped by `scripts/scrape-facebook.mjs` into events, logging what had to be dropped. */
+export function cardsToEvents(rawCards: RawFbCard[]): AggregatedEvent[] {
   const events: AggregatedEvent[] = [];
   for (const raw of rawCards) {
     const ev = rawToEvent(raw);
@@ -263,4 +309,14 @@ export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
     }
   }
   return events;
+}
+
+export async function fetchFacebookEvents(): Promise<AggregatedEvent[]> {
+  const rawCards = await runNodeScript<RawFbCard[]>('scrape-facebook.mjs', {
+    label: 'facebook',
+    timeoutMs: SCRIPT_TIMEOUT,
+    maxBufferBytes: 5 * 1024 * 1024,
+  });
+  console.log(`[facebook] script returned ${rawCards.length} raw events`);
+  return cardsToEvents(rawCards);
 }

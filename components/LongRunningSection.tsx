@@ -1,7 +1,6 @@
 import { Text, View } from 'react-native';
 import EventCard from './EventCard';
-
-type EventRow = Parameters<typeof EventCard>[0]['event'];
+import type { EventRow } from '@/lib/types';
 
 export default function LongRunningSection({
   events,

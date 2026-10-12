@@ -260,6 +260,7 @@ async function fetchHtml(url: string): Promise<string> {
 export async function fetchLivesportKarvinaEvents(): Promise<AggregatedEvent[]> {
   const nowMs = Date.now();
   const byId = new Map<string, AggregatedEvent>();
+  const failures: string[] = [];
   for (const team of TEAMS) {
     try {
       const html = await fetchHtml(team.programUrl);
@@ -273,9 +274,15 @@ export async function fetchLivesportKarvinaEvents(): Promise<AggregatedEvent[]> 
           }
         }
       }
-    } catch {
-      // skip team on failure; other teams still contribute
+    } catch (err) {
+      // Other teams still contribute; only report an error if nothing could be fetched at all.
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[livesport] ${team.shortLabel} failed: ${msg}`);
+      failures.push(`${team.shortLabel}: ${msg}`);
     }
+  }
+  if (failures.length === TEAMS.length) {
+    throw new Error(`all team feeds failed (${failures.join('; ')})`);
   }
   return [...byId.values()];
 }

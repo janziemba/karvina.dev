@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -15,15 +15,13 @@ import { PageScrollView, type PageScrollRef } from '@/components/PageScrollView'
 import { useLocalSearchParams, router, Link } from 'expo-router';
 import Head from 'expo-router/head';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
-import db from '@/lib/db';
-import type { EventCategory, TargetAudience } from '@/lib/types';
+import { useEvent, useRelatedEvents } from '@/lib/events';
 import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
 import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
-import { formatWhenLine, stripVenueNoise, ymdPragueFromIso } from '@/lib/formatting';
+import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
 import { venueMapsUrl } from '@/lib/venueAddress';
 import { Calendar, CalendarPlus, ExternalLink, Film, ImageOff, Languages, MapPin, ShieldCheck, Star, Ticket } from 'lucide-react-native';
 import { buildIcsEvent, icsFilename } from '@/lib/ics';
-import { normalizeTitle } from '@/lib/titleMatch';
 import EventCard from '@/components/EventCard';
 
 function truncate(s: string, n: number): string {
@@ -39,9 +37,19 @@ function externalDomain(url: string): string {
   }
 }
 
+/**
+ * `<Head>` (title/meta tags) only matters on the web. On iOS/Android `expo-router/head` throws unless a
+ * hosted `origin` is configured for Handoff in the native build, which made every detail screen crash.
+ */
+function WebHead({ children }: { children: ReactNode }) {
+  return Platform.OS === 'web' ? <Head>{children}</Head> : null;
+}
+
 export default function EventDetailScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { isLoading, data } = db.useQuery({ events: {} });
+  const params = useLocalSearchParams<{ slug: string | string[] }>();
+  const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
+  const { data: event, isLoading, error, refetch } = useEvent(slug);
+  const { data: relatedEvents = [] } = useRelatedEvents(event);
   const [imageOpen, setImageOpen] = useState(false);
   const scrollRef = useRef<PageScrollRef>(null);
 
@@ -52,10 +60,6 @@ export default function EventDetailScreen() {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
     }
   }, [slug]);
-
-  const event = (data?.events ?? []).find(
-    (e: Record<string, unknown>) => e.slug === slug || e.id === slug,
-  ) as Record<string, unknown> | undefined;
 
   const renderViewerImage = useCallback(
     (uri: string) => (
@@ -86,13 +90,33 @@ export default function EventDetailScreen() {
     );
   }
 
+  if (error && !event) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
+          <Text style={{ color: '#fca5a5', textAlign: 'center' }}>
+            Událost se nepodařilo načíst: {error.message}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => refetch()}
+          accessibilityRole="button"
+          accessibilityLabel="Zkusit načíst událost znovu"
+          style={{ marginTop: 16, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 1, borderColor: '#334155', backgroundColor: '#1e293b' }}
+        >
+          <Text style={{ color: '#e2e8f0', fontWeight: '600' }}>Zkusit znovu</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
   if (!event) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center' }}>
-        <Head>
+        <WebHead>
           <title>Událost nenalezena – Kam v Karviné</title>
           <meta name="robots" content="noindex" />
-        </Head>
+        </WebHead>
         <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
           <Text style={{ color: '#cbd5e1' }}>Událost nenalezena</Text>
         </View>
@@ -108,29 +132,25 @@ export default function EventDetailScreen() {
     );
   }
 
-  const cat = (event.category as string as EventCategory) ?? 'ostatni';
-  const aud = ((event.targetAudience as string) || 'dospeli') as TargetAudience;
-  const title = event.title as string;
-  const description = event.description as string | undefined;
-  const imageUrl = event.imageUrl as string | undefined;
-  const venue = event.venue ? stripVenueNoise(event.venue as string) : '';
-  const when = formatWhenLine(
-    event.start as string,
-    (event.time as string) || undefined,
-    (event.end as string) || undefined,
-    event.isLongRunning as boolean,
-    true,
-  );
-  const price = event.price as string | undefined;
-  const sourceLabel = event.sourceLabel as string;
-  const url = event.url as string;
-  const csfdRating = event.csfdRating as number | undefined;
-  const csfdUrl = event.csfdUrl as string | undefined;
-  const iDivadloRating = event.iDivadloRating as number | undefined;
-  const iDivadloUrl = event.iDivadloUrl as string | undefined;
-  const movieFormat = event.movieFormat as string | undefined;
-  const movieLanguage = event.movieLanguage as string | undefined;
-  const movieAccessibility = event.movieAccessibility as string | undefined;
+  const {
+    category: cat,
+    targetAudience: aud,
+    title,
+    description,
+    imageUrl,
+    price,
+    sourceLabel,
+    url,
+    csfdRating,
+    csfdUrl,
+    iDivadloRating,
+    iDivadloUrl,
+    movieFormat,
+    movieLanguage,
+    movieAccessibility,
+  } = event;
+  const venue = event.venue ? stripVenueNoise(event.venue) : '';
+  const when = formatWhenLine(event.start, event.time, event.end, event.isLongRunning, true);
   const isKino = cat === 'kino';
 
   const metaDescription = truncate(
@@ -140,17 +160,6 @@ export default function EventDetailScreen() {
   const pageTitle = `${title} – Kam v Karviné`;
   const externalHost = externalDomain(url);
 
-  const currentNorm = normalizeTitle(title);
-  const todayYmd = ymdPragueFromIso(new Date().toISOString());
-  const relatedEvents = (data?.events ?? [])
-    .filter((e: Record<string, unknown>) => e.id !== event.id)
-    .filter((e: Record<string, unknown>) => normalizeTitle((e.title as string) || '') === currentNorm)
-    .filter((e: Record<string, unknown>) => ymdPragueFromIso(e.start as string) >= todayYmd)
-    .sort((a: Record<string, unknown>, b: Record<string, unknown>) =>
-      ((a.start as string) || '').localeCompare((b.start as string) || ''),
-    )
-    .slice(0, 12);
-
   return (
     <SafeAreaView
       style={Platform.OS === 'web'
@@ -158,7 +167,7 @@ export default function EventDetailScreen() {
         : { flex: 1, backgroundColor: '#020617' }}
       edges={['top']}
     >
-      <Head>
+      <WebHead>
         <title>{pageTitle}</title>
         <meta name="description" content={metaDescription} />
         <meta property="og:title" content={pageTitle} />
@@ -169,7 +178,7 @@ export default function EventDetailScreen() {
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={metaDescription} />
         {imageUrl ? <meta name="twitter:image" content={imageUrl} /> : null}
-      </Head>
+      </WebHead>
       <PageScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
@@ -521,15 +530,15 @@ export default function EventDetailScreen() {
             accessibilityHint={Platform.OS === 'web' ? 'Stáhne soubor .ics' : 'Otevře kalendář'}
             onPress={() => {
               const ics = buildIcsEvent({
-                uid: (event.eventId as string) || (event.id as string),
+                uid: event.eventId,
                 title,
                 description,
                 location: venue || undefined,
                 url,
-                startIso: event.start as string,
-                endIso: (event.end as string) || undefined,
-                time: (event.time as string) || undefined,
-                durationMinutes: (event.durationMinutes as number) || undefined,
+                startIso: event.start,
+                endIso: event.end,
+                time: event.time,
+                durationMinutes: event.durationMinutes,
               });
               if (Platform.OS === 'web') {
                 const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
@@ -581,9 +590,9 @@ export default function EventDetailScreen() {
               aria-label="Další termíny"
               accessibilityLabel="Další termíny"
             >
-              {relatedEvents.map((e: Record<string, unknown>) => (
-                <View key={e.id as string} role="listitem">
-                  <EventCard event={e as never} compact showDate replace />
+              {relatedEvents.map((e) => (
+                <View key={e.id} role="listitem">
+                  <EventCard event={e} compact showDate replace />
                 </View>
               ))}
             </View>

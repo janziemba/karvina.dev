@@ -125,7 +125,12 @@ export async function fetchMedkEvents(): Promise<AggregatedEvent[]> {
     const url = new URL(href, `${MEDK_ORIGIN}/`).href;
     const range = parseMedkDateRange(dateLine);
     const parsed = parseMedkDateLine(dateLine);
-    const start = range?.start ?? parsed ?? new Date().toISOString();
+    const start = range?.start ?? parsed;
+    if (!start) {
+      // Showing it as "today" would be wrong; better to leave it out and make the problem visible.
+      console.warn(`[medk] skipping "${title}": cannot parse date "${dateLine}"`);
+      return;
+    }
     const end = range?.end;
     const id = makeEventId([SOURCE, url, start, title]);
     let imageUrl: string | undefined;

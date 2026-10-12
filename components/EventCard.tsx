@@ -1,34 +1,10 @@
 import { Pressable, Text, View, Image } from 'react-native';
 import { ImageOff } from 'lucide-react-native';
 import { Link } from 'expo-router';
-import type { EventCategory, TargetAudience } from '@/lib/types';
+import type { EventRow } from '@/lib/types';
 import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
 import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise } from '@/lib/formatting';
-
-type EventRow = {
-  id: string;
-  eventId: string;
-  slug: string;
-  title: string;
-  description?: string;
-  imageUrl?: string;
-  time?: string;
-  venue?: string;
-  start: string;
-  end?: string;
-  url: string;
-  source: string;
-  sourceLabel: string;
-  category: string;
-  targetAudience: string;
-  csfdRating?: number;
-  csfdUrl?: string;
-  iDivadloRating?: number;
-  iDivadloUrl?: string;
-  price?: string;
-  isLongRunning: boolean;
-};
 
 type Props = {
   event: EventRow;
@@ -38,8 +14,8 @@ type Props = {
 };
 
 export default function EventCard({ event, compact, showDate, replace }: Props) {
-  const cat = event.category as EventCategory;
-  const aud = (event.targetAudience || 'dospeli') as TargetAudience;
+  const cat = event.category;
+  const aud = event.targetAudience;
   const badgeCls = categoryBadgeClasses(cat);
   const audBadgeCls = audienceBadgeClasses(aud);
   const vClean = event.venue ? stripVenueNoise(event.venue) : '';

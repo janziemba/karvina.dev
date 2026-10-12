@@ -1,8 +1,7 @@
 import { FlatList, Text, View } from 'react-native';
 import EventCard from './EventCard';
 import { dayHeadingPrague } from '@/lib/formatting';
-
-type EventRow = Parameters<typeof EventCard>[0]['event'];
+import type { EventRow } from '@/lib/types';
 
 export default function DaySection({
   dayIso,
