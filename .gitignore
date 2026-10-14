@@ -9,7 +9,6 @@ android/
 .env.*
 !.env.example
 expo-env.d.ts
-uniwind-env.d.ts
 
 # Supabase CLI
 supabase/.temp/
