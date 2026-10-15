@@ -18,17 +18,49 @@ body {
 }
 
 @theme {
-  --color-slate-950: #020617;
-  --color-slate-900: #0f172a;
-  --color-slate-800: #1e293b;
-  --color-slate-700: #334155;
-  --color-slate-600: #475569;
-  --color-slate-500: #64748b;
-  --color-slate-400: #94a3b8;
-  --color-slate-300: #cbd5e1;
-  --color-slate-100: #f1f5f9;
-  --color-amber-500: #f59e0b;
-  --color-amber-400: #fbbf24;
-  --color-amber-200: #fde68a;
-  --color-amber-100: #fef3c7;
+  /* Figtree, one file per weight (React Native cannot pick a weight from a family). */
+  --font-sans: 'Figtree_400Regular';
+  --font-sans-medium: 'Figtree_500Medium';
+  --font-sans-semibold: 'Figtree_600SemiBold';
+  --font-sans-bold: 'Figtree_700Bold';
+
+  /* Neutrals */
+  --color-canvas: #f3f5f8;
+  --color-surface: #ffffff;
+  --color-muted: #eef1f5;
+  --color-line: #e3e7ed;
+  --color-line-strong: #d3d9e2;
+  --color-field: #858fa2;
+  --color-ink: #0f172a;
+  --color-ink-2: #475467;
+  --color-ink-3: #5f6b7e;
+
+  /* Blue: act, select, navigate */
+  --color-blue-50: #eef3ff;
+  --color-blue-100: #dce6ff;
+  --color-blue-200: #bccfff;
+  --color-blue-500: #2f62ea;
+  --color-blue-600: #1f4fd6;
+  --color-blue-700: #1a42b4;
+
+  /* Green: add, for whom, price, fresh data */
+  --color-green-50: #e7f6ee;
+  --color-green-600: #0f7d4c;
+  --color-green-700: #0b6a40;
+
+  /* Red: today, clear, errors, stale data */
+  --color-red-500: #de2b44;
+  --color-red-600: #c21d35;
+}
+
+/* The web gets a fallback stack while the font files load; native needs the bare family name. */
+@layer theme {
+  :root {
+    @variant web {
+      --font-sans: 'Figtree_400Regular', ui-sans-serif, system-ui, sans-serif;
+      --font-sans-medium: 'Figtree_500Medium', ui-sans-serif, system-ui, sans-serif;
+      --font-sans-semibold: 'Figtree_600SemiBold', ui-sans-serif, system-ui, sans-serif;
+      --font-sans-bold: 'Figtree_700Bold', ui-sans-serif, system-ui, sans-serif;
+    }
+  }
 }

@@ -1,285 +1,270 @@
 ---
 name: Kam v Karviné
-description: A calm, dense, dark noticeboard of what is on in Karviná, one amber accent over night-slate, hairline-bordered square tiles.
+description: A bright, clean daily listing of what is on in Karviná. White cards on a cool canvas, Figtree type, and three accents that each mean one thing (blue act, green add, red today).
 colors:
-  night-slate: "#020617"
-  panel-slate: "#0f172a"
-  raised-slate: "#1e293b"
-  hairline-slate: "#334155"
-  muted-slate: "#475569"
-  quiet-text: "#94a3b8"
-  body-text: "#cbd5e1"
-  strong-text: "#e2e8f0"
-  paper-white: "#ffffff"
-  lamp-amber: "#f59e0b"
-  lamp-amber-text: "#fbbf24"
-  amber-wash: "#fde68a"
-  amber-heading: "#fef3c7"
-  fault-rose: "#fca5a5"
-  poster-scrim: "rgba(0, 0, 0, 0.95)"
-  price-green: "#6ee7b7"
-  cat-koncerty: "#4c1d95"
-  cat-divadlo: "#881337"
-  cat-predstaveni: "#701a75"
-  cat-kino: "#172554"
-  cat-sport: "#064e3b"
-  cat-vystavy: "#451a03"
-  cat-prednasky: "#082f49"
-  cat-kurzy: "#1a2e05"
-  cat-ostatni: "#292524"
-  aud-deti: "#831843"
-  aud-mladistvi: "#312e81"
-  aud-dospeli: "#134e4a"
-  aud-seniori: "#7c2d12"
+  canvas: "#f3f5f8"
+  surface: "#ffffff"
+  muted: "#eef1f5"
+  line: "#e3e7ed"
+  line-strong: "#d3d9e2"
+  field: "#858fa2"
+  ink: "#0f172a"
+  ink-2: "#475467"
+  ink-3: "#5f6b7e"
+  blue-50: "#eef3ff"
+  blue-100: "#dce6ff"
+  blue-200: "#bccfff"
+  blue-500: "#2f62ea"
+  blue-600: "#1f4fd6"
+  blue-700: "#1a42b4"
+  green-50: "#e7f6ee"
+  green-600: "#0f7d4c"
+  green-700: "#0b6a40"
+  red-500: "#de2b44"
+  red-600: "#c21d35"
 typography:
   display:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "30px"
-    fontWeight: 700
+    fontFamily: "Figtree_700Bold"
+    fontSize: "32px"
     lineHeight: "36px"
     letterSpacing: "-0.025em"
-  headline:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "20px"
-    fontWeight: 600
-    lineHeight: "28px"
   title:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "18px"
-    fontWeight: 600
-    lineHeight: "1.375"
+    fontFamily: "Figtree_700Bold"
+    fontSize: "28px"
+    lineHeight: "34px"
+    letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "Figtree_700Bold"
+    fontSize: "20px"
+    lineHeight: "28px"
+  card-title:
+    fontFamily: "Figtree_600SemiBold"
+    fontSize: "17px"
+    lineHeight: "22px"
   body:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    fontFamily: "Figtree_400Regular"
     fontSize: "16px"
-    fontWeight: 400
     lineHeight: "1.625"
   control:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    fontFamily: "Figtree_500Medium"
+    fontSize: "15px"
+  meta:
+    fontFamily: "Figtree_400Regular"
     fontSize: "14px"
-    fontWeight: 500
     lineHeight: "20px"
   label:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    fontSize: "12px"
-    fontWeight: 500
+    fontFamily: "Figtree_500Medium"
+    fontSize: "13px"
     lineHeight: "16px"
 rounded:
-  square: "0px"
-  focus: "2px"
-  panel: "8px"
   pill: "9999px"
+  card: "16px"
+  control: "12px"
 spacing:
-  hair: "4px"
   xs: "8px"
   sm: "12px"
   md: "16px"
-  lg: "24px"
-  xl: "40px"
+  lg: "20px"
+  xl: "28px"
+  section: "40px"
 components:
   event-card:
-    backgroundColor: "{colors.panel-slate}"
-    textColor: "{colors.paper-white}"
-    rounded: "{rounded.square}"
-    padding: "12px 16px"
-    height: "120px"
-  filter-panel:
-    backgroundColor: "{colors.panel-slate}"
-    textColor: "{colors.body-text}"
-    rounded: "{rounded.square}"
-    padding: "16px"
+    backgroundColor: "{colors.surface}"
+    border: "1px {colors.line}"
+    rounded: "{rounded.card}"
+    minHeight: "120px"
   chip:
-    backgroundColor: "{colors.raised-slate}"
-    textColor: "{colors.strong-text}"
+    backgroundColor: "{colors.surface}"
+    border: "1px {colors.line-strong}"
+    textColor: "{colors.ink}"
     typography: "{typography.control}"
-    rounded: "{rounded.square}"
-    padding: "0 14px"
+    rounded: "{rounded.pill}"
     height: "44px"
   chip-active:
-    backgroundColor: "{colors.lamp-amber}"
-    textColor: "{colors.amber-wash}"
+    backgroundImage: "linear-gradient(to bottom, {colors.blue-500}, {colors.blue-600})"
+    textColor: "#ffffff"
     typography: "{typography.control}"
-    rounded: "{rounded.square}"
-    padding: "0 14px"
-    height: "44px"
-  input-search:
-    backgroundColor: "{colors.night-slate}"
-    textColor: "{colors.strong-text}"
-    rounded: "{rounded.square}"
-    padding: "8px 48px 8px 12px"
+    rounded: "{rounded.pill}"
     height: "44px"
   button-primary:
-    backgroundColor: "{colors.lamp-amber}"
-    textColor: "{colors.amber-wash}"
-    typography: "{typography.body}"
-    rounded: "{rounded.square}"
-    padding: "0 20px"
+    backgroundImage: "linear-gradient(to bottom, {colors.blue-500}, {colors.blue-600})"
+    textColor: "#ffffff"
+    rounded: "{rounded.control}"
     height: "48px"
-  button-secondary:
-    backgroundColor: "{colors.raised-slate}"
-    textColor: "{colors.strong-text}"
-    typography: "{typography.control}"
-    rounded: "{rounded.square}"
-    padding: "0 16px"
-    height: "44px"
+  button-calendar:
+    backgroundImage: "linear-gradient(to bottom, {colors.green-600}, {colors.green-700})"
+    textColor: "#ffffff"
+    rounded: "{rounded.control}"
+    height: "48px"
+  today-marker:
+    backgroundImage: "linear-gradient(to bottom, {colors.red-500}, {colors.red-600})"
+    textColor: "#ffffff"
+    rounded: "{rounded.pill}"
+  badge-category:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.ink-2}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+  badge-audience:
+    backgroundColor: "{colors.green-50}"
+    textColor: "{colors.green-700}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+  input-search:
+    backgroundColor: "{colors.surface}"
+    border: "1px {colors.field}"
+    rounded: "{rounded.control}"
+    height: "48px"
 ---
 
 # Design System: Kam v Karviné
 
 ## Overview
 
-**Creative North Star: "The Town Noticeboard"**
+**Creative North Star: "The Town Noticeboard, in Daylight"**
 
-Kam v Karviné looks like a local noticeboard that happens to be lit for the evening: a near-black slate field, a single amber lamp for everything interactive or important, and a grid of plainly bordered tiles pinned in order, day by day, with today first. It is a place to scan, not a place to admire. The product's promise is completeness and trust, so the interface takes the posture of a civic board: nothing glossy, nothing that competes with the listings themselves.
+Kam v Karviné is still a noticeboard: one list of everything on in town, day by day, today first. It is now set in daylight. White cards sit on a cool, light canvas; posters and film stills bring the colour; the interface itself stays quiet so the listings carry the page. It should feel modern and tidy without looking generated: no decorative blobs, no gradient text, no tinted hero, no rainbow of category colours.
 
-The mood is calm, dense, and trustworthy. Information carries the page; colour is used as a code (one hue per category, one per audience) and as one amber accent for the "you can act here" signal. There are no shadows, gradients, or decorative flourishes, and depth is conveyed only by a stepped slate ladder and hairline borders. Typography is the platform's own system sans, so the board feels native on every device and never loads a font.
+Colour in the chrome is a signal, never decoration. There are exactly three accents and each has one job: **blue** means you can act or something is selected, **green** means add it or who it is for, **red** means today (or something to clear or fix). A reader learns the code in one visit.
 
-Because the same code ships to web, iOS, and Android, the design is one shared language rather than three native dialects. Layouts are narrow-first and centre into a 1024px column on wide screens. The one local touch is voice, not decoration: today's heading reads "Dnes v Karviné" and carries a small amber square, the lamp that marks where you are.
+The same code ships to web, iOS and Android, so the system is one shared language. Layouts are narrow-first and centre into a 1024px column on wide screens.
 
-**Key Characteristics:**
-- Night-slate field with a stepped slate ladder instead of shadows
-- One amber accent, reserved for interaction, focus, and headings of structure
-- Square corners and 1px hairline borders on every surface, list, filters, and detail page alike
-- Colour-coded category and audience badges as a quiet legend, not decoration
-- System font stack: 14 to 16px for reading and controls, 12px only for badges, one 30px page title
-- Content-first: posters are evidence on the tile, never a hero; the list leads with today
+**Key characteristics:**
+- Light canvas (`#f3f5f8`) with white surfaces and 1px hairlines instead of shadows
+- Figtree in four static weights; hierarchy from weight and size, ink for titles, two greys for everything else
+- Three semantic accents (blue, green, red), all at least 4.5:1 for text
+- Gradients only on filled accent controls, as a subtle same-hue top-to-bottom shade
+- Rounded and soft: pills for chips and badges, 16px cards, 12px buttons and fields
+- Images are never cropped: shown whole over a blurred copy of themselves
 
 ## Colors
 
-A single-hue neutral (Tailwind slate) carries the page, one amber carries action, and two small families of dark-tinted badge colours encode categories and audiences.
+### Neutrals
+- **Canvas** (`#f3f5f8`): The page, under every list and detail view; also the recessed filter panel.
+- **Surface** (`#ffffff`): Cards, the header band, the info card, chips at rest, the search field.
+- **Muted** (`#eef1f5`): Category badges, count pills, icon tiles, the poster well behind an image.
+- **Line** (`#e3e7ed`): Card borders, the header band's bottom edge, dividers inside the info card.
+- **Line Strong** (`#d3d9e2`): Chip borders and the month divider.
+- **Field** (`#858fa2`): The search input border; 3.3:1 on white so the field reads as a field.
+- **Ink** (`#0f172a`): Titles, headings, chip labels, values.
+- **Ink 2** (`#475467`): Sub-lines, descriptions, panel labels, the "Zobrazeno" count.
+- **Ink 3** (`#5f6b7e`): Venue, metadata, the updated line, placeholders, small labels, icons at rest.
 
-### Primary
-- **Lamp Amber** (#f59e0b): The one accent. Focus ring, active-filter border (as a 20% wash), spinner, the disclosure chevrons, the skip-link, and the small square beside today's heading. Its rarity on a screen is the point.
-- **Lamp Amber Text** (#fbbf24): Amber when it must be read as text on slate, always an interactive element: the "← Zpět na seznam" link, the venue and rating links, "Zrušit filtry".
-- **Amber Wash** (#fde68a): Text on an active amber chip and on the "Na stránky pořadatele" button; also the focus outline on the skip-link.
-- **Amber Heading** (#fef3c7): Retired from headings. Day and section headings are now Paper White so amber only ever means interactive; the token stays for a warm text step if one is needed.
-
-### Neutral
-- **Night Slate** (#020617): The page, status bar, theme-color, the search input, and image wells behind posters.
-- **Panel Slate** (#0f172a): Tile and filter-panel fill at 40 to 60% opacity over Night Slate.
-- **Raised Slate** (#1e293b): Idle chips and secondary buttons.
-- **Hairline Slate** (#334155): Borders on inputs and idle chips; the placeholder-image glyph. Section dividers use slate-800 (#1e293b) hairlines.
-- **Muted Slate** (#475569): Reserved step in the ladder; rarely used directly.
-- **Quiet Text** (#94a3b8): Placeholder, metadata labels (Místo, Datum), icon strokes, last-updated line.
-- **Body Text** (#cbd5e1): Descriptions, venue, filter labels, helper copy.
-- **Strong Text** (#e2e8f0): Idle chip labels, input text, buttons.
-- **Paper White** (#ffffff): Event titles and the page title.
-
-### Signal
-- **Fault Rose** (#fca5a5): Error messages only.
-- **Price Green** (#6ee7b7): The "Vstupné" (admission) value only.
-- **Poster Scrim** (rgba(0, 0, 0, 0.95)): The full-screen poster viewer's backdrop; the only near-black that is not Night Slate.
-
-### Category and audience codes
-Each category has a dark tint fill at 50 to 70% opacity with a lighter 100-step text and a 700-step border at about 50%: koncerty violet, divadlo rose, představení a show fuchsia, kino blue, sport emerald, výstavy amber-brown, přednášky a besedy sky, kurzy a workshopy lime, ostatní stone. Audiences use the same recipe: děti pink, mládež indigo, dospělí teal (hidden on tiles because it is the default), senioři orange. The hex values in the frontmatter are the dark fill step of each family; use the full class recipe in `lib/eventCategory.ts` and `lib/targetAudience.ts` for badges.
+### Accents
+- **Blue** (`#1f4fd6`, gradient from `#2f62ea`): Times on cards, date ranges, links, the selected chip, the "Filtry" count bubble, the primary button, chevrons, the focus ring and the skip-link. `blue-50`/`blue-100`/`blue-200` are the pressed, hover and "filters on" tints.
+- **Green** (`#0b6a40`, gradient from `#0f7d4c`): The "Do kalendáře" button, the audience badge (green-50 fill, green-700 text), the admission price, and the dot beside "Naposledy aktualizováno" while the data is fresh.
+- **Red** (`#c21d35`, gradient from `#de2b44`): The "Dnes" marker on today's heading, "Zrušit filtry", error messages, and the updated-line dot once a daily scrape has been missed (`isFreshUpdate`, 36 hours).
 
 ### Named Rules
-**The One Lamp Rule.** Amber is the only accent and it means "you can act here" or, once per screen, "this is today". It is never used for headings, never for category coding, and the category hues never imitate it (the výstavy badge is the one near neighbour and stays brown-dark).
+**The Three Signals Rule.** Blue, green and red are the only hues in the interface, and each keeps its meaning everywhere. Don't use red as a general highlight or blue for decoration, and don't add a fourth accent.
 
-**The Legend, Not Rainbow Rule.** Category and audience colours are a legend. They appear only inside small badges and active chips, never as backgrounds of tiles, headings, or sections.
+**The Legend Is Grey Rule.** Categories are told apart by icon and label, not colour. Category badges are neutral; only the audience badge is tinted (green), and the adult default is never shown.
+
+**The Contrast Floor.** Every text/fill pair is at least 4.5:1, including the lighter top of each gradient: white on blue-500 5.2, on green-600 5.2, on red-500 4.6; blue-600 on white 6.7; green-700 on white 6.2; red-600 on white 6.0; ink-3 on canvas 4.9. Re-check before adding a pair.
 
 ## Typography
 
-**Display Font:** System UI sans (San Francisco, Segoe UI, Roboto, with Helvetica Neue and Arial fallbacks)
-**Body Font:** The same system sans
-**Label/Mono Font:** The same system sans
+**Family:** Figtree (Google Fonts), static weights 400, 500, 600 and 700 from `@expo-google-fonts/figtree`, loaded with `useFonts` in `app/_layout.tsx`. Native waits for the files; on the web the server render puts `@font-face` (with `font-display: swap`) and preload links into the page head, so nothing blocks.
 
-**Character:** One family, no custom font, so the board loads instantly and feels native on iOS, Android, and every desktop. Hierarchy comes from weight (400, 500, 600, 700) and size, with white reserved for titles and headings and slate for everything else.
+**One family per weight.** React Native cannot pick a weight out of a family, so each weight is its own family and its own class: `font-sans` (400), `font-sans-medium` (500), `font-sans-semibold` (600), `font-sans-bold` (700). Never combine them with `font-medium`/`font-semibold`/`font-bold`: the web would draw fake bold on top (the page sets `font-synthesis: none` as a guard) and Android may fall back to the system font. On the web each family also carries a system fallback stack (the `@variant web` block in `global.css`); native gets the bare name.
+
+**Every `Text` needs a font class.** React Native text does not inherit a font from the page, and React Native Web sets its own system font on every text node.
 
 ### Hierarchy
-- **Display** (700, 30px/36px, -0.025em tracking): The "Kam v Karviné" page title only.
-- **Headline** (600, 20px/28px): Day headings on the list ("Dnes v Karviné · pondělí 12. října") and "Další termíny" on the detail page, white.
-- **Title** (600, 18px, 1.375 leading): Event title on a tile, white, three lines at most.
-- **Body** (400, 16px, 1.625 leading): Page subline, detail-page rows and description. The description is capped at 42rem (about 70 characters). Tile meta (time, venue) and the updated-at line are 14px.
-- **Control** (500, 14px): Chips, buttons, disclosure rows, filter labels.
-- **Label** (500, 12px): Category and audience badges only. Nothing is smaller than 12px.
+- **Display** (700, 32/36, tight tracking): "Kam v Karviné" on the list.
+- **Title** (700, 28/34, tight tracking): the event title on its detail page.
+- **Headline** (700, 20/28): day headings, "Další termíny"; "Popis" is 18px.
+- **Card title** (600, 17/22): event titles on cards, three lines at most.
+- **Body** (400, 16, 1.625 for descriptions): sub-lines and descriptions; descriptions stop at 42rem.
+- **Control** (500, 15): chips and the "Filtry" button. Buttons use 600 at 16.
+- **Meta** (400, 14): venue line, updated line, counts; the time inside it is 600 blue with tabular figures.
+- **Label** (500, 13/16): badges; info-card labels use 400 at 13.
 
-### Named Rules
-**The Quiet Type Rule.** Type stays plain and the floor is firm: 16px for reading, 14px for controls and meta, 12px for badges only, never 10px. There is exactly one large moment per screen (the page title on the list, the event title on a detail page); everything else sits between 12 and 20px.
+Nothing is smaller than 12px (the count bubble); reading text is 16px.
 
 ## Layout
 
-Single column, centred. The list page is a `max-w-5xl` (1024px) container with 16px side gutters, 24px top padding, and 80px bottom padding. The page leads with what is on today: a compact header (title, one-line subline, updated-at), one row of filters, a one-line "Dlouhodobé akce · N" disclosure, then the days. Rhythm comes from three steps: 16px between header, filters, and disclosure; 32px before the first day; 40px between days; inside a day, 12px between heading and tiles and between tiles.
+The list page opens with a full-width white **header band** (bottom hairline): title, one-line sub-line, the updated line with its freshness dot, then the filters. The band stays compact so today's heading is near the top. Everything below sits on the canvas inside a `max-w-5xl` column with 16px gutters: the long-running disclosure, then the days, 40px apart. A month change gets a small label with a hairline running to the right.
 
-Each day is a grid of event tiles: one column below a 640px container width and two above it, measured from the container, not the window. Tiles in a row share a height. There are no horizontal rails; nothing on the list scrolls sideways. Long-running events (exhibitions and similar) sit behind the disclosure and open into the same grid, staying open when they are all a filter leaves. Month headers appear in the flow with a 1px divider when the month changes, and the list ends with a plain "To je všechno, co zatím víme."
+Each **day** is a heading row (today's red "Dnes" marker plus "v Karviné · čtvrtek 15. října", or the plain heading for other days, and an event count such as "8 akcí" on the right) above a grid of cards: one column below a 640px container width, two above it, 12px gaps, equal heights per row (`TileGrid`). Nothing scrolls sideways; chip groups wrap.
 
-The filters are one row of toggle chips (Dnes, Zítra, Víkend, Tento týden) plus a "Filtry" button that opens a bordered panel with search, category, and audience. The panel opens by itself when any of those is active and a "Zobrazeno X z Y" line with "Zrušit filtry" appears under the row. Chip groups wrap; they never scroll sideways.
+The **detail page** has a slim white band with "Zpět na seznam", then on the canvas: badges, the title, the source line, then the poster and the info card. On phones they stack; from 768px the poster takes two fifths beside the info card and the buttons. The action buttons sit right under the facts, before the description, so the organiser link is reachable without scrolling through long text. "Další termíny" closes the page in the same card grid.
 
-The event detail page is one narrow column: back link, badges, title, source, poster (half-width on web), label/value rows, description, the "Na stránky pořadatele" and "Do kalendáře" buttons, and a "Další termíny" grid of tiles. There is no tab bar (hidden) and no persistent header. Every interactive element is at least 44px tall.
+Every interactive element is at least 44px tall (buttons 48px).
 
 ## Elevation & Depth
 
-Flat by design. Depth is expressed with a stepped slate ladder (Night Slate page, Panel Slate tiles, Raised Slate controls) and 1px hairline borders; there are no shadows, blurs, or glows anywhere.
+Flat. Depth comes from white surfaces on the canvas and 1px hairlines; there are no drop shadows. State shows through tint and border: a pressed card or row takes `blue-50`, a hovered card or chip on the web takes a `blue-200` border, the "Filtry" button takes `blue-50` with a `blue-200` border while filters are on.
 
 ### Named Rules
-**The Flat-By-Default Rule.** Surfaces never lift. State changes are expressed by border colour and a tint (the active chip's amber border plus 20% amber fill), not by elevation.
+**The One Gradient Role Rule.** Gradients appear only on filled accent controls: the selected chip, the primary and calendar buttons, the "Dnes" marker. They run top to bottom within one hue (`bg-linear-to-b from-blue-500 to-blue-600` and the green/red equivalents). Never put a gradient on a surface, background, header, text or border. On native, Uniwind turns these classes into React Native's `experimental_backgroundImage`.
 
 ## Shapes
 
-Square, everywhere. Tiles, filter panel, inputs, chips, badges, buttons, the poster frame, and the poster viewer's close button all have 0px radius and 1px borders; the system reads as a printed grid of notices. The one softening is the 2px radius on the global focus outline.
+- **Pill** (full radius): chips, badges, count pills, the "Dnes" marker, the back link's pressed state.
+- **Card** (16px): event cards, the long-running row, the filter panel, the info card, poster frames.
+- **Control** (12px): buttons, the search field, the retry button, icon tiles in the info card.
 
 ## Components
 
-### Event Tile
-- **Shape:** Square (0px), 1px slate-800 border, 120px minimum height, horizontal. One design for the list, the long-running grid, and "Další termíny".
-- **Background:** Panel Slate at 60% over Night Slate.
-- **Poster well:** 112px wide, Night Slate at 40%, poster shown `contain` so nothing is cropped; a missing poster shows a 28px slate-600 "image off" glyph.
-- **Content (16px inset, vertically centred):** a meta line with the time in Strong Text semibold and the venue in Body Text (the date range for long-running events and in "Další termíny"; a 00:00 time is never shown), then the title in white 18px semibold, then the badge row.
-- **Interaction:** the whole tile is one link; its screen-reader label is title, category, audience (if not adult), time, and venue.
+### Event Card (`components/EventCard.tsx`)
+White, 16px radius, 1px line border, at least 120px tall, horizontal. One design for days, long-running events and "Další termíny". A 112px poster column on the left, then a meta line (time in blue semibold with tabular figures, or the date range for long-running events and "Další termíny"; a 00:00 time is never shown; venue in ink-3), the title, and the badges. The whole card is one link with a composed screen-reader label.
 
-### Filter Row and Panel
-- **Row:** four toggle chips and a "Filtry" button (bordered, slate-600, with a sliders icon and chevron; amber wash and a count when category, audience, or search is on). Chips wrap onto a second line on narrow screens.
-- **Panel:** Panel Slate at 40%, 1px hairline border, 16px padding, 16px between groups. Labels in Body Text 14px above each group: Hledat, Kategorie, Pro koho.
-- **Status:** "Zobrazeno X z Y" in Body Text 14px beside an amber underlined "Zrušit filtry" link, only while a filter is on (announced politely).
+### Poster (`components/Poster.tsx`)
+The image is shown whole (`contain`) over a blurred, enlarged copy of itself, so landscape stills and portrait posters both fill the frame. With no image, or when a signed Facebook link has expired (`onError`), the frame shows the category icon on muted grey. On the detail page the frame takes the image's own ratio, clamped between square (phones) or 3:4 (wide screens) and 16:9.
 
-### Chips
-- **Idle:** Raised Slate fill, 1px Hairline Slate border, 14px Strong Text label, 44px tall, 14px side padding, square.
-- **Active (date):** 1px Lamp Amber border, 20% amber fill, Amber Wash label.
-- **Active (category, audience):** The item's own badge recipe (dark tint fill, light text, tinted border) so the chip doubles as the legend.
-- **Behaviour:** A toggle with `aria-pressed`: tap to switch on, tap again to switch off. There is no "Vše" chip.
+### Badge (`components/Badge.tsx`)
+Pill, 13px medium label with a 13px icon. Neutral for the category, green for the audience. On the detail page badges are links to the filtered list, with a 44px hit area.
 
-### Badges
-- **Style:** Square, 1px tinted border, dark tint fill, 100-step text at 12px, with a 12px icon; padding 8px by 2px.
-- **Rule:** Adult audience is the default and is never shown. On the detail page they are links that filter the list, with a 44px hit area around the visible badge.
+### Chips and the filter panel (`components/FilterBar.tsx`)
+- **Chip at rest:** white, 1px line-strong border, ink label, 44px tall pill.
+- **Chip selected:** blue gradient, white label (and white icon). It is a toggle with `aria-pressed`; tapping again clears it. There is no "Vše" chip.
+- **"Filtry" button:** a chip with the sliders icon and a chevron; while search, category or audience is on it turns `blue-50` with a blue count bubble.
+- **Panel:** canvas fill, 1px line border, 16px radius and padding, 20px between groups, labels in ink-2 semibold: Hledat, Kategorie, Pro koho.
+- **Search field:** white, 1px field border, 12px radius, 48px, search icon on the left, a 48px clear button on the right once there is text.
+- **Status line:** "Zobrazeno X z Y" in ink-2 and a red "Zrušit filtry" with an X, only while a filter is on (announced politely).
 
-### Search Input
-- **Style:** Night Slate fill, 1px Hairline border, 44px tall, 16px Strong Text, Quiet Text placeholder, and a 44px clear (×) button inside the right edge once there is text. It matches title, description, venue, source, category, and audience names.
-- **Focus:** global 2px Lamp Amber outline, 2px offset.
+### Day Heading (`components/DaySection.tsx`)
+Today: red gradient "Dnes" pill followed by "v Karviné · čtvrtek 15. října" (the screen-reader label is the full "Dnes v Karviné · …"). Other days: the plain heading ("Zítra · pátek 16. října"). The count on the right uses `eventCountLabel` (1 akce, 2–4 akce, 5+ akcí).
 
-### Disclosure Row
-- **Style:** Panel Slate at 40%, 1px slate-800 border, 44px tall, 16px Strong Text semibold label with a count ("Dlouhodobé akce · 5") and an amber chevron.
+### Long-running Disclosure (`components/LongRunningSection.tsx`)
+White card row, 56px, "Dlouhodobé akce" with a grey count pill and a blue chevron. Open, it shows "Výstavy a podobné akce na delší období." and the card grid.
+
+### Info Card (detail page)
+White card of rows divided by hairlines: a 36px muted icon tile, a 13px label (Místo, Datum, Vstupné, Formát, Znění, Přístupnost, ČSFD, i-divadlo) and the value. Rows that open an external page (maps, ČSFD, i-divadlo) are links across their full width, with the value in underlined blue and an external-link icon. The price is green.
 
 ### Buttons
-- **Primary ("Na stránky pořadatele", detail page):** Amber 15% fill, 1px amber border at 70%, Amber Wash 16px semibold label, 48px tall, 20px side padding, with a leading icon.
-- **Secondary ("Do kalendáře"):** Slate 900 at 60% fill, 1px slate-700 border, Strong Text label, 48px tall, with a leading icon. The "Zrušit filtry" button in the empty state uses the Raised Slate flavour.
-- **Link:** Lamp Amber Text, underlined when it opens an external destination, with a 44px hit area.
+- **Primary ("Na stránky pořadatele"):** blue gradient, white 16px semibold label with an external-link icon, 48px, 12px radius.
+- **Calendar ("Do kalendáře"):** the same in green.
+- **Secondary (retry, the empty state's "Zrušit filtry"):** white, 1px line-strong border, 12px radius, blue or red label.
+- Full width and stacked on phones, side by side from 640px.
 
 ### Navigation
-There is no navigation chrome. A "← Zpět na seznam" amber text link leads back; a skip-link ("Přeskočit na obsah") slides in on focus as a square amber rectangle with Night Slate text.
+No tab bar and no persistent header. "Zpět na seznam" with a chevron sits in the detail page's white band. The skip-link ("Přeskočit na obsah") slides in on focus as a blue rounded rectangle with white text. The focus ring is a 2px blue outline, 2px offset, following each element's radius.
 
 ### States
-- **Loading:** a centred amber spinner with "Načítám události…" in Body Text on Night Slate; loading more days shows a small spinner labelled "Načítám další dny".
-- **Empty:** centred Body Text and, when a filter caused it, a "Zrušit filtry" button.
-- **Error:** Fault Rose text in plain Czech, never the raw error message, and a retry button.
-- **End of list:** a centred "To je všechno, co zatím víme." in Quiet Text.
+- **Loading:** a blue spinner and "Načítám události…" in ink-2 on the canvas; more days load with a small blue spinner.
+- **Empty:** centred ink-2 text and, when a filter caused it, a secondary "Zrušit filtry" button.
+- **Error:** red text in plain Czech, never the raw error, and a retry button.
+- **End of list:** "To je všechno, co zatím víme." in ink-3.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the page Night Slate (#020617) and step up through Panel Slate and Raised Slate for surfaces.
-- **Do** keep amber for interaction and focus, plus the one square beside today's heading, and keep the 2px amber focus ring on every focusable control.
-- **Do** keep corners at 0px and borders at 1px on every surface, the detail page included.
-- **Do** show category in every tile badge row and hide the audience badge when it is the adult default.
-- **Do** use the system font stack, 16px for reading, 14px for controls and meta, 12px for badges only, with a single large title per screen.
-- **Do** make every interactive element at least 44px tall.
-- **Do** put the time first on a tile and hide a 00:00 time.
-- **Do** set times, dates, and months in Czech and in the Europe/Prague time zone, with plain Czech copy.
-- **Do** preserve `prefers-reduced-motion` behaviour: state changes should not rely on animation.
+- **Do** keep the canvas light and the surfaces white, separated by hairlines.
+- **Do** keep blue for acting and selection, green for adding and audience, red for today, clearing and errors.
+- **Do** put a `font-sans*` class on every `Text` and `TextInput`, and pick the weight with the family class.
+- **Do** check contrast (4.5:1 for text) for any new colour pair, including the light end of a gradient.
+- **Do** show images whole; let the blurred backdrop fill the frame.
+- **Do** keep every interactive element at least 44px tall and keep the focus ring visible.
+- **Do** keep the "Naposledy aktualizováno" line visible; the dot only adds to it.
+- **Do** set times, dates and months in Czech and in Europe/Prague time; keep copy plain Czech.
+- **Do** keep colour values for icons and inline styles in `lib/theme.ts`, in step with `global.css`.
 
 ### Don't:
-- **Don't** add shadows, blurs, gradients, or glows to create depth.
-- **Don't** use amber for headings, category coding, or anything that is not interactive; don't put category hues on tile backgrounds, headings, or sections.
-- **Don't** crop posters (they are shown `contain`); don't let a poster become a full-bleed hero.
-- **Don't** introduce rounded or pill shapes anywhere.
-- **Don't** add a kicker or eyebrow above a heading, or horizontal scrolling rails, or an "all" chip beside a toggle that already clears itself.
-- **Don't** add a custom font or display type; this board is plain on purpose.
-- **Don't** hide that data is dated: keep the "Naposledy aktualizováno" line visible.
+- **Don't** add drop shadows, glows, blurs on surfaces, or gradients outside filled accent controls.
+- **Don't** colour category badges, card backgrounds or headings; don't add a fourth accent.
+- **Don't** use `font-medium`, `font-semibold` or `font-bold`, or a second typeface.
+- **Don't** crop posters on cards or turn a poster into a full-bleed hero.
+- **Don't** add eyebrows above headings, horizontal scrolling rails, or a "Vše" chip.
+- **Don't** grow the header band: today's events must stay near the top.

@@ -1,11 +1,18 @@
 import type { PropsWithChildren } from 'react';
 
 const A11Y_CSS = `
+body {
+  background: #f3f5f8;
+  color: #0f172a;
+  font-family: 'Figtree_400Regular', ui-sans-serif, system-ui, sans-serif;
+  /* Every weight is its own font family, so the browser must never fake bold or italics on top. */
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
 :focus:not(:focus-visible) { outline: none; }
 :focus-visible {
-  outline: 2px solid #f59e0b;
+  outline: 2px solid #1f4fd6;
   outline-offset: 2px;
-  border-radius: 2px;
 }
 .sr-only {
   position: absolute;
@@ -23,20 +30,20 @@ const A11Y_CSS = `
   top: 8px;
   left: 8px;
   z-index: 9999;
-  padding: 10px 14px;
-  background: #f59e0b;
-  color: #020617;
-  font-weight: 600;
+  padding: 10px 16px;
+  background: #1f4fd6;
+  color: #ffffff;
+  font-family: 'Figtree_600SemiBold', ui-sans-serif, system-ui, sans-serif;
   text-decoration: none;
-  border-radius: 0;
+  border-radius: 12px;
   transform: translateY(-150%);
   transition: transform 0.15s ease-out;
 }
 .skip-link:focus,
 .skip-link:focus-visible {
   transform: translateY(0);
-  outline: 3px solid #fde68a;
-  outline-offset: 2px;
+  outline: 2px solid #1f4fd6;
+  outline-offset: 3px;
 }
 a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
@@ -61,7 +68,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
-        <meta name="theme-color" content="#020617" />
+        <meta name="theme-color" content="#ffffff" />
         <meta
           name="description"
           content="Kam v Karviné – přehled nadcházejících kulturních, sportovních a dalších akcí v Karviné z více zdrojů."

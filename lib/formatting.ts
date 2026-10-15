@@ -42,6 +42,22 @@ export function formatUpdatedAt(iso: string): string {
   });
 }
 
+/** The scrape runs once a day, so data older than this means at least one run is missing. */
+const FRESH_FOR_MS = 36 * 3_600_000;
+
+/** Whether the last scrape is recent enough to call the list current. */
+export function isFreshUpdate(iso: string, now: Date = new Date()): boolean {
+  const t = new Date(iso).getTime();
+  return !Number.isNaN(t) && now.getTime() - t < FRESH_FOR_MS;
+}
+
+/** "1 akce", "3 akce", "12 akcí". */
+export function eventCountLabel(n: number): string {
+  if (n === 1) return '1 akce';
+  if (n >= 2 && n <= 4) return `${n} akce`;
+  return `${n} akcí`;
+}
+
 export function dayHeadingPrague(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

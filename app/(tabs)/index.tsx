@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   type NativeScrollEvent,
@@ -9,7 +9,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
+import { rememberDays, savedDays, savedScroll } from '@/lib/listPosition';
 import { PageScrollView, type PageScrollRef } from '@/components/PageScrollView';
 import { useUpcomingEvents } from '@/lib/events';
 import {
@@ -21,13 +22,20 @@ import {
   type EventRow,
   type TargetAudience,
 } from '@/lib/types';
-import { ymdPragueFromIso, monthLabelPrague, todayPragueYmd, formatUpdatedAt } from '@/lib/formatting';
+import {
+  ymdPragueFromIso,
+  monthLabelPrague,
+  todayPragueYmd,
+  formatUpdatedAt,
+  isFreshUpdate,
+} from '@/lib/formatting';
 import { dateRangeBounds } from '@/lib/dateRange';
 import FilterBar from '@/components/FilterBar';
 import DaySection from '@/components/DaySection';
 import LongRunningSection from '@/components/LongRunningSection';
 import { categoryLabel } from '@/lib/eventCategory';
 import { audienceLabel } from '@/lib/targetAudience';
+import { BLUE, CANVAS, SURFACE } from '@/lib/theme';
 
 type Filters = {
   search: string;
@@ -161,14 +169,31 @@ export default function EventsScreen() {
 
   const DAYS_PER_PAGE = 5;
   const dayGroups = useMemo(() => groupByDay(regular), [regular]);
-  const [visibleDayCount, setVisibleDayCount] = useState(DAYS_PER_PAGE);
-
   const paramsKey = JSON.stringify(params);
+  const [visibleDayCount, setVisibleDayCount] = useState(() =>
+    savedDays(paramsKey, DAYS_PER_PAGE),
+  );
+
   const prevParamsKey = useRef(paramsKey);
   if (prevParamsKey.current !== paramsKey) {
     prevParamsKey.current = paramsKey;
     if (visibleDayCount !== DAYS_PER_PAGE) setVisibleDayCount(DAYS_PER_PAGE);
   }
+
+  useEffect(() => {
+    rememberDays(paramsKey, visibleDayCount);
+  }, [paramsKey, visibleDayCount]);
+
+  // Coming back from a detail: put the page where it was (the days are already loaded above).
+  useFocusEffect(
+    useCallback(() => {
+      const y = savedScroll(paramsKey);
+      if (!y) return;
+      const id = requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: false }));
+      return () => cancelAnimationFrame(id);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
 
   const visibleDayGroups = useMemo(
     () => dayGroups.slice(0, visibleDayCount),
@@ -199,7 +224,7 @@ export default function EventsScreen() {
   if (isLoading) {
     return (
       <SafeAreaView
-        style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center' }}
+        style={{ flex: 1, backgroundColor: CANVAS, alignItems: 'center', justifyContent: 'center' }}
       >
         <View
           role="status"
@@ -207,8 +232,8 @@ export default function EventsScreen() {
           aria-live="polite"
           style={{ alignItems: 'center' }}
         >
-          <ActivityIndicator size="large" color="#f59e0b" accessibilityLabel="Načítám" />
-          <Text style={{ marginTop: 16, color: '#cbd5e1' }}>Načítám události…</Text>
+          <ActivityIndicator size="large" color={BLUE} accessibilityLabel="Načítám" />
+          <Text className="mt-4 font-sans text-base text-ink-2">Načítám události…</Text>
         </View>
       </SafeAreaView>
     );
@@ -217,9 +242,9 @@ export default function EventsScreen() {
   // A failed background refresh must not hide events we already have.
   if (error && !data) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#020617', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: CANVAS, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
         <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
-          <Text style={{ color: '#fca5a5', textAlign: 'center' }}>
+          <Text className="max-w-md text-center font-sans-medium text-base text-red-600">
             Události se nepodařilo načíst. Zkontrolujte připojení k internetu a zkuste to znovu.
           </Text>
         </View>
@@ -228,9 +253,9 @@ export default function EventsScreen() {
           disabled={isRefetching}
           accessibilityRole="button"
           accessibilityLabel="Zkusit načíst události znovu"
-          style={{ marginTop: 16, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 1, borderColor: '#334155', backgroundColor: '#1e293b', opacity: isRefetching ? 0.6 : 1 }}
+          className={`mt-4 min-h-11 justify-center rounded-xl border border-line-strong bg-surface px-5 active:bg-muted ${isRefetching ? 'opacity-60' : ''}`}
         >
-          <Text style={{ color: '#e2e8f0', fontWeight: '600' }}>
+          <Text className="font-sans-semibold text-base text-blue-600">
             {isRefetching ? 'Načítám…' : 'Zkusit znovu'}
           </Text>
         </Pressable>
@@ -241,123 +266,134 @@ export default function EventsScreen() {
   return (
     <SafeAreaView
       style={Platform.OS === 'web'
-        ? { minHeight: '100dvh' as never, backgroundColor: '#020617', overflow: 'visible' as never }
-        : { flex: 1, backgroundColor: '#020617' }}
+        ? { minHeight: '100dvh' as never, backgroundColor: CANVAS, overflow: 'visible' as never }
+        : { flex: 1, backgroundColor: SURFACE }}
       edges={['top']}
     >
       <PageScrollView
         ref={scrollRef}
-        style={{ flex: 1 }}
-        contentContainerClassName="max-w-5xl w-full self-center px-4 pb-20 pt-6"
+        style={{ flex: 1, backgroundColor: CANVAS }}
+        contentContainerClassName="w-full pb-20"
         onScroll={handleScroll}
         scrollEventThrottle={200}
         role="main"
         nativeID="obsah"
       >
-        <View className="border-b border-slate-800 pb-5">
-          <Text
-            accessibilityRole="header"
-            aria-level={1}
-            className="text-3xl font-bold tracking-tight text-white"
-          >
-            Kam v Karviné
-          </Text>
-          <Text className="mt-2 text-base text-slate-300">
-            Akce z celé Karviné na jednom místě.
-          </Text>
-          {lastUpdated ? (
-            <Text className="mt-1 text-sm text-slate-400">
-              Naposledy aktualizováno {formatUpdatedAt(lastUpdated)}
-            </Text>
-          ) : null}
-        </View>
-
-        <View
-          className="mt-4"
-          role="region"
-          aria-label="Filtry událostí"
-          accessibilityLabel="Filtry událostí"
-        >
-          <FilterBar
-            filters={filters}
-            onChange={(f) => setFilters(f)}
-            totalCount={totalCount}
-            visibleCount={visibleCount}
-          />
-        </View>
-
-        {allEvents.length === 0 ? (
-          <View className="py-16" accessibilityLiveRegion="polite" aria-live="polite">
-            <Text className="text-center text-base text-slate-300">
-              Zatím nejsou žádné události.
-            </Text>
-          </View>
-        ) : visibleCount === 0 ? (
-          <View
-            className="items-center gap-3 py-16"
-            accessibilityLiveRegion="polite"
-            aria-live="polite"
-          >
-            <Text className="text-center text-base text-slate-300">
-              Žádné akce nevyhovují filtru.
-            </Text>
-            <Pressable
-              onPress={resetFilters}
-              accessibilityRole="button"
-              accessibilityLabel="Zrušit všechny filtry"
-              className="min-h-11 justify-center border border-slate-700 bg-slate-800 px-4"
+        <View className="w-full border-b border-line bg-surface">
+          <View className="w-full max-w-5xl self-center px-4 pb-4 pt-6">
+            <Text
+              accessibilityRole="header"
+              aria-level={1}
+              className="font-sans-bold text-[32px] leading-9 tracking-tight text-ink"
             >
-              <Text className="text-sm font-medium text-slate-100">Zrušit filtry</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <>
-            {longRunning.length > 0 && (
-              <View className="mt-4">
-                <LongRunningSection
-                  events={longRunning}
-                  forceOpen={dayGroups.length === 0 || filters.category === 'vystavy'}
+              Kam v Karviné
+            </Text>
+            <Text className="mt-1.5 font-sans text-base text-ink-2">
+              Akce z celé Karviné na jednom místě.
+            </Text>
+            {lastUpdated ? (
+              <View className="mt-1.5 flex-row items-center gap-2">
+                <View
+                  className={`h-2 w-2 rounded-full ${isFreshUpdate(lastUpdated) ? 'bg-green-600' : 'bg-red-500'}`}
+                  {...({ 'aria-hidden': true } as object)}
                 />
-              </View>
-            )}
-
-            <View className="mt-8 gap-10">
-              {visibleDayGroups.map((g, i) => {
-                const iso = g.events[0]?.start ?? g.day;
-                const month = iso.slice(0, 7);
-                const prevMonth = i > 0
-                  ? (visibleDayGroups[i - 1].events[0]?.start ?? visibleDayGroups[i - 1].day).slice(0, 7)
-                  : null;
-                const showMonthHeader = month !== prevMonth && !(i === 0 && month === currentMonth);
-
-                return (
-                  <View key={g.day}>
-                    {showMonthHeader && (
-                      <View className="mb-4 mt-2 border-b border-slate-700 pb-2">
-                        <Text className="text-base font-semibold tracking-wide text-slate-300">
-                          {monthLabelPrague(iso)}
-                        </Text>
-                      </View>
-                    )}
-                    <DaySection dayIso={iso} events={g.events} />
-                  </View>
-                );
-              })}
-
-              {hasMoreDays ? (
-                <ActivityIndicator
-                  size="small"
-                  color="#f59e0b"
-                  accessibilityLabel="Načítám další dny"
-                />
-              ) : dayGroups.length > 0 ? (
-                <Text className="pb-4 text-center text-sm text-slate-400">
-                  To je všechno, co zatím víme.
+                <Text className="font-sans text-sm text-ink-3">
+                  Naposledy aktualizováno {formatUpdatedAt(lastUpdated)}
                 </Text>
-              ) : null}
+              </View>
+            ) : null}
+
+            <View
+              className="mt-5"
+              role="region"
+              aria-label="Filtry událostí"
+              accessibilityLabel="Filtry událostí"
+            >
+              <FilterBar
+                filters={filters}
+                onChange={(f) => setFilters(f)}
+                totalCount={totalCount}
+                visibleCount={visibleCount}
+              />
             </View>
-          </>
-        )}
+          </View>
+        </View>
+
+        <View className="w-full max-w-5xl self-center px-4">
+          {allEvents.length === 0 ? (
+            <View className="py-16" accessibilityLiveRegion="polite" aria-live="polite">
+              <Text className="text-center font-sans text-base text-ink-2">
+                Zatím nejsou žádné události.
+              </Text>
+            </View>
+          ) : visibleCount === 0 ? (
+            <View
+              className="items-center gap-4 py-16"
+              accessibilityLiveRegion="polite"
+              aria-live="polite"
+            >
+              <Text className="text-center font-sans text-base text-ink-2">
+                Žádné akce nevyhovují filtru.
+              </Text>
+              <Pressable
+                onPress={resetFilters}
+                accessibilityRole="button"
+                accessibilityLabel="Zrušit všechny filtry"
+                className="min-h-11 justify-center rounded-xl border border-line-strong bg-surface px-5 active:bg-muted"
+              >
+                <Text className="font-sans-semibold text-base text-red-600">Zrušit filtry</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              {longRunning.length > 0 && (
+                <View className="mt-5">
+                  <LongRunningSection
+                    events={longRunning}
+                    forceOpen={dayGroups.length === 0 || filters.category === 'vystavy'}
+                  />
+                </View>
+              )}
+
+              <View className="mt-7 gap-10">
+                {visibleDayGroups.map((g, i) => {
+                  const iso = g.events[0]?.start ?? g.day;
+                  const month = iso.slice(0, 7);
+                  const prevMonth = i > 0
+                    ? (visibleDayGroups[i - 1].events[0]?.start ?? visibleDayGroups[i - 1].day).slice(0, 7)
+                    : null;
+                  const showMonthHeader = month !== prevMonth && !(i === 0 && month === currentMonth);
+
+                  return (
+                    <View key={g.day}>
+                      {showMonthHeader && (
+                        <View className="mb-5 mt-2 flex-row items-center gap-3">
+                          <Text className="font-sans-semibold text-base text-ink-2">
+                            {monthLabelPrague(iso)}
+                          </Text>
+                          <View className="h-px flex-1 bg-line-strong" />
+                        </View>
+                      )}
+                      <DaySection dayIso={iso} events={g.events} />
+                    </View>
+                  );
+                })}
+
+                {hasMoreDays ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={BLUE}
+                    accessibilityLabel="Načítám další dny"
+                  />
+                ) : dayGroups.length > 0 ? (
+                  <Text className="pb-4 text-center font-sans text-sm text-ink-3">
+                    To je všechno, co zatím víme.
+                  </Text>
+                ) : null}
+              </View>
+            </>
+          )}
+        </View>
       </PageScrollView>
     </SafeAreaView>
   );

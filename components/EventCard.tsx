@@ -1,10 +1,12 @@
-import { Image, Pressable, Text, View } from 'react-native';
-import { ImageOff } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import type { EventRow } from '@/lib/types';
-import { categoryLabel, categoryBadgeClasses, categoryIcon } from '@/lib/eventCategory';
-import { audienceLabel, audienceBadgeClasses, audienceIcon } from '@/lib/targetAudience';
+import { categoryLabel, categoryIcon } from '@/lib/eventCategory';
+import { audienceLabel, audienceIcon } from '@/lib/targetAudience';
 import { formatWhenLine, stripVenueNoise, visibleTime } from '@/lib/formatting';
+import { rememberScroll } from '@/lib/listPosition';
+import Badge from './Badge';
+import Poster from './Poster';
 
 type Props = {
   event: EventRow;
@@ -17,12 +19,11 @@ const HIDDEN_FROM_READERS = {
   importantForAccessibility: 'no-hide-descendants',
 } as const;
 
-/** One event as a horizontal tile: poster well, then when and where, title, badges. */
+/** One event as a horizontal card: poster, then when and where, title, badges. */
 export default function EventCard({ event, showDate, replace }: Props) {
   const cat = event.category;
   const aud = event.targetAudience;
   const CategoryIcon = categoryIcon(cat);
-  const AudienceIcon = audienceIcon(aud);
   const vClean = event.venue ? stripVenueNoise(event.venue) : '';
   const when =
     event.isLongRunning || showDate
@@ -41,50 +42,27 @@ export default function EventCard({ event, showDate, replace }: Props) {
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={a11yLabel}
-        className="min-h-30 flex-1 flex-row overflow-hidden border border-slate-800 bg-slate-900/60"
+        onPressIn={rememberScroll}
+        className="min-h-30 flex-1 flex-row overflow-hidden rounded-2xl border border-line bg-surface hover:border-blue-200 active:bg-blue-50"
       >
-        <View className="relative w-28 bg-slate-950/40 items-center justify-center" {...HIDDEN_FROM_READERS}>
-          {event.imageUrl ? (
-            <Image
-              source={{ uri: event.imageUrl }}
-              style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-              resizeMode="contain"
-              accessibilityIgnoresInvertColors
-              alt=""
-            />
-          ) : (
-            <ImageOff size={28} color="#475569" />
-          )}
-        </View>
+        <Poster uri={event.imageUrl} fallbackIcon={CategoryIcon} className="w-28" {...HIDDEN_FROM_READERS} />
 
         <View className="flex-1 justify-center px-4 py-3" {...HIDDEN_FROM_READERS}>
           {when || vClean ? (
-            <Text className="text-sm text-slate-300" numberOfLines={2}>
-              {when ? <Text className="font-semibold text-slate-100">{when}</Text> : null}
+            <Text className="font-sans text-sm text-ink-3" numberOfLines={2}>
+              {when ? <Text className="font-sans-semibold text-blue-600 tabular-nums">{when}</Text> : null}
               {when && vClean ? ' · ' : ''}
               {vClean}
             </Text>
           ) : null}
 
-          <Text className="mt-1 text-lg font-semibold leading-snug text-white" numberOfLines={3}>
+          <Text className="mt-1 font-sans-semibold text-[17px] leading-5.5 text-ink" numberOfLines={3}>
             {event.title}
           </Text>
 
-          <View className="mt-2 flex-row flex-wrap gap-1.5">
-            <View className={`flex-row items-center gap-1 border px-2 py-0.5 ${categoryBadgeClasses(cat)}`}>
-              <CategoryIcon size={12} color="currentColor" />
-              <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
-                {categoryLabel(cat)}
-              </Text>
-            </View>
-            {aud !== 'dospeli' && (
-              <View className={`flex-row items-center gap-1 border px-2 py-0.5 ${audienceBadgeClasses(aud)}`}>
-                <AudienceIcon size={12} color="currentColor" />
-                <Text className="text-xs font-medium" style={{ color: 'inherit' }}>
-                  {audienceLabel(aud)}
-                </Text>
-              </View>
-            )}
+          <View className="mt-2.5 flex-row flex-wrap gap-1.5">
+            <Badge icon={CategoryIcon} label={categoryLabel(cat)} />
+            {aud !== 'dospeli' && <Badge icon={audienceIcon(aud)} label={audienceLabel(aud)} tone="green" />}
           </View>
         </View>
       </Pressable>

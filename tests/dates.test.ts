@@ -3,7 +3,9 @@ import { afterEach, describe, it, mock } from 'node:test';
 import { dateRangeBounds } from '../lib/dateRange';
 import {
   dayHeadingPrague,
+  eventCountLabel,
   formatWhenLine,
+  isFreshUpdate,
   todayPragueYmd,
   visibleTime,
   ymdPragueFromIso,
@@ -33,6 +35,21 @@ describe('Prague calendar days', () => {
     assert.equal(formatWhenLine('2026-10-20', '00:00'), formatWhenLine('2026-10-20'));
     assert.equal(visibleTime('00:00'), undefined);
     assert.equal(visibleTime('19:30'), '19:30');
+  });
+
+  it('counts events with the Czech plural forms', () => {
+    assert.equal(eventCountLabel(1), '1 akce');
+    assert.equal(eventCountLabel(2), '2 akce');
+    assert.equal(eventCountLabel(4), '4 akce');
+    assert.equal(eventCountLabel(5), '5 akcí');
+    assert.equal(eventCountLabel(12), '12 akcí');
+  });
+
+  it('calls a scrape fresh until a daily run has been missed', () => {
+    const now = new Date('2026-10-15T10:00:00Z');
+    assert.equal(isFreshUpdate('2026-10-14T10:05:00Z', now), true); // yesterday's run, today's not yet
+    assert.equal(isFreshUpdate('2026-10-13T10:05:00Z', now), false); // a whole run missing
+    assert.equal(isFreshUpdate('nonsense', now), false);
   });
 });
 
