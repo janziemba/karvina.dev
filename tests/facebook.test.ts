@@ -12,6 +12,7 @@ import {
   type FbPhoto,
   type RawFbCard,
 } from '../server/sources/facebook';
+import { cardIsOver, cardStartYmd } from '../scripts/lib/fbCard.mjs';
 
 // Trimmed copies of real cards + detail pages scraped from Facebook (October 2026).
 const cards: RawFbCard[] = JSON.parse(readFileSync(join(process.cwd(), 'tests', 'fixtures', 'facebook-cards.json'), 'utf8'));
@@ -184,5 +185,49 @@ describe('Facebook event images', () => {
 
   it('gives no image for cards scraped without photos', () => {
     for (const e of cardsToEvents(cards)) assert.equal(e.imageUrl, undefined);
+  });
+});
+
+describe('past-card detection (decides which detail pages are worth a visit)', () => {
+  const TODAY = '2026-10-15';
+
+  it('reads the date the same way parseFbDateText does, on real cards', () => {
+    for (const card of cards) {
+      const parsed = parseFbDateText(card.cardText);
+      // parseFbDateText may report "today" for an ongoing event; compare the others.
+      if (!parsed || /Právě probíhá/i.test(card.cardText)) continue;
+      const year = parsed.start.slice(0, 4);
+      const expected = parsed.start.slice(0, 10);
+      // the helper assumes the year of the day it is given, like the parser assumes the current one
+      assert.equal(cardStartYmd(card.cardText, `${year}-10-15`), expected, card.cardText.split('\n')[0]);
+    }
+  });
+
+  it('flags an event with an explicit past year, and a dated one earlier this year', () => {
+    assert.ok(cardIsOver('So, 18. 5. 2024\nOslava 100 let založení SDH', TODAY));
+    assert.ok(cardIsOver('So, 30. 5.\nKácení Májky 2026', TODAY));
+    assert.ok(cardIsOver('Pondělí 5. října 2026 v 15:30', TODAY));
+  });
+
+  it('keeps today, the future and next year', () => {
+    assert.ok(!cardIsOver('Čt, 15. 10. ve 19:00 CEST\nAkustika', TODAY));
+    assert.ok(!cardIsOver('Pá, 30. 10. ve 19:00 CET\nAkustika', TODAY));
+    assert.ok(!cardIsOver('Pá, 8. 1. 2027\nNovoroční koncert', TODAY));
+  });
+
+  it('never flags an ongoing event or one with further dates, whatever the first date is', () => {
+    assert.ok(!cardIsOver('Právě probíhá\nFestival', TODAY));
+    assert.ok(!cardIsOver('Po, 12. 10. ve 0:00 CEST a 19 dalších\nŘíjen s Leonardem', TODAY));
+  });
+
+  it('does not flag a card whose date it cannot read', () => {
+    assert.ok(!cardIsOver('Nějaká událost bez data', TODAY));
+    assert.ok(!cardIsOver('', TODAY));
+    assert.ok(!cardIsOver('32. 13.\nNesmysl', TODAY)); // not a calendar date
+  });
+
+  it('on the real fixture cards flags exactly the past ones', () => {
+    const over = cards.filter((c) => cardIsOver(c.cardText, TODAY)).map((c) => c.cardText.split('\n')[0].replace(/\u00a0/g, ' '));
+    assert.deepEqual(over, ['So, 18. 5. 2024', 'So, 30. 5.']);
   });
 });

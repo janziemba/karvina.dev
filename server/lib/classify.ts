@@ -12,13 +12,21 @@ import {
   type TargetAudience,
 } from '../../lib/types';
 import { mapWithConcurrency } from './concurrency';
-import { askChoices, type ChoiceQuestion } from './jev';
+import { askChoices, type ChoiceAnswer, type ChoiceQuestion } from './jev';
 import { OpenRouterError, hasOpenRouterKey, warn } from './openrouter';
 
 const CONCURRENCY = 8;
 const DEFAULT_AUDIENCE: TargetAudience = 'dospeli';
 /** Below this confidence the scraper's keyword heuristic wins over Jev's category. */
 const MIN_CATEGORY_CONFIDENCE = 0.5;
+/** Below this confidence an audience answer is ignored (a torn answer such as "mladistvi 0.37" is noise). */
+const MIN_AUDIENCE_CONFIDENCE = 0.5;
+/**
+ * A second reading has to be clearly sure to overturn the first. With a synopsis the film
+ * "Osm hor" flips to adults at 0.92, but "Mimoni a monstra" flips either way at ~0.6 depending on
+ * who screens it: coin flips must not rewrite the label.
+ */
+const MIN_REFINE_CONFIDENCE = 0.7;
 
 /** Sources whose events are always of one category (a cinema shows films, LiveSport lists matches). */
 const FIXED_CATEGORY: Record<string, EventCategory> = {
@@ -85,6 +93,24 @@ function fallback(e: AggregatedEvent): Classification {
 /** Set once the API rejects us for good (bad key, no credit) so we stop hammering it. */
 let apiUnavailable = false;
 
+function noteFailure(err: unknown, title: string): void {
+  if (err instanceof OpenRouterError && err.status !== undefined && [401, 402, 403].includes(err.status)) {
+    apiUnavailable = true;
+    warn(`[classify] Jev unavailable (${err.message}); using heuristics for the rest.`);
+  } else {
+    console.warn(`[classify]   ⚠ "${title.slice(0, 60)}" — ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+/** The audience Jev chose, or `previous` when it was not sure enough or answered with something unknown. */
+function acceptAudience(
+  answer: ChoiceAnswer,
+  previous: TargetAudience,
+  minConfidence = MIN_AUDIENCE_CONFIDENCE,
+): TargetAudience {
+  return isTargetAudience(answer.choice) && answer.confidence >= minConfidence ? answer.choice : previous;
+}
+
 async function classifyUnit(unit: Unit): Promise<Classification> {
   const e = unit.sample;
   const base = fallback(e);
@@ -109,7 +135,7 @@ async function classifyUnit(unit: Unit): Promise<Classification> {
         }
       }
     }
-    const audience = isTargetAudience(answers.audience.choice) ? answers.audience.choice : base.audience;
+    const audience = acceptAudience(answers.audience, base.audience);
 
     const conf = fixed ? '' : ` ${answers.category.confidence.toFixed(2)}`;
     console.log(
@@ -117,12 +143,7 @@ async function classifyUnit(unit: Unit): Promise<Classification> {
     );
     return { category, audience };
   } catch (err) {
-    if (err instanceof OpenRouterError && err.status !== undefined && [401, 402, 403].includes(err.status)) {
-      apiUnavailable = true;
-      warn(`[classify] Jev unavailable (${err.message}); using heuristics for the rest.`);
-    } else {
-      console.warn(`[classify]   ⚠ "${e.title.slice(0, 60)}" — ${err instanceof Error ? err.message : err}`);
-    }
+    noteFailure(err, e.title);
     return base;
   }
 }
@@ -160,4 +181,52 @@ export async function classifyEvents(events: AggregatedEvent[]): Promise<Aggrega
 function fallbackFields(e: AggregatedEvent): { category: EventCategory; targetAudience: TargetAudience } {
   const f = fallback(e);
   return { category: f.category, targetAudience: f.audience };
+}
+
+/**
+ * Asks the audience question again for the events with these ids, now that their text has grown.
+ * The first pass often sees only a bare title, because ČSFD and i-divadlo add the synopsis later:
+ * "Dívka v oblacích" was stored as an adult film and with its synopsis Jev says "děti" (0.96), while
+ * "Osm hor" and "Má vlast" were stored as "mladistvi" and with theirs Jev says adults (0.95 / 0.99).
+ * Only a clearly sure answer (see MIN_REFINE_CONFIDENCE) changes the audience the event already has.
+ */
+export async function refineAudience(events: AggregatedEvent[], ids: ReadonlySet<string>): Promise<AggregatedEvent[]> {
+  if (ids.size === 0 || !hasOpenRouterKey()) return events;
+
+  const units = new Map<string, Unit>();
+  events.forEach((e, i) => {
+    if (!ids.has(e.id)) return;
+    const key = unitKey(e);
+    const unit = units.get(key);
+    if (unit) unit.members.push(i);
+    else units.set(key, { sample: e, members: [i] });
+  });
+  if (units.size === 0) return events;
+
+  console.log(`[classify] Re-checking the audience of ${units.size} events whose text grew…`);
+  apiUnavailable = false;
+  const list = [...units.values()];
+  const answers = await mapWithConcurrency(list, CONCURRENCY, async (unit): Promise<ChoiceAnswer | undefined> => {
+    if (apiUnavailable) return undefined;
+    try {
+      return (await askChoices(stateFor(unit.sample), { audience: AUDIENCE_QUESTION })).audience;
+    } catch (err) {
+      noteFailure(err, unit.sample.title);
+      return undefined;
+    }
+  });
+
+  const out = [...events];
+  list.forEach((unit, u) => {
+    const answer = answers[u];
+    if (!answer) return;
+    for (const i of unit.members) {
+      const before = events[i].targetAudience ?? DEFAULT_AUDIENCE;
+      const after = acceptAudience(answer, before, MIN_REFINE_CONFIDENCE);
+      if (after === before) continue;
+      console.log(`[classify]   ↻ ${events[i].title.slice(0, 60)}: ${before} → ${after} ${answer.confidence.toFixed(2)}`);
+      out[i] = { ...events[i], targetAudience: after };
+    }
+  });
+  return out;
 }

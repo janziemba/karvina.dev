@@ -11,6 +11,7 @@
  * decided in server/sources/facebook.ts (`pickEventImage`), which is unit-tested.
  */
 import { chromium } from 'playwright';
+import { cardIsOver } from './lib/fbCard.mjs';
 
 const PAGES = [
   { url: 'https://www.facebook.com/lodickydokoran/events', label: 'Lodičky Dokořán' },
@@ -263,7 +264,11 @@ async function main() {
     log(`listings done in ${((Date.now() - t0) / 1000).toFixed(1)}s — ${allEvents.size} unique events`);
 
     // Phase 2: detail pages (description, duration, photos) for as many events as the budget allows.
-    const pending = [...allEvents.values()];
+    // Past events are dropped later anyway, and they used to eat the budget: it ran out after 54 of
+    // 88 pages in every scheduled run, leaving upcoming events without description or cover.
+    const todayYmd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(new Date());
+    const pending = [...allEvents.values()].filter((ev) => !cardIsOver(ev.cardText, todayYmd));
+    log(`${allEvents.size - pending.length} of ${allEvents.size} events are over, their detail pages are skipped`);
     let enriched = 0;
     const detailWorker = async () => {
       const page = await context.newPage();

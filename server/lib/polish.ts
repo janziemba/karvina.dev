@@ -9,6 +9,12 @@ import type { AggregatedEvent } from '../types';
 import { chunk, mapWithConcurrency } from './concurrency';
 import { chatJson, hasOpenRouterKey, warn } from './openrouter';
 
+/**
+ * Sources whose titles are assembled from structured data ("Home – Away" from team names), so there
+ * is nothing to clean. The model only "corrects" them (Jastrzebie → Jastřebie, wrong in Czech and Polish).
+ */
+const STRUCTURED_TITLE_SOURCES = new Set(['livesport']);
+
 const TITLE_BATCH = 25;
 const DESC_BATCH = 10;
 const CONCURRENCY = 4;
@@ -100,7 +106,9 @@ export async function polishTitles(events: AggregatedEvent[]): Promise<Aggregate
   }
 
   const unique = new Map<string, { title: string; category: string }>();
-  for (const e of events) unique.set(`${e.title}\u0000${e.category}`, { title: e.title, category: e.category });
+  for (const e of events) {
+    if (!STRUCTURED_TITLE_SOURCES.has(e.source)) unique.set(`${e.title}\u0000${e.category}`, { title: e.title, category: e.category });
+  }
   const entries = [...unique.entries()];
   console.log(`[polish-titles] Polishing ${entries.length} distinct titles (of ${events.length} events)…`);
 
@@ -135,7 +143,7 @@ export async function polishTitles(events: AggregatedEvent[]): Promise<Aggregate
 
   console.log(`[polish-titles] Done: ${changed}/${entries.length} titles modified, ${rejected} rejected`);
   return events.map((e) => {
-    const next = polishedByKey.get(`${e.title}\u0000${e.category}`);
+    const next = STRUCTURED_TITLE_SOURCES.has(e.source) ? undefined : polishedByKey.get(`${e.title}\u0000${e.category}`);
     return next ? { ...e, title: next } : e;
   });
 }
@@ -143,7 +151,7 @@ export async function polishTitles(events: AggregatedEvent[]): Promise<Aggregate
 // ── Phase 2: descriptions ───────────────────────────────────────────────────
 
 const descSchema = z.object({
-  results: z.array(z.object({ index: z.number(), description: z.string() })),
+  results: z.array(z.object({ index: z.number(), description: z.string(), price: z.string() })),
 });
 
 const DESC_SYSTEM = `Jsi editor kulturního webu "Kam v Karviné". Tvým úkolem je vyčistit a sjednotit popisky událostí.
@@ -152,7 +160,8 @@ Pravidla:
 - Odstraň HTML tagy, entity (&amp; apod.), zbytky HTML
 - Odstraň organizační poznámky, upozornění typu "Změna programu vyhrazena", "Vstupenky na pokladně"
 - Odstraň kontaktní údaje, telefonní čísla, e-maily
-- Odstraň opakování informací, které jsou v jiných polích (datum, čas, cena, místo konání)
+- Odstraň opakování informací, které jsou v jiných polích (datum, čas, místo konání)
+- Pole price: uvádí-li popis výslovně vstupné nebo cenu („Vstup zdarma“, „Cena kurzu: 300 Kč“, „členové 70 Kč, nečlenové 120 Kč“), zapiš ji do pole price stručně a přesně podle textu a z popisu ji odstraň. Cenu nikdy neodhaduj ani nepřepočítávej; „vstupenky v prodeji“ bez částky cenou není. Jinak, nebo je-li price ve vstupu už vyplněno, vrať price jako prázdný řetězec
 - Odstraň reklamní balast ("Těšíme se na Vás!", "Přijďte!", "Nenechte si ujít!")
 - Lehce přeformuluj text tak, aby byl plynulý a čtivý, ale zachovej faktický obsah. Nic si nevymýšlej.
 - Piš česky; je-li originál v jiném jazyce (např. polsky), stručně ho česky shrň
@@ -160,7 +169,25 @@ Pravidla:
 - Pokud je popis jinak bezvýznamný, vrať prázdný řetězec
 - Maximální délka popisu: ${MAX_DESCRIPTION_LENGTH} znaků
 
-Vstup je JSON pole objektů {index, title, description, venue}. Vrať objekt {"results": [{"index", "description"}]} se všemi indexy ze vstupu.`;
+Vstup je JSON pole objektů {index, title, description, venue, price}. Vrať objekt {"results": [{"index", "description", "price"}]} se všemi indexy ze vstupu.`;
+
+const FREE_ENTRY = /zdarma|bezplatn|volný vstup|vstup volný|vstup je volný/i;
+
+/** Digits glued together the way people write amounts: "1 200 Kč" → "1200 Kč". */
+const squashNumbers = (text: string) => text.replace(/(\d)[\s\u00a0]+(?=\d)/g, '$1');
+
+/**
+ * A price lifted out of free text must be short, look like a price, and may only contain amounts
+ * that really are in that text, so the model cannot invent one.
+ */
+export function isCredibleAmount(price: string, sourceText: string): boolean {
+  const p = squashNumbers(price.trim());
+  if (!p || p.length > 80) return false;
+  const source = squashNumbers(sourceText);
+  const amounts = p.match(/\d+/g) ?? [];
+  if (amounts.length === 0) return FREE_ENTRY.test(p) && FREE_ENTRY.test(source);
+  return amounts.every((n) => new RegExp(`(^|\\D)${n}(\\D|$)`).test(source));
+}
 
 /** Cuts at a sentence (or word) boundary so a trimmed description does not end mid-word. */
 export function clampDescription(text: string, max = MAX_DESCRIPTION_LENGTH): string {
@@ -192,6 +219,7 @@ export async function polishDescriptions(events: AggregatedEvent[]): Promise<Agg
       title: e.title,
       description: (e.description ?? '').slice(0, 800),
       venue: e.venue ?? '',
+      price: e.price ?? '',
     }));
     const out = await chatJson({
       system: DESC_SYSTEM,
@@ -200,23 +228,30 @@ export async function polishDescriptions(events: AggregatedEvent[]): Promise<Agg
       schemaName: 'polished_descriptions',
       maxTokens: 8192,
     });
-    return new Map(out.results.map((r) => [r.index, clampDescription(r.description)]));
+    return new Map(out.results.map((r) => [r.index, { description: clampDescription(r.description), price: r.price.trim() }]));
   });
 
-  const polishedByKey = new Map<string, string>();
+  const polishedByKey = new Map<string, { description: string; price: string }>();
   let changed = 0;
   entries.forEach(([key, e], i) => {
     const ai = results.get(i);
-    if (ai === undefined || ai === (e.description ?? '').trim()) return;
-    changed++;
-    console.log(`[polish-desc]   ✎ "${e.title}": "${(e.description ?? '').slice(0, 60)}…" → "${ai.slice(0, 60)}…"`);
+    if (ai === undefined) return;
     polishedByKey.set(key, ai);
+    if (ai.description === (e.description ?? '').trim()) return;
+    changed++;
+    console.log(`[polish-desc]   ✎ "${e.title}": "${(e.description ?? '').slice(0, 60)}…" → "${ai.description.slice(0, 60)}…"`);
   });
 
-  console.log(`[polish-desc] Done: ${changed}/${entries.length} descriptions modified`);
-  return events.map((e) => {
+  let priced = 0;
+  const out = events.map((e) => {
     const next = polishedByKey.get(keyOf(e));
     if (next === undefined) return e;
-    return { ...e, description: next || undefined };
+    // Prices are only taken for events that have none, and only when the amount is really in the text.
+    const price = !e.price && isCredibleAmount(next.price, e.description ?? '') ? next.price : undefined;
+    if (price) priced++;
+    return { ...e, description: next.description || undefined, ...(price ? { price } : {}) };
   });
+
+  console.log(`[polish-desc] Done: ${changed}/${entries.length} descriptions modified, ${priced} prices taken from the text`);
+  return out;
 }

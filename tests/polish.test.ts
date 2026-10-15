@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
-import { clampDescription, isSaneTitleChange, polishDescriptions, polishTitles } from '../server/lib/polish';
+import { clampDescription, isCredibleAmount, isSaneTitleChange, polishDescriptions, polishTitles } from '../server/lib/polish';
 import { jsonResponse, makeEvent, mockFetch, saveEnv } from './helpers';
 
 describe('isSaneTitleChange', () => {
@@ -18,6 +18,27 @@ describe('isSaneTitleChange', () => {
     assert.ok(!isSaneTitleChange('Hamlet', 'Romeo a Julie'));
     assert.ok(!isSaneTitleChange('Hamlet', ''));
     assert.ok(!isSaneTitleChange('Pat a Mat', 'Pat a Mat: Nová dobrodružství'));
+  });
+});
+
+describe('isCredibleAmount', () => {
+  it('accepts amounts and free entry that the text really states', () => {
+    assert.ok(isCredibleAmount('300 Kč', 'Cena kurzu: 300 Kč'));
+    assert.ok(isCredibleAmount('členové 70 Kč, nečlenové 120 Kč', 'vstupné členové FK: 70 Kč/ nečlenové: 120 Kč'));
+    assert.ok(isCredibleAmount('1200 Kč', 'Vstupné 1 200 Kč na osobu'));
+    assert.ok(isCredibleAmount('zdarma', 'Vstup je zdarma, kapacita je omezená.'));
+  });
+
+  it('rejects amounts that are not in the text, however plausible', () => {
+    assert.ok(!isCredibleAmount('150 Kč', 'Cena kurzu: 300 Kč'));
+    assert.ok(!isCredibleAmount('30 Kč', 'Cena kurzu: 300 Kč')); // a number inside a longer one is not that number
+    assert.ok(!isCredibleAmount('zdarma', 'Vstupenky jsou k zakoupení online.'));
+  });
+
+  it('rejects empty, long or price-less answers', () => {
+    assert.ok(!isCredibleAmount('', 'Cena 100 Kč'));
+    assert.ok(!isCredibleAmount('vstupenky v prodeji', 'Vstupenky v prodeji na pokladně'));
+    assert.ok(!isCredibleAmount(`100 Kč ${'x'.repeat(100)}`, 'Cena 100 Kč'));
   });
 });
 
@@ -107,7 +128,7 @@ describe('polishTitles / polishDescriptions', () => {
 
   it('clamps long descriptions, clears meaningless ones and skips events without a description', async () => {
     const m = mockFetch(
-      chatEcho((r) => ({ index: r.index, description: r.title === 'A' ? 'x'.repeat(900) : r.title === 'B' ? '' : 'ok' })),
+      chatEcho((r) => ({ index: r.index, description: r.title === 'A' ? 'x'.repeat(900) : r.title === 'B' ? '' : 'ok', price: '' })),
     );
     restore = m.restore;
     const events = [
@@ -121,6 +142,50 @@ describe('polishTitles / polishDescriptions', () => {
     assert.equal(out[2].description, undefined);
     const sent = JSON.parse((m.calls[0].body as { messages: { content: string }[] }).messages[1].content);
     assert.equal(sent.length, 2); // C has nothing to polish
+  });
+
+  it('does not send LiveSport titles to the model, since they are built from team names', async () => {
+    const m = mockFetch(chatEcho((r) => ({ index: r.index, title: r.title })));
+    restore = m.restore;
+    const events = [
+      makeEvent({ id: '1'.repeat(20), source: 'livesport', title: 'Jastrzebie – Torun', category: 'sport' }),
+      makeEvent({ id: '2'.repeat(20), source: 'medk', title: 'FK: Anora', category: 'kino' }),
+    ];
+    await polishTitles(events);
+    const sent = JSON.parse((m.calls[0].body as { messages: { content: string }[] }).messages[1].content);
+    assert.deepEqual(sent.map((x: { title: string }) => x.title), ['FK: Anora']);
+  });
+
+  it('keeps the title of a skipped source even when another source has the same text', async () => {
+    const m = mockFetch(chatEcho((r) => ({ index: r.index, title: r.title.toLowerCase() })));
+    restore = m.restore;
+    const [sport, other] = await polishTitles([
+      makeEvent({ id: '1'.repeat(20), source: 'livesport', title: 'HC Karviná', category: 'sport' }),
+      makeEvent({ id: '2'.repeat(20), source: 'medk', title: 'HC Karviná', category: 'sport' }),
+    ]);
+    assert.equal(sport.title, 'HC Karviná');
+    assert.equal(other.title, 'hc karviná');
+  });
+
+  it('takes a price stated in the description into the empty price field', async () => {
+    const m = mockFetch(chatEcho((r) => ({ index: r.index, description: 'Kurz trénování paměti.', price: '300 Kč' })));
+    restore = m.restore;
+    const [out] = await polishDescriptions([makeEvent({ title: 'Kurz', description: 'Kurz trénování paměti. Cena kurzu: 300 Kč' })]);
+    assert.equal(out.price, '300 Kč');
+    assert.equal(out.description, 'Kurz trénování paměti.');
+    const sent = JSON.parse((m.calls[0].body as { messages: { content: string }[] }).messages[1].content);
+    assert.equal(sent[0].price, ''); // the model is told the field is still empty
+  });
+
+  it('never overwrites a price the source already gave, and ignores an invented one', async () => {
+    const m = mockFetch(chatEcho((r) => ({ index: r.index, description: 'Popis.', price: '999 Kč' })));
+    restore = m.restore;
+    const out = await polishDescriptions([
+      makeEvent({ id: '1'.repeat(20), title: 'S cenou', description: 'Popis A, 300 Kč', price: '250 Kč' }),
+      makeEvent({ id: '2'.repeat(20), title: 'Bez ceny', description: 'Popis B, 300 Kč' }),
+    ]);
+    assert.equal(out[0].price, '250 Kč');
+    assert.equal(out[1].price, undefined); // 999 is not in the text
   });
 
   it('does nothing without an API key', async () => {

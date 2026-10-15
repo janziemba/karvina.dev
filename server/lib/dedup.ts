@@ -46,65 +46,77 @@ type Pair = { i: number; j: number };
 const pairKey = (i: number, j: number) => `${i}:${j}`;
 
 const dedupSchema = z.object({
-  duplicates: z.array(z.object({ i: z.number(), j: z.number() })),
+  verdicts: z.array(z.object({ pair: z.number(), same: z.boolean(), reason: z.string() })),
 });
 
 const SYSTEM = `Jsi detektor duplicitních kulturních/sportovních akcí.
-Dostaneš seznam kandidátních párů událostí (se stejným datem konání) z různých zdrojů.
-Pro každý pár rozhodni, zda jde o STEJNOU akci (i když mají mírně odlišný název,
-různé skloňování, různé zdroje, nebo jeden název obsahuje víc detailů).
+Dostaneš očíslované dvojice událostí (se stejným datem konání) z různých zdrojů.
+Pro každou dvojici rozhodni, zda jde o STEJNOU akci, která je jen nahlášena dvakrát.
 
-Dvě události jsou duplikáty pokud:
-- Mají stejný nebo velmi podobný název (i s odlišným skloňováním, interpunkcí, velkými/malými písmeny)
-- Konají se ve stejný den a případně ve stejný čas
-- Případně na stejném místě (ale místo nemusí být uvedeno u obou)
+Jde o stejnou akci, pokud:
+- název je stejný nebo velmi podobný – i s jiným skloňováním, pořadím jmen, interpunkcí, velikostí písmen, nebo když jeden obsahuje navíc číslo ročníku (#7), název cyklu, město či místo konání
+- datum a čas začátku sedí (nebo jeden z časů chybí)
+- místo ani popis tomu neodporují. Místo může být u jednoho zdroje název („Kulturní dům Mír“) a u druhého ulice s adresou („Nádražní 18, Karviná“); to je stejné místo, takový rozdíl v zápisu NENÍ důvod akce rozlišovat
 
-Dvě události NEJSOU duplikáty pokud:
-- Jsou to zjevně různé akce (různá témata, různí interpreti)
-- Mají stejné místo ale jiný obsah (např. dvě různé přednášky ve stejné knihovně)
-- Začínají v zásadně jiný čas (např. dvě samostatná promítání téhož filmu)
+Nejde o stejnou akci, pokud:
+- jsou to zjevně různé akce nebo vystupují různí interpreti
+- jde o související, ale samostatnou akci, která sdílí část názvu: doprovodný nebo předchozí program, vernisáž k výstavě, autogramiáda, after-party
+- název je stejný, ale obsah, pořadatel nebo místo jsou zjevně jiné (např. koncert kapely a přednáška o ní)
 
-Vrať POUZE páry [i, j] z dotazu, které jsou skutečné duplikáty, ve tvaru {"duplicates": [{"i", "j"}]}.
-Pokud žádné duplikáty nejsou, vrať prázdné pole.`;
+Chyby nejsou stejně drahé: omylem sloučená dvojice znamená, že návštěvník skutečnou akci vůbec neuvidí, kdežto přehlédnutý duplikát jen zobrazí akci dvakrát. Při pochybnostech proto odpověz same=false.
+
+Vrať pro KAŽDOU dvojici objekt {"pair", "same", "reason"}; reason je nejvýše 12 slov česky.`;
 
 function describe(ev: AggregatedEvent): string {
-  const when = `${ev.start.slice(0, 10)}${ev.time ? ` ${ev.time}` : ''}`;
-  return `"${ev.title}"${ev.venue ? ` (${ev.venue})` : ''} [zdroj: ${ev.sourceLabel}, ${when}]`;
+  const days = ev.end && ev.end.slice(0, 10) !== ev.start.slice(0, 10) ? `${ev.start.slice(0, 10)} až ${ev.end.slice(0, 10)}` : ev.start.slice(0, 10);
+  const parts = [`"${ev.title}"`, `zdroj: ${ev.sourceLabel}`, `datum: ${days}`, ev.time ? `začátek: ${ev.time}` : 'začátek neuveden'];
+  if (ev.venue) parts.push(`místo: ${ev.venue}`);
+  if (ev.price) parts.push(`vstupné: ${ev.price}`);
+  const text = (ev.description ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (text) parts.push(`popis: ${text}`);
+  return parts.join(' · ');
 }
 
 function buildPrompt(pairs: Pair[], events: AggregatedEvent[]): string {
   const lines: string[] = [];
-  for (const { i, j } of pairs) {
-    lines.push(`Pár [${i}, ${j}]:`);
+  pairs.forEach(({ i, j }, n) => {
+    lines.push(`Pár ${n + 1}:`);
     lines.push(`  A: ${describe(events[i])}`);
     lines.push(`  B: ${describe(events[j])}`);
     lines.push('');
-  }
+  });
   return lines.join('\n');
 }
 
-const PAIRS_PER_REQUEST = 40;
+const PAIRS_PER_REQUEST = 25;
 
-async function askModel(pairs: Pair[], events: AggregatedEvent[]): Promise<Set<string>> {
-  const confirmed = new Set<string>();
+/** Asks the model about each pair; returns the confirmed duplicates (by pair key) with the model's reason. */
+async function askModel(pairs: Pair[], events: AggregatedEvent[]): Promise<Map<string, string>> {
+  const confirmed = new Map<string, string>();
 
   for (const batch of chunk(pairs, PAIRS_PER_REQUEST)) {
-    const asked = new Set(batch.map((p) => pairKey(p.i, p.j)));
     try {
       const out = await chatJson({
         system: SYSTEM,
         prompt: buildPrompt(batch, events),
         schema: dedupSchema,
-        schemaName: 'duplicate_pairs',
-        maxTokens: 2048,
+        schemaName: 'duplicate_verdicts',
+        maxTokens: 3072,
       });
-      for (const d of out.duplicates) {
-        // Only trust answers about pairs that were actually asked.
-        const key = asked.has(pairKey(d.i, d.j)) ? pairKey(d.i, d.j) : pairKey(d.j, d.i);
-        if (asked.has(key)) confirmed.add(key);
+      // A pair counts only if the model said so for a pair that was really asked, and never said otherwise.
+      const said = new Map<number, { same: boolean; reason: string }>();
+      for (const v of out.verdicts) {
+        if (!Number.isInteger(v.pair) || v.pair < 1 || v.pair > batch.length) continue;
+        const prev = said.get(v.pair);
+        said.set(v.pair, { same: v.same && (prev?.same ?? true), reason: v.reason.trim() });
       }
+      batch.forEach((p, n) => {
+        const verdict = said.get(n + 1);
+        if (!verdict) warn(`[dedup] the model skipped the pair "${events[p.i].title}" / "${events[p.j].title}"; keeping both`);
+        else if (verdict.same) confirmed.set(pairKey(p.i, p.j), verdict.reason);
+      });
     } catch (err) {
-      console.error('[dedup] model batch failed:', err instanceof Error ? err.message : err);
+      warn(`[dedup] model batch failed, its pairs are kept as they are: ${err instanceof Error ? err.message : err}`);
     }
   }
 
@@ -215,10 +227,11 @@ export async function deduplicateCrossSources(events: AggregatedEvent[]): Promis
 
     for (const { i, j } of ambiguous) {
       if (dropped.has(i) || dropped.has(j)) continue;
-      if (!confirmed.has(pairKey(i, j))) continue;
+      const reason = confirmed.get(pairKey(i, j));
+      if (reason === undefined) continue;
       const keep = eventScore(events[i]) >= eventScore(events[j]) ? i : j;
       const drop = keep === i ? j : i;
-      console.log(`[dedup]   model: "${events[drop].title}" [${events[drop].source}] → merged into "${events[keep].title}" [${events[keep].source}]`);
+      console.log(`[dedup]   model: "${events[drop].title}" [${events[drop].source}] → merged into "${events[keep].title}" [${events[keep].source}] (${reason})`);
       events[keep] = mergeFields(events[keep], events[drop]);
       dropped.add(drop);
     }

@@ -1,5 +1,5 @@
 import type { AggregatedEvent, EventsResponse, SourceError } from './types';
-import { classifyEvents } from './lib/classify';
+import { classifyEvents, refineAudience } from './lib/classify';
 import { enrichCsfdRatings } from './lib/csfd';
 import { deduplicateCrossSources } from './lib/dedup';
 import { enrichIDivadloRatings } from './lib/idivadlo';
@@ -22,7 +22,7 @@ type SourceJob = {
 };
 
 export const SOURCES: SourceJob[] = [
-  { id: 'medk', run: fetchMedkEvents, timeoutMs: 18000 },
+  { id: 'medk', run: fetchMedkEvents },
   { id: 'kino-centrum', run: fetchKinoKarvinaEvents, timeoutMs: 180_000 },
   { id: 'rkka', run: fetchRkkaEvents, timeoutMs: 180_000 },
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
@@ -31,7 +31,12 @@ export const SOURCES: SourceJob[] = [
   { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 180_000 },
 ];
 
-const PER_SOURCE_MS = 12000;
+/**
+ * Budget for a whole source (every page and detail request together). It is only a guard against a
+ * hung source; 12 s was too tight on GitHub's runners, where Hard Cafe timed out in each of the
+ * last three scheduled runs (Oct 12–14) and LiveSport in two of them, so their stored events went stale.
+ */
+const PER_SOURCE_MS = 60_000;
 
 function runSource(
   job: SourceJob,
@@ -104,7 +109,12 @@ export async function collectAllEvents(options: CollectOptions = {}): Promise<Ev
   const withCsfd = await enrichCsfdRatings(deduped);
   const withRatings = await enrichIDivadloRatings(withCsfd);
 
-  const cleanDescs = await polishDescriptions(withRatings);
+  // ČSFD and i-divadlo swap in a synopsis; for those events the audience is worth asking about again.
+  const textBefore = new Map(deduped.map((e) => [e.id, e.description]));
+  const grown = new Set(withRatings.filter((e) => e.description !== textBefore.get(e.id)).map((e) => e.id));
+  const withAudience = await refineAudience(withRatings, grown);
+
+  const cleanDescs = await polishDescriptions(withAudience);
   console.log(`[aggregate] Descriptions polished`);
 
   const { regular, longRunning } = partitionLongRunning(cleanDescs);
