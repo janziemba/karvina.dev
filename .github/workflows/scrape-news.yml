@@ -2,7 +2,7 @@ name: Scrape News
 
 on:
   schedule:
-    - cron: '30 */4 * * *' # every 4 hours; the feeds are cheap and news go stale quickly
+    - cron: '30 * * * *' # hourly, at :30 (the top of the hour is the busiest time on GitHub's schedulers)
   workflow_dispatch:
 
 # Never run two scrapes at once; they would fight over the same rows.
