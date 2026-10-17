@@ -190,6 +190,8 @@ Each **day** is a heading row (today's red "Dnes" marker plus "v Karviné · čt
 
 The **detail page** has a slim white band with "Zpět na seznam", then on the canvas: badges, the title, the source line, then the poster and the info card. On phones they stack; from 768px the poster takes two fifths beside the info card and the buttons. The action buttons sit right under the facts, before the description, so the organiser link is reachable without scrolling through long text. "Další termíny" closes the page in the same card grid.
 
+The **calendar** (`/kalendar`) shares the header band and the filters with the list; its month and selected day live in the URL (`mesic`, `den`). Below the band: the month name with "Dnes" and the previous/next arrows, the month grid, then the selected day as the usual day heading and card grid, and the long-running disclosure for exhibitions that overlap the month. The data holds only what has not finished yet, so the calendar never goes back before the current month nor forward past the last month that has an event.
+
 Every interactive element is at least 44px tall (buttons 48px).
 
 ## Elevation & Depth
@@ -230,6 +232,15 @@ Today: red gradient "Dnes" pill followed by "v Karviné · čtvrtek 15. října"
 ### Long-running Disclosure (`components/LongRunningSection.tsx`)
 White card row, 56px, "Dlouhodobé akce" with a grey count pill and a blue chevron. Open, it shows "Výstavy a podobné akce na delší období." and the card grid.
 
+### View Switch (`components/ViewSwitch.tsx`)
+A two-segment pill on the title row of the header band: "Seznam" and "Kalendář". The current view is the blue gradient segment (`aria-current="page"`); the other is plain. Below 520px wide only the icons show, each with its label for screen readers. The filters travel across; the date range does not (the calendar's month is its date).
+
+### Month Calendar (`components/MonthCalendar.tsx`)
+One white card, 16px radius, cells separated by 1px hairlines, Monday first (Po … Ne). Days before today and the neighbouring months' days sit on the canvas with ink-3 numbers; days before today are not tappable and show nothing. Today's number is the red gradient pill; the selected day has a `blue-50` cell and a blue pill. Events carry no colour: neutral chips, time in blue semibold, as on the cards.
+- **Wide (container 640px and up):** each cell is at least 148px tall and lists up to three chips (time and title, one line) and a blue "+N další" that selects the day. Chips are 28px tall, a deliberate exception to the 44px rule because seven columns do not fit more; the same events are full cards in the day list below. The number row is the 44px button that selects the day.
+- **Narrow:** a cell is one 56px button with the number and up to three blue dots; the events appear in the day list below.
+- Events that run over several days show on each of their days.
+
 ### Info Card (detail page)
 White card of rows divided by hairlines: a 36px muted icon tile, a 13px label (Místo, Datum, Vstupné, Formát, Znění, Přístupnost, ČSFD, i-divadlo) and the value. Rows that open an external page (maps, ČSFD, i-divadlo) are links across their full width, with the value in underlined blue and an external-link icon. The price is green.
 
@@ -240,7 +251,7 @@ White card of rows divided by hairlines: a 36px muted icon tile, a 13px label (M
 - Full width and stacked on phones, side by side from 640px.
 
 ### Navigation
-No tab bar and no persistent header. "Zpět na seznam" with a chevron sits in the detail page's white band. The skip-link ("Přeskočit na obsah") slides in on focus as a blue rounded rectangle with white text. The focus ring is a 2px blue outline, 2px offset, following each element's radius.
+No tab bar and no persistent header; the list and the calendar are switched with the View Switch in the header band. "Zpět na seznam" with a chevron sits in the detail page's white band. The skip-link ("Přeskočit na obsah") slides in on focus as a blue rounded rectangle with white text. The focus ring is a 2px blue outline, 2px offset, following each element's radius.
 
 ### States
 - **Loading:** a blue spinner and "Načítám události…" in ink-2 on the canvas; more days load with a small blue spinner.

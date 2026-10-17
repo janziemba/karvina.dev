@@ -4,6 +4,7 @@ import { enrichCsfdRatings } from './lib/csfd';
 import { deduplicateCrossSources } from './lib/dedup';
 import { enrichIDivadloRatings } from './lib/idivadlo';
 import { partitionLongRunning } from './lib/longRunning';
+import { dropOnlineEvents } from './lib/online';
 import { logUsageSummary } from './lib/openrouter';
 import { polishTitles, polishDescriptions } from './lib/polish';
 import { filterUpcomingEvents } from './lib/upcoming';
@@ -94,7 +95,12 @@ export async function collectAllEvents(options: CollectOptions = {}): Promise<Ev
   }
   console.log(`[aggregate] Total raw: ${events.length} events, ${errors.length} errors`);
 
-  const upcoming = filterUpcomingEvents(events);
+  const inPerson = dropOnlineEvents(events);
+  if (inPerson.length < events.length) {
+    console.log(`[aggregate] Dropped ${events.length - inPerson.length} online events`);
+  }
+
+  const upcoming = filterUpcomingEvents(inPerson);
   console.log(`[aggregate] After upcoming filter: ${upcoming.length} events`);
 
   const classified = await classifyEvents(upcoming);

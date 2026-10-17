@@ -12,6 +12,7 @@ import {
   Figtree_600SemiBold,
   Figtree_700Bold,
 } from '@expo-google-fonts/figtree';
+import SiteLock from '@/components/SiteLock';
 import { CANVAS } from '@/lib/theme';
 
 const webRoot: ViewStyle = { minHeight: '100dvh' as never, overflow: 'visible' };
@@ -63,15 +64,17 @@ export default function RootLayout() {
         <View style={Platform.OS === 'web' ? webInner : { flex: 1, backgroundColor: CANVAS }}>
           <StatusBar style="dark" />
           <SkipLink />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              title: 'Kam v Karviné – akce v Karviné',
-              contentStyle: Platform.OS === 'web'
-                ? { backgroundColor: CANVAS, overflow: 'visible' as never, minHeight: '100dvh' as never }
-                : { backgroundColor: CANVAS },
-            }}
-          />
+          <SiteLock>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                title: 'Kam v Karviné – akce v Karviné',
+                contentStyle: Platform.OS === 'web'
+                  ? { backgroundColor: CANVAS, overflow: 'visible' as never, minHeight: '100dvh' as never }
+                  : { backgroundColor: CANVAS },
+              }}
+            />
+          </SiteLock>
         </View>
       </GestureHandlerRootView>
     </QueryClientProvider>

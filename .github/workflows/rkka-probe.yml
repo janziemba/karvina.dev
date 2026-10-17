@@ -1,0 +1,22 @@
+name: RKKA reachability probe
+
+# Temporary diagnostic: does www.rkka.cz answer from any GitHub-hosted runner pool?
+# Delete this file once the scrape.yml runner question is settled.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - name: Egress IP
+        run: curl -sS -m 10 https://api.ipify.org || true
+      - name: HTTPS to rkka.cz
+        run: curl -sS -m 15 -o /dev/null -w 'https %{http_code} connect=%{time_connect}s\n' https://www.rkka.cz/events/ || echo "https failed"
+      - name: HTTP to rkka.cz
+        run: curl -sS -m 15 -o /dev/null -w 'http %{http_code} connect=%{time_connect}s\n' http://www.rkka.cz/events/ || echo "http failed"

@@ -114,6 +114,54 @@ export type Database = {
         }
         Relationships: []
       }
+      news: {
+        Row: {
+          category: string | null
+          created_at: string
+          guid: string
+          id: string
+          image_url: string | null
+          published_at: string
+          scope: string
+          source: string
+          source_label: string
+          summary: string | null
+          title: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          guid: string
+          id?: string
+          image_url?: string | null
+          published_at: string
+          scope?: string
+          source: string
+          source_label: string
+          summary?: string | null
+          title: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          guid?: string
+          id?: string
+          image_url?: string | null
+          published_at?: string
+          scope?: string
+          source?: string
+          source_label?: string
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

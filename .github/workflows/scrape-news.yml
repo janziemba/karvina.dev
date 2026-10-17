@@ -1,0 +1,39 @@
+name: Scrape News
+
+on:
+  schedule:
+    - cron: '30 */4 * * *' # every 4 hours; the feeds are cheap and news go stale quickly
+  workflow_dispatch:
+
+# Never run two scrapes at once; they would fight over the same rows.
+concurrency:
+  group: scrape-news
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scrape-news:
+    name: Scrape news feeds → Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Run news scraper
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL || secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: yarn scrape:news

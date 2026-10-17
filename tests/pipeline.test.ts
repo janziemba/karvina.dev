@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { buildIcsEvent, icsFilename } from '../lib/ics';
 import { partitionLongRunning } from '../server/lib/longRunning';
 import { filterUpcomingEvents, isUpcomingOrOngoingEvent } from '../server/lib/upcoming';
+import { dropOnlineEvents } from '../server/lib/online';
 import { makeEvent } from './helpers';
 
 const HOUR = 3_600_000;
@@ -110,5 +111,19 @@ describe('calendar export (.ics)', () => {
   it('builds a safe file name', () => {
     assert.equal(icsFilename('Čaj o páté / Vol. 2'), 'Caj-o-pate-Vol-2.ics');
     assert.equal(icsFilename('???'), 'event.ics');
+  });
+});
+
+describe('online events', () => {
+  it('drops events whose venue is online, keeps in-person ones', () => {
+    const list = [
+      makeEvent({ id: 'a'.repeat(20), venue: 'Online' }),
+      makeEvent({ id: 'b'.repeat(20), venue: ' Online · Zoom' }),
+      makeEvent({ id: 'c'.repeat(20), venue: 'Facebook Live' }),
+      makeEvent({ id: 'd'.repeat(20), venue: 'Masarykovo náměstí, Karviná' }),
+      makeEvent({ id: 'e'.repeat(20), venue: 'Onlinová ulice 5, Karviná' }),
+      makeEvent({ id: 'f'.repeat(20) }),
+    ];
+    assert.deepEqual(dropOnlineEvents(list).map((e) => e.id[0]), ['d', 'e', 'f']);
   });
 });

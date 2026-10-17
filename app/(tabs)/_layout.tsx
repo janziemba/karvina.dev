@@ -1,14 +1,10 @@
-import { Tabs } from 'expo-router';
+import { Slot } from 'expo-router';
 
-export default function TabLayout() {
-  return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { display: 'none' },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Události' }} />
-    </Tabs>
-  );
+/**
+ * The list (`/`) and the calendar (`/kalendar`) are two views of the same events, switched from the page
+ * header. A `Slot` renders only the active one: with tabs both screens stay mounted, and on the web
+ * `PageScrollView` lets page content overflow its scene, so the hidden view showed through below.
+ */
+export default function ViewsLayout() {
+  return <Slot />;
 }

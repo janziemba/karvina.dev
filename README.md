@@ -14,7 +14,8 @@ GitHub Actions (cron) → yarn scrape ─┬─ 7 zdrojů (HTML, JSON-LD, Playwr
 Expo app (web / iOS / Android) ── čtení (publishable key, RLS) ── Supabase Postgres: tabulka `events`
 ```
 
-- **Databáze:** Supabase, tabulka `public.events` (schéma v [`supabase/migrations/`](supabase/migrations)). Čtení je veřejné přes Row Level Security, zapisovat může jen scraper (secret key).
+- **Zprávy:** druhá záložka webu (`/zpravy`). Každé 4 hodiny (workflow [`scrape-news.yml`](.github/workflows/scrape-news.yml)) se stáhnou RSS kanály Karvinského a havířovského deníku, ČT24, iROZHLAS.cz, regionální televize Polar a webu města Karviné ([`server/news/sources.ts`](server/news/sources.ts)) a uloží do tabulky `public.news`. Ukládá se jen titulek, perex a odkaz na původní článek; záznamy starší než 90 dní se mažou. Každý nový článek dostane téma (Jev, při nejistotě klíčová slova) a rozsah: `karvina`, nebo `okoli` (Havířov, Orlová…) – web ukazuje okolí jen na požádání (přepínač „Včetně okolí“).
+- **Databáze:** Supabase, tabulky `public.events` a `public.news` (schéma v [`supabase/migrations/`](supabase/migrations)). Čtení je veřejné přes Row Level Security, zapisovat může jen scraper (secret key).
 - **Kategorizace:** model [Jev](https://openrouter.ai/typesafe/jev-1.13) (`typesafe/jev-1.13`) přes OpenRouter Decisions API. Jev není chat model – vrací vybranou možnost a jistotu, je řádově levnější a rychlejší než LLM. Kategorie *kino* a *sport* se u zdrojů, které produkují jen je, nehádají.
 - **Úprava textů a deduplikace:** `anthropic/claude-haiku-5.5` přes OpenRouter (bez „reasoning“, ~1 cent za celý běh). Model lze změnit proměnnou `OPENROUTER_MODEL`.
 
@@ -34,6 +35,7 @@ yarn expo start --web
 | `yarn typecheck` | kontrola typů (`tsc --noEmit`) |
 | `npm test` | jednotkové testy (`node:test`, bez sítě) |
 | `yarn scrape` | plný sběr dat a zápis do Supabase |
+| `yarn scrape:news` | sběr zpráv z RSS a zápis do Supabase (`yarn scrape:news:dry` jen vypíše) |
 | `yarn scrape:dry` | totéž bez přístupu do databáze; `-- --out=rows.json` uloží řádky, `-- --only=medk,rkka` omezí zdroje |
 
 ## Proměnné prostředí
@@ -60,6 +62,12 @@ yarn scrape
 Pro Facebook a kina je potřeba Playwright Chromium (`yarn playwright install --with-deps chromium`; lokálně se použije i složka `.playwright-browsers`).
 
 Na produkci běží scrape denně kolem poledne přes workflow [`scrape.yml`](.github/workflows/scrape.yml), jde ho spustit i ručně (workflow_dispatch). Potřebuje GitHub **secrets** `SUPABASE_SECRET_KEY`, `OPENROUTER_API_KEY` a `SUPABASE_URL` (secret nebo variable).
+
+### Heslo k webu
+
+Aplikace se po otevření ptá na heslo `WEBSITE_PASSWORD` ([`components/SiteLock.tsx`](components/SiteLock.tsx)); dokud není zadané, nevykreslí se nic a nenačtou se žádná data. Z hesla vyrobí hash (PBKDF2-SHA256) při sestavení [`app.config.ts`](app.config.ts), do balíčku se dostane jen ten hash, prohlížeč si po úspěšném zadání pamatuje odemčení v `localStorage`. Bez nastaveného hesla zůstane aplikace zamčená. Lokálně stačí `.env` (po změně hesla spusťte `npx expo start --clear`), pro nasazení je potřeba GitHub secret `WEBSITE_PASSWORD`.
+
+**Je to zámek rozhraní, ne ochrana přístupu.** Hash i kód kontroly jsou ve veřejném JS balíčku, takže kdo je přečte, může kontrolu obejít, a krátké heslo se z hashe dá dopočítat. Data v Supabase (`events`, `news`) zůstávají čitelná každému, kdo zná publishable klíč.
 
 ### Ochrana dat
 

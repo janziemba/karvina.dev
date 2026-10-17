@@ -42,13 +42,19 @@ export default function DaySection({
         >
           {shown}
         </Text>
-        <Text className="font-sans text-sm text-ink-3">{eventCountLabel(events.length)}</Text>
+        {events.length > 0 ? (
+          <Text className="font-sans text-sm text-ink-3">{eventCountLabel(events.length)}</Text>
+        ) : null}
       </View>
-      <TileGrid label={`Události ${heading}`}>
-        {events.map((e) => (
-          <EventCard key={e.id} event={e} />
-        ))}
-      </TileGrid>
+      {events.length > 0 ? (
+        <TileGrid label={`Události ${heading}`}>
+          {events.map((e) => (
+            <EventCard key={e.id} event={e} />
+          ))}
+        </TileGrid>
+      ) : (
+        <Text className="font-sans text-base text-ink-2">Na tento den zatím nic nemáme.</Text>
+      )}
     </View>
   );
 }

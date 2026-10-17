@@ -13,98 +13,16 @@ import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import { rememberDays, savedDays, savedScroll } from '@/lib/listPosition';
 import { PageScrollView, type PageScrollRef } from '@/components/PageScrollView';
 import { useUpcomingEvents } from '@/lib/events';
-import {
-  isDateRange,
-  isEventCategory,
-  isTargetAudience,
-  type DateRange,
-  type EventCategory,
-  type EventRow,
-  type TargetAudience,
-} from '@/lib/types';
-import {
-  ymdPragueFromIso,
-  monthLabelPrague,
-  todayPragueYmd,
-  formatUpdatedAt,
-  isFreshUpdate,
-} from '@/lib/formatting';
-import { dateRangeBounds } from '@/lib/dateRange';
-import FilterBar from '@/components/FilterBar';
+import type { EventRow } from '@/lib/types';
+import { ymdPragueFromIso, monthLabelPrague, todayPragueYmd } from '@/lib/formatting';
+import { NO_FILTERS, filtersFromParams, filtersToParams, splitUpcoming, type Filters } from '@/lib/filters';
+import PageHeader from '@/components/PageHeader';
 import DaySection from '@/components/DaySection';
 import LongRunningSection from '@/components/LongRunningSection';
-import { categoryLabel } from '@/lib/eventCategory';
-import { audienceLabel } from '@/lib/targetAudience';
+import { LoadErrorScreen, LoadingScreen } from '@/components/ScreenState';
 import { BLUE, CANVAS, SURFACE } from '@/lib/theme';
 
-type Filters = {
-  search: string;
-  category: EventCategory | '';
-  targetAudience: TargetAudience | '';
-  dateRange: DateRange | '';
-};
-
 const NO_EVENTS: EventRow[] = [];
-
-function filtersFromParams(params: Record<string, string | string[]>): Filters {
-  const str = (key: string) => {
-    const v = params[key];
-    return typeof v === 'string' ? v : '';
-  };
-  const kategorie = str('kategorie');
-  const cilovka = str('cilovka');
-  const datum = str('datum');
-  return {
-    search: str('hledat'),
-    category: isEventCategory(kategorie) ? kategorie : '',
-    targetAudience: isTargetAudience(cilovka) ? cilovka : '',
-    dateRange: isDateRange(datum) ? datum : '',
-  };
-}
-
-function filtersToParams(f: Filters): Record<string, string> {
-  const p: Record<string, string> = {};
-  if (f.search) p.hledat = f.search;
-  if (f.category) p.kategorie = f.category;
-  if (f.targetAudience) p.cilovka = f.targetAudience;
-  if (f.dateRange) p.datum = f.dateRange;
-  return p;
-}
-
-function normalize(s: string): string {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
-
-function applyFilters(events: EventRow[], filters: Filters): EventRow[] {
-  const q = normalize(filters.search.trim());
-
-  let startBound: string | undefined;
-  let endBound: string | undefined;
-  if (filters.dateRange) {
-    [startBound, endBound] = dateRangeBounds(filters.dateRange);
-  }
-
-  return events.filter((e) => {
-    if (filters.category && e.category !== filters.category) return false;
-    if (filters.targetAudience && e.targetAudience !== filters.targetAudience)
-      return false;
-    if (startBound && endBound) {
-      const eventDay = ymdPragueFromIso(e.start);
-      if (eventDay < startBound || eventDay > endBound) return false;
-    }
-    if (q) {
-      const hay = normalize(
-        `${e.title} ${e.description ?? ''} ${e.venue ?? ''} ${e.sourceLabel} ${categoryLabel(e.category)} ${audienceLabel(e.targetAudience)}`,
-      );
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-}
-
-function isNotPast(e: EventRow, today: string): boolean {
-  return ymdPragueFromIso(e.end || e.start) >= today;
-}
 
 function groupByDay(events: EventRow[]): { day: string; events: EventRow[] }[] {
   const sorted = [...events].sort((a, b) => {
@@ -141,7 +59,7 @@ export default function EventsScreen() {
   }, []);
 
   const resetFilters = useCallback(
-    () => setFilters({ search: '', category: '', targetAudience: '', dateRange: '' }),
+    () => setFilters(NO_FILTERS),
     [setFilters],
   );
 
@@ -152,20 +70,10 @@ export default function EventsScreen() {
     [allEvents],
   );
 
-  const { regular, longRunning, totalCount, visibleCount } = useMemo(() => {
-    const today = todayPragueYmd();
-    const current = allEvents.filter((e) => isNotPast(e, today));
-    const reg = current.filter((e) => !e.isLongRunning);
-    const lr = current.filter((e) => e.isLongRunning);
-    const filteredReg = applyFilters(reg, filters);
-    const filteredLr = applyFilters(lr, filters);
-    return {
-      regular: filteredReg,
-      longRunning: filteredLr,
-      totalCount: current.length,
-      visibleCount: filteredReg.length + filteredLr.length,
-    };
-  }, [allEvents, filters]);
+  const { regular, longRunning, totalCount, visibleCount } = useMemo(
+    () => splitUpcoming(allEvents, filters, todayPragueYmd()),
+    [allEvents, filters],
+  );
 
   const DAYS_PER_PAGE = 5;
   const dayGroups = useMemo(() => groupByDay(regular), [regular]);
@@ -221,47 +129,10 @@ export default function EventsScreen() {
     [dayGroups.length],
   );
 
-  if (isLoading) {
-    return (
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: CANVAS, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <View
-          role="status"
-          accessibilityLiveRegion="polite"
-          aria-live="polite"
-          style={{ alignItems: 'center' }}
-        >
-          <ActivityIndicator size="large" color={BLUE} accessibilityLabel="Načítám" />
-          <Text className="mt-4 font-sans text-base text-ink-2">Načítám události…</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  if (isLoading) return <LoadingScreen />;
 
   // A failed background refresh must not hide events we already have.
-  if (error && !data) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: CANVAS, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
-        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" aria-live="assertive">
-          <Text className="max-w-md text-center font-sans-medium text-base text-red-600">
-            Události se nepodařilo načíst. Zkontrolujte připojení k internetu a zkuste to znovu.
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => refetch()}
-          disabled={isRefetching}
-          accessibilityRole="button"
-          accessibilityLabel="Zkusit načíst události znovu"
-          className={`mt-4 min-h-11 justify-center rounded-xl border border-line-strong bg-surface px-5 active:bg-muted ${isRefetching ? 'opacity-60' : ''}`}
-        >
-          <Text className="font-sans-semibold text-base text-blue-600">
-            {isRefetching ? 'Načítám…' : 'Zkusit znovu'}
-          </Text>
-        </Pressable>
-      </SafeAreaView>
-    );
-  }
+  if (error && !data) return <LoadErrorScreen onRetry={() => refetch()} retrying={isRefetching} />;
 
   return (
     <SafeAreaView
@@ -279,45 +150,15 @@ export default function EventsScreen() {
         role="main"
         nativeID="obsah"
       >
-        <View className="w-full border-b border-line bg-surface">
-          <View className="w-full max-w-5xl self-center px-4 pb-4 pt-6">
-            <Text
-              accessibilityRole="header"
-              aria-level={1}
-              className="font-sans-bold text-[32px] leading-9 tracking-tight text-ink"
-            >
-              Kam v Karviné
-            </Text>
-            <Text className="mt-1.5 font-sans text-base text-ink-2">
-              Akce z celé Karviné na jednom místě.
-            </Text>
-            {lastUpdated ? (
-              <View className="mt-1.5 flex-row items-center gap-2">
-                <View
-                  className={`h-2 w-2 rounded-full ${isFreshUpdate(lastUpdated) ? 'bg-green-600' : 'bg-red-500'}`}
-                  {...({ 'aria-hidden': true } as object)}
-                />
-                <Text className="font-sans text-sm text-ink-3">
-                  Naposledy aktualizováno {formatUpdatedAt(lastUpdated)}
-                </Text>
-              </View>
-            ) : null}
-
-            <View
-              className="mt-5"
-              role="region"
-              aria-label="Filtry událostí"
-              accessibilityLabel="Filtry událostí"
-            >
-              <FilterBar
-                filters={filters}
-                onChange={(f) => setFilters(f)}
-                totalCount={totalCount}
-                visibleCount={visibleCount}
-              />
-            </View>
-          </View>
-        </View>
+        <PageHeader
+          section="akce"
+          view="seznam"
+          filters={filters}
+          onFiltersChange={setFilters}
+          totalCount={totalCount}
+          visibleCount={visibleCount}
+          lastUpdated={lastUpdated}
+        />
 
         <View className="w-full max-w-5xl self-center px-4">
           {allEvents.length === 0 ? (
@@ -350,7 +191,7 @@ export default function EventsScreen() {
                 <View className="mt-5">
                   <LongRunningSection
                     events={longRunning}
-                    forceOpen={dayGroups.length === 0 || filters.category === 'vystavy'}
+                    forceOpen={dayGroups.length === 0 || filters.category.includes('vystavy')}
                   />
                 </View>
               )}
