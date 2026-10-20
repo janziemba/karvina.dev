@@ -37,3 +37,12 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: yarn scrape:news
+
+      # ČHMÚ warnings for the weather page; its own step so a news failure does not skip it (and the other way round).
+      # A failed run leaves the stored file alone, and the page shows how old it is.
+      - name: Update weather warnings
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL || secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: yarn scrape:weather

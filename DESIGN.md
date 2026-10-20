@@ -153,7 +153,7 @@ The same code ships to web, iOS and Android, so the system is one shared languag
 ### Accents
 - **Blue** (`#1f4fd6`, gradient from `#2f62ea`): Times on cards, date ranges, links, the selected chip, the "Filtry" count bubble, the primary button, chevrons, the focus ring and the skip-link. `blue-50`/`blue-100`/`blue-200` are the pressed, hover and "filters on" tints.
 - **Green** (`#0b6a40`, gradient from `#0f7d4c`): The "Do kalendáře" button, the audience badge (green-50 fill, green-700 text), the admission price, and the dot beside "Naposledy aktualizováno" while the data is fresh.
-- **Red** (`#c21d35`, gradient from `#de2b44`): The "Dnes" marker on today's heading, "Zrušit filtry", error messages, and the updated-line dot once a daily scrape has been missed (`isFreshUpdate`, 36 hours).
+- **Red** (`#c21d35`, gradient from `#de2b44`): The "Dnes" marker on today's heading, "Zrušit filtry", error messages, and the updated-line dot once a daily scrape has been missed (`isFreshUpdate`, 36 hours; 2 hours on the weather page, whose data is polled every 15 minutes).
 
 ### Named Rules
 **The Three Signals Rule.** Blue, green and red are the only hues in the interface, and each keeps its meaning everywhere. Don't use red as a general highlight or blue for decoration, and don't add a fourth accent.
@@ -250,8 +250,15 @@ White card of rows divided by hairlines: a 36px muted icon tile, a 13px label (M
 - **Secondary (retry, the empty state's "Zrušit filtry"):** white, 1px line-strong border, 12px radius, blue or red label.
 - Full width and stacked on phones, side by side from 640px.
 
+### Briefing player (`components/BriefingPlayer.tsx`)
+In the header band, opposite the title, on every section: a secondary button (white, 1px line-strong border, 12px radius, 44px, blue 16px semibold "Ranní přehled" with a play or pause icon and the length in ink-3) and a 44px icon button for the transcript ("Přepis", blue-50 fill when open). The transcript opens as a canvas-coloured panel on its own line under the title row, so the band only grows while it is open. The pair is absent unless a briefing exists for today (Prague); it never shows a dead or yesterday's button. While the audio loads the icon is a small blue spinner; after a failure the label becomes "Zkusit znovu". One audio element serves the whole site, so playback continues when the section tab changes. Nothing plays by itself.
+
+### Weather page (`app/(tabs)/pocasi.tsx`)
+The header band is the same, with the third section tab "Počasí" and no filters. Below it, on the canvas, each block is a headline (20px bold) above a white 16px card: the warnings list (a quiet one-line card when nothing applies), "Teď v Karviné" (temperature and sky, then facts in a grid), the next two hours of rain (one sentence and 15-minute bars), the rain radar, then hourly and 7-day forecasts side by side from about 900px and stacked below, and air quality. All of it is neutral: ink on white, grey icon tiles, and no hue marks temperature, rain, air quality or warning level. A graded value is shown by words and by how many steps of a bar are filled (air quality six, warnings three), never by colour, because the three accents each keep one meaning. The hourly forecast is a wrapping grid of twelve hours with a button for twelve more, not a sideways rail. Open question: whether the highest warning level may take the red accent.
+The radar is a cropped 120 × 80 km window of ČHMÚ's frame over a muted ground, with rings every 25 km, a dot for Karviná and a few labelled towns; a transparent frame with no colour means no rain. Play/pause is a 44px button; nothing animates by itself.
+
 ### Navigation
-No tab bar and no persistent header; the list and the calendar are switched with the View Switch in the header band. "Zpět na seznam" with a chevron sits in the detail page's white band. The skip-link ("Přeskočit na obsah") slides in on focus as a blue rounded rectangle with white text. The focus ring is a 2px blue outline, 2px offset, following each element's radius.
+There is no tab bar and no persistent header: the sections (Akce, Zprávy, Počasí) are tabs under the title in the header band, and the list and the calendar are switched with the View Switch in the same band. "Zpět na seznam" with a chevron sits in the detail page's white band. The skip-link ("Přeskočit na obsah") slides in on focus as a blue rounded rectangle with white text. The focus ring is a 2px blue outline, 2px offset, following each element's radius.
 
 ### States
 - **Loading:** a blue spinner and "Načítám události…" in ink-2 on the canvas; more days load with a small blue spinner.

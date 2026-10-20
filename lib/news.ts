@@ -4,6 +4,7 @@ import { toError } from './events';
 import { ymdPragueFromIso, todayPragueYmd } from './formatting';
 import { isNewsCategory, newsCategoryLabel, type NewsCategory } from './newsCategory';
 import { getSupabase } from './supabase';
+import { ZPRAVODAJ_ISSUES, ZPRAVODAJ_SOURCE } from './zpravodaj';
 
 export type NewsItem = {
   id: string;
@@ -41,10 +42,12 @@ export function rowToNews(r: Tables<'news'>): NewsItem {
   };
 }
 
+/** Articles only: the zpravodaj issues are monthly, so they would fall out of the newest rows and are fetched on their own. */
 export async function fetchNews(): Promise<NewsItem[]> {
   const { data, error } = await getSupabase()
     .from('news')
     .select('*')
+    .neq('source', ZPRAVODAJ_SOURCE)
     .order('published_at', { ascending: false })
     .range(0, MAX_ROWS - 1);
   if (error) throw toError(error);
@@ -53,6 +56,22 @@ export async function fetchNews(): Promise<NewsItem[]> {
 
 export function useNews() {
   return useQuery({ queryKey: ['news'], queryFn: fetchNews });
+}
+
+/** The newest issues of Karvinský zpravodaj, newest first; each `url` is the PDF. */
+export async function fetchZpravodaj(): Promise<NewsItem[]> {
+  const { data, error } = await getSupabase()
+    .from('news')
+    .select('*')
+    .eq('source', ZPRAVODAJ_SOURCE)
+    .order('published_at', { ascending: false })
+    .limit(ZPRAVODAJ_ISSUES);
+  if (error) throw toError(error);
+  return data.map(rowToNews);
+}
+
+export function useZpravodaj() {
+  return useQuery({ queryKey: ['zpravodaj'], queryFn: fetchZpravodaj });
 }
 
 /** Whole calendar days (Prague) from `fromYmd` to `toYmd`. */

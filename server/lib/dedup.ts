@@ -8,7 +8,7 @@ import { chatJson, hasOpenRouterKey, warn } from './openrouter';
 
 const SOURCE_PRIORITY: Record<string, number> = {
   'medk': 10, 'kino-centrum': 10, 'rkka': 10, 'hardcafe': 10,
-  'livesport': 8, 'goout-karvina': 7, 'facebook': 5,
+  'livesport': 8, 'hokejbal': 8, 'goout-karvina': 7, 'facebook': 5,
 };
 
 function eventScore(ev: AggregatedEvent): number {

@@ -71,6 +71,34 @@ export const NEWS_SOURCES: NewsSource[] = [
     accept: aboutKarvinaArea,
   },
   {
+    id: 'ceskenoviny',
+    label: 'České noviny',
+    // ČTK's national feed (50 items): only what is about the city itself, not the nearby towns.
+    feedUrl: 'https://www.ceskenoviny.cz/sluzby/rss/cr.php',
+    accept: (item) => scopeOf(item) === 'karvina',
+  },
+  {
+    id: 'hn',
+    label: 'Hospodářské noviny',
+    // The national "Domácí" section: only what is about the city itself, not the nearby towns.
+    feedUrl: 'https://domaci.hn.cz/?m=rss',
+    accept: (item) => scopeOf(item) === 'karvina',
+  },
+  {
+    id: 'denikn',
+    label: 'Deník N',
+    // The national "Česko" section: only what is about the city itself, not the nearby towns.
+    feedUrl: 'https://denikn.cz/cesko/feed/',
+    accept: (item) => scopeOf(item) === 'karvina',
+  },
+  {
+    id: 'lidovky',
+    label: 'Lidovky.cz',
+    // The national feed (30 items): only what is about the city itself, not the nearby towns.
+    feedUrl: 'https://servis.lidovky.cz/rss.aspx?r=ln_lidovky',
+    accept: (item) => scopeOf(item) === 'karvina',
+  },
+  {
     id: 'polar',
     label: 'Polar',
     feedUrl: 'https://polar.cz/rss/karvina.xml',

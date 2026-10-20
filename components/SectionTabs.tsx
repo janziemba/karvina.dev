@@ -1,14 +1,15 @@
 import { Pressable, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 
-export type SectionName = 'akce' | 'zpravy';
+export type SectionName = 'akce' | 'zpravy' | 'pocasi';
 
 const TABS: { section: SectionName; label: string; path: string }[] = [
   { section: 'akce', label: 'Akce', path: '/' },
   { section: 'zpravy', label: 'Zprávy', path: '/zpravy' },
+  { section: 'pocasi', label: 'Počasí', path: '/pocasi' },
 ];
 
-/** The two parts of the site, as tabs under the title. */
+/** The parts of the site, as tabs under the title. */
 export default function SectionTabs({ section }: { section: SectionName }) {
   return (
     <View

@@ -16,7 +16,7 @@ Kam v Karviné is an aggregator of cultural and sports events in Karviná. It co
 
 Two claims together that a single venue site, GoOut, or Facebook cannot truthfully make:
 
-1. Completeness across Karviná: one list merging MěDK, Kina Karviná, the library (RKKA), LiveSport (MFK Karviná, HCB Karviná, JKH GKS Jastrzębie), GoOut, Hard Cafe, and a set of local Facebook pages.
+1. Completeness across Karviná: one list merging MěDK, Kina Karviná, the library (RKKA), LiveSport (MFK Karviná, HCB Karviná, JKH GKS Jastrzębie), Hokejbal.cz (HbK Karviná), GoOut, Hard Cafe, and a set of local Facebook pages.
 2. Noise-free and cleaned up: de-duplicated events, tidied titles and descriptions, AI-assigned category and target audience (children, youth, adults, seniors), and ratings (ČSFD, i-divadlo) where they exist. Local-only, no ads, no feed algorithm.
 
 ## Operating Context
@@ -35,6 +35,8 @@ Two claims together that a single venue site, GoOut, or Facebook cannot truthful
 - Filters: text search, category, audience, date range; state lives in the URL (`hledat`, `kategorie`, `cilovka`, `datum`) so views are linkable.
 - Events are grouped by day; long-running events have their own section; each event has a detail page (`/udalost/[slug]`) and can be exported to a calendar (.ics).
 - Data: Supabase Postgres, table `events`, public read-only via RLS; only the scraper writes.
+- Sections: Akce (`/`, `/kalendar`), Zprávy (`/zpravy`, local news, one line each with a link to the publisher) and Počasí (`/pocasi`). The weather page answers "do I need a jacket or an umbrella, and is the air fine": now, rain in the next two hours, hourly and 7-day forecast, air quality, ČHMÚ warnings and a rain radar. It is live data, not scraped events: the forecast and air quality come straight from Open-Meteo in the browser (free for non-commercial use only; the site must show its CC BY 4.0 credit), the warnings are fetched hourly by the scraper from ČHMÚ, and the radar images load straight from ČHMÚ. Its "last updated" time is the forecast's own, and the page never turns "could not check" into "no warnings".
+- Morning briefing: every morning around 6:00 a 1–2 minute, Czech, radio-style audio summary (today's date, the city's news from yesterday and today, events on today, today's weather, a "Krásný den v Karviné" sign-off) is generated from the data above and played from a button in the header (web only). It is made by a language model from the stored data plus Open-Meteo's forecast and read aloud by a speech model (ElevenLabs v4 Turbo via OpenRouter, about 4–5 cents a day); it is offered only on the day it was made for, and has a text transcript. It leaves out crime and tragedy unless they affect the listeners' day.
 - Open: product name spelling differs between the README ("Kam v Karvině") and the app config ("Kam v Karviné"); the app config form is currently the one users see.
 
 ## Brand Commitments

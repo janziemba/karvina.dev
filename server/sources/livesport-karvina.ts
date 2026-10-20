@@ -29,7 +29,7 @@ const TEAMS: TeamFeed[] = [
     programUrl: 'https://www.livesport.cz/tym/mfk-karvina/dKoDZLRL/program/',
     shortLabel: 'MFK Karviná',
     durationMinutes: 120,
-    homeVenue: 'Městský fotbalový stadion',
+    homeVenue: 'Městský fotbalový stadion Karviná',
     websiteUrl: 'https://www.mfkkarvina.cz/index.asp?cover=nezobrazit',
   },
   {
@@ -37,7 +37,7 @@ const TEAMS: TeamFeed[] = [
     programUrl: 'https://www.livesport.cz/tym/karvina/xb3USRr8/program/',
     shortLabel: 'HCB Karviná',
     durationMinutes: 100,
-    homeVenue: 'Házenkářská hala STARS',
+    homeVenue: 'Házenkářská hala STARS Karviná',
     websiteUrl: 'https://www.hcb-karvina.cz/',
   },
   {
@@ -45,7 +45,7 @@ const TEAMS: TeamFeed[] = [
     programUrl: 'https://www.livesport.cz/tym/jastrzebie/KQjRVGTH/program/',
     shortLabel: 'JKH GKS Jastrzębie',
     durationMinutes: 150,
-    venueNote: 'Domácí zápasy v Karviné (Stonava); tým polské ligy',
+    venueNote: 'Zimní stadion Karviná',
   },
 ];
 

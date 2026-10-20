@@ -143,6 +143,69 @@ describe('region-wide sources (ČT24, iROZHLAS, iDNES)', () => {
   }
 });
 
+describe('České noviny (national feed)', () => {
+  const all = parseRss(fixture('news-ceskenoviny.xml'));
+  const rows = toRows(source('ceskenoviny'), all);
+
+  it('keeps only the items about Karviná out of the national feed', () => {
+    assert.ok(all.length >= 40);
+    assert.ok(rows.length >= 1 && rows.length <= 5, `${rows.length} kept`);
+    assert.ok(rows.every((r) => r.scope === 'karvina' && /karviná|karvinsk/i.test(r.title + (r.summary ?? ''))));
+    assert.ok(rows.some((r) => r.title.startsWith('Senátorem v obvodu Karviná')));
+  });
+
+  it('uses the stable article URL without tracking parameters', () => {
+    for (const r of rows) assert.match(r.guid, /^https:\/\/www\.ceskenoviny\.cz\/zpravy\/\d+$/);
+  });
+});
+
+describe('Hospodářské noviny and Deník N (national feeds)', () => {
+  it('HN: keeps only the items about Karviná and uses the link, because its guid is a hash', () => {
+    const rows = toRows(source('hn'), parseRss(fixture('news-hn.xml')));
+    assert.ok(rows.length >= 1 && rows.length <= 5, `${rows.length} kept`);
+    assert.ok(rows.every((r) => r.scope === 'karvina' && /^https:\/\/domaci\.hn\.cz\/c1-/.test(r.guid)));
+    assert.ok(rows.every((r) => r.image_url?.startsWith('https://img.ihned.cz/')));
+  });
+
+  it('Deník N: every item keeps its own article URL (the guid "?p=123" is not one) and gets the picture from the perex', () => {
+    const items = parseRss(fixture('news-denikn.xml'));
+    assert.ok(items.length >= 30);
+    assert.equal(new Set(items.map((i) => i.guid)).size, items.length, 'one distinct URL per item');
+    for (const i of items) assert.match(i.guid, /^https:\/\/denikn\.cz\/(?:[a-z]+\/)?\d+\/[a-z0-9-]+\/$/);
+    assert.ok(items.every((i) => i.imageUrl?.startsWith('https://img.novydenik.com/')));
+    assert.ok(toRows(source('denikn'), items).every((r) => r.scope === 'karvina'));
+  });
+
+  it('skips an item whose only address is the site itself', () => {
+    const xml = `<rss><channel>
+      <item><title>Bare</title><guid isPermaLink="false">https://example.com/?p=5</guid><link>https://example.com/</link>
+        <pubDate>Sat, 17 Oct 2026 10:00:00 +0200</pubDate></item>
+      <item><title>Article</title><guid isPermaLink="false">https://example.com/?p=6</guid><link>https://example.com/a/b/</link>
+        <pubDate>Sat, 17 Oct 2026 10:00:00 +0200</pubDate></item>
+    </channel></rss>`;
+    assert.deepEqual(parseRss(xml).map((i) => i.guid), ['https://example.com/a/b/']);
+  });
+});
+
+describe('Lidovky.cz (national feed)', () => {
+  const items = parseRss(fixture('news-lidovky.xml'));
+
+  it('uses the article URL for the key like iDNES (same publisher: the guid is only an id) and keeps just Karviná', () => {
+    assert.ok(items.length >= 20);
+    for (const i of items) assert.match(i.guid, /^https:\/\/www\.lidovky\.cz\/.+\.A\d{6}_/);
+    assert.ok(!items.some((i) => i.guid.includes('#') || i.guid.includes('utm_')));
+    const rows = toRows(source('lidovky'), items);
+    assert.ok(rows.length < items.length / 2);
+    assert.ok(rows.every((r) => r.scope === 'karvina'));
+  });
+
+  it('keeps a Karviná story and drops the rest of a national feed', () => {
+    const karvina = { ...items[0], title: 'Senátorem v obvodu Karviná bude Kazík', summary: 'Karviná - Senátorem se stal ředitel divadla.', guid: 'https://www.lidovky.cz/domov/a.A1' };
+    const rows = toRows(source('lidovky'), [items[0], karvina]);
+    assert.deepEqual(rows.map((r) => r.title), ['Senátorem v obvodu Karviná bude Kazík']);
+  });
+});
+
 describe('iDNES guid', () => {
   it('uses the article URL as the key (the feed\'s <guid> is only an id) and drops the tracking fragment', () => {
     for (const r of toRows(source('idnes'), parseRss(fixture('news-idnes.xml')))) {

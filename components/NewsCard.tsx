@@ -7,7 +7,7 @@ import { newsCategoryIcon } from '@/lib/newsCategoryIcon';
 import Badge from './Badge';
 import Poster from './Poster';
 
-const HIDDEN_FROM_READERS = {
+export const HIDDEN_FROM_READERS = {
   accessibilityElementsHidden: true,
   importantForAccessibility: 'no-hide-descendants',
 } as const;
@@ -16,7 +16,7 @@ const HIDDEN_FROM_READERS = {
  * Opens the anchor in a new tab on the web. With `asChild`, `target`/`rel` never reach the DOM through
  * `Pressable`; `hrefAttrs` does, but it is missing from the typings.
  */
-const EXTERNAL_LINK = { hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } as object;
+export const EXTERNAL_LINK = { hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } as object;
 
 /** One article: image, publisher and age, headline, perex. Opens the publisher's page in a new tab. */
 export default function NewsCard({ item }: { item: NewsItem }) {

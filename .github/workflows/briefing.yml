@@ -1,0 +1,46 @@
+name: Morning Briefing
+
+on:
+  schedule:
+    # GitHub's cron is in UTC. 6:00 in Prague is 04:00 UTC in summer time and 05:00 UTC in winter time, so the run is
+    # started at both (plus a third time as a retry) and `yarn briefing` itself decides: it does nothing before 6:00
+    # in Prague and nothing once today's briefing exists. Offset from the full hour, which is the busiest time.
+    # The news was refreshed at :30 and the day's events were scraped the day before at 10:00 UTC; both are current enough.
+    - cron: '20 4 * * *'
+    - cron: '20 5 * * *'
+    - cron: '20 6 * * *'
+  workflow_dispatch:
+
+# Never run two at once; they would both pay for the same speech.
+concurrency:
+  group: briefing
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  briefing:
+    name: Morning briefing → Supabase storage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      # A manual run always makes a new briefing (it skips the "not before 6:00" and "already made today" checks).
+      - name: Make the briefing
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL || secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: yarn briefing ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}

@@ -28,10 +28,11 @@ const MIN_AUDIENCE_CONFIDENCE = 0.5;
  */
 const MIN_REFINE_CONFIDENCE = 0.7;
 
-/** Sources whose events are always of one category (a cinema shows films, LiveSport lists matches). */
+/** Sources whose events are always of one category (a cinema shows films, LiveSport and Hokejbal.cz list matches). */
 const FIXED_CATEGORY: Record<string, EventCategory> = {
   'kino-centrum': 'kino',
   livesport: 'sport',
+  hokejbal: 'sport',
 };
 
 // The option names are the values stored in the database; Jev sees names and descriptions.

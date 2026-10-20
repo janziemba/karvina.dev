@@ -13,7 +13,7 @@ import { chatJson, hasOpenRouterKey, warn } from './openrouter';
  * Sources whose titles are assembled from structured data ("Home – Away" from team names), so there
  * is nothing to clean. The model only "corrects" them (Jastrzebie → Jastřebie, wrong in Czech and Polish).
  */
-const STRUCTURED_TITLE_SOURCES = new Set(['livesport']);
+const STRUCTURED_TITLE_SOURCES = new Set(['livesport', 'hokejbal']);
 
 const TITLE_BATCH = 25;
 const DESC_BATCH = 10;

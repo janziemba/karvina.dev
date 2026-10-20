@@ -19,7 +19,7 @@ export function isNewsCategory(v: unknown): v is NewsCategory {
 }
 
 const LABELS: Record<NewsCategory, string> = {
-  politika: 'Politika a volby',
+  politika: 'Politika',
   mesto: 'Město a rozvoj',
   doprava: 'Doprava',
   krimi: 'Krimi a nehody',

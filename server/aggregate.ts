@@ -14,6 +14,7 @@ import { fetchRkkaEvents } from './sources/rkka';
 import { fetchLivesportKarvinaEvents } from './sources/livesport-karvina';
 import { fetchGooutKarvinaEvents } from './sources/goout-karvina';
 import { fetchHardCafeEvents } from './sources/hardcafe';
+import { fetchHokejbalEvents } from './sources/hokejbal';
 import { fetchFacebookEvents } from './sources/facebook';
 
 type SourceJob = {
@@ -29,6 +30,7 @@ export const SOURCES: SourceJob[] = [
   { id: 'livesport', run: fetchLivesportKarvinaEvents },
   { id: 'goout-karvina', run: fetchGooutKarvinaEvents },
   { id: 'hardcafe', run: fetchHardCafeEvents },
+  { id: 'hokejbal', run: fetchHokejbalEvents },
   { id: 'facebook', run: fetchFacebookEvents, timeoutMs: 180_000 },
 ];
 

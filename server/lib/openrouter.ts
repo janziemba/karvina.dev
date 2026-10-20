@@ -161,6 +161,67 @@ export async function postJson(url: string, body: unknown, opts: PostOptions = {
   throw new OpenRouterError(`OpenRouter request failed after ${maxAttempts} attempts: ${reason}`, { retryable: false });
 }
 
+/**
+ * POSTs JSON and returns the raw bytes of the answer, for endpoints that reply with a file (text-to-speech replies
+ * with audio, not JSON). Retries the same transient failures as `postJson`. A reply is only accepted when its
+ * content type starts with `expectedType`: an error arrives as JSON, sometimes with a 200.
+ */
+export async function postBinary(
+  url: string,
+  body: unknown,
+  expectedType: string,
+  opts: PostOptions = {},
+): Promise<Buffer> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) throw new OpenRouterError('OPENROUTER_API_KEY is not set', { retryable: false });
+
+  const { timeoutMs = 120_000, maxAttempts = 3 } = opts;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://kamvkarvine.cz',
+          'X-Title': 'Kam v Karvine',
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const type = res.headers.get('content-type') ?? '';
+      if (res.ok && type.toLowerCase().startsWith(expectedType)) return Buffer.from(await res.arrayBuffer());
+
+      const text = await res.text();
+      let apiMessage: string | undefined;
+      try {
+        apiMessage = (JSON.parse(text) as { error?: { message?: string } }).error?.message;
+      } catch {
+        // not JSON: the first characters below say what it was
+      }
+      const status = res.ok ? 502 : res.status;
+      const message = apiMessage ?? (res.ok ? `unexpected content type "${type}"` : text.slice(0, 200));
+      const retryable = status === 408 || status === 429 || status >= 500;
+      const err = new OpenRouterError(`HTTP ${status}: ${message}`, {
+        status,
+        retryable,
+        retryAfterMs: parseRetryAfter(res.headers.get('retry-after')),
+      });
+      if (!retryable) throw err;
+      lastError = err;
+    } catch (e) {
+      if (e instanceof OpenRouterError && !e.retryable) throw e;
+      lastError = e;
+    }
+    if (attempt < maxAttempts) await sleep(backoffMs(attempt, lastError));
+  }
+
+  const reason = lastError instanceof Error ? lastError.message : String(lastError);
+  throw new OpenRouterError(`OpenRouter request failed after ${maxAttempts} attempts: ${reason}`, { retryable: false });
+}
+
 // ── Structured chat output ─────────────────────────────────────────────────
 
 const chatResponseSchema = z.object({
@@ -188,6 +249,8 @@ export type ChatJsonOptions<S extends z.ZodType> = {
   /** Identifier for the JSON schema (letters, digits, underscores). */
   schemaName: string;
   model?: string;
+  /** Overrides OPENROUTER_REASONING_EFFORT for this call, for a model that cannot run without reasoning. */
+  reasoningEffort?: string;
   maxTokens?: number;
 };
 
@@ -205,7 +268,7 @@ export async function chatJson<S extends z.ZodType>(opts: ChatJsonOptions<S>): P
   const jsonSchema = z.toJSONSchema(opts.schema) as Record<string, unknown>;
   delete jsonSchema.$schema;
 
-  const effort = process.env.OPENROUTER_REASONING_EFFORT || DEFAULT_REASONING_EFFORT;
+  const effort = opts.reasoningEffort ?? (process.env.OPENROUTER_REASONING_EFFORT || DEFAULT_REASONING_EFFORT);
   const body = {
     model,
     messages: [

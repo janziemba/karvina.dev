@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Head from 'expo-router/head';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PageScrollView } from '@/components/PageScrollView';
 import PageHeader from '@/components/PageHeader';
 import NewsCard from '@/components/NewsCard';
 import TileGrid from '@/components/TileGrid';
+import WebHead from '@/components/WebHead';
+import ZpravodajSection from '@/components/ZpravodajSection';
 import { LoadErrorScreen, LoadingScreen } from '@/components/ScreenState';
 import {
   NO_NEWS_FILTERS,
@@ -14,6 +15,7 @@ import {
   newsFiltersFromParams,
   newsFiltersToParams,
   useNews,
+  useZpravodaj,
   type NewsFilters,
   type NewsItem,
 } from '@/lib/news';
@@ -22,14 +24,11 @@ import { CANVAS, SURFACE } from '@/lib/theme';
 const NO_NEWS: NewsItem[] = [];
 const PAGE_SIZE = 20;
 
-/** `<Head>` only works on the web; on iOS/Android `expo-router/head` throws (see the event detail screen). */
-function WebHead({ children }: { children: ReactNode }) {
-  return Platform.OS === 'web' ? <Head>{children}</Head> : null;
-}
-
 /** Local news, newest first. Each card links to the article on the publisher's site. */
 export default function NewsScreen() {
   const { isLoading, error, data, refetch, isRefetching } = useNews();
+  // Not needed to show the page: while it loads, or if it fails, the section is simply absent.
+  const { data: issues } = useZpravodaj();
   const [shown, setShown] = useState(PAGE_SIZE);
   const news = data ?? NO_NEWS;
   const params = useLocalSearchParams();
@@ -49,6 +48,8 @@ export default function NewsScreen() {
     [news, filters.nearby],
   );
   const filtered = useMemo(() => applyNewsFilters(news, filters), [news, filters]);
+  // The magazine is not an article with a topic or a source, so a search or filter hides it (like the long-running events).
+  const showZpravodaj = !filters.search && !filters.category.length && !filters.source.length && !filters.dateRange;
 
   const lastUpdated = useMemo(
     () => news.reduce((latest, n) => (n.updatedAt > latest ? n.updatedAt : latest), ''),
@@ -89,6 +90,12 @@ export default function NewsScreen() {
         />
 
         <View className="w-full max-w-5xl self-center px-4">
+          {showZpravodaj && issues?.length ? (
+            <View className="mt-5">
+              <ZpravodajSection issues={issues} />
+            </View>
+          ) : null}
+
           {news.length === 0 ? (
             <View className="py-16" accessibilityLiveRegion="polite" aria-live="polite">
               <Text className="text-center font-sans text-base text-ink-2">Zatím nejsou žádné zprávy.</Text>

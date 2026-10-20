@@ -14,7 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PageScrollView, type PageScrollRef } from '@/components/PageScrollView';
 import { useLocalSearchParams, router, Link } from 'expo-router';
-import Head from 'expo-router/head';
 import { GestureViewer } from 'react-native-gesture-image-viewer';
 import { useEvent, useRelatedEvents } from '@/lib/events';
 import { categoryLabel, categoryIcon } from '@/lib/eventCategory';
@@ -41,6 +40,7 @@ import Badge from '@/components/Badge';
 import EventCard from '@/components/EventCard';
 import Poster from '@/components/Poster';
 import TileGrid from '@/components/TileGrid';
+import WebHead from '@/components/WebHead';
 
 function truncate(s: string, n: number): string {
   const clean = s.replace(/\s+/g, ' ').trim();
@@ -53,14 +53,6 @@ function externalDomain(url: string): string {
   } catch {
     return '';
   }
-}
-
-/**
- * `<Head>` (title/meta tags) only matters on the web. On iOS/Android `expo-router/head` throws unless a
- * hosted `origin` is configured for Handoff in the native build, which made every detail screen crash.
- */
-function WebHead({ children }: { children: ReactNode }) {
-  return Platform.OS === 'web' ? <Head>{children}</Head> : null;
 }
 
 const HIDDEN = { 'aria-hidden': true } as object;

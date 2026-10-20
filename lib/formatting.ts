@@ -45,10 +45,52 @@ export function formatUpdatedAt(iso: string): string {
 /** The scrape runs once a day, so data older than this means at least one run is missing. */
 const FRESH_FOR_MS = 36 * 3_600_000;
 
-/** Whether the last scrape is recent enough to call the list current. */
-export function isFreshUpdate(iso: string, now: Date = new Date()): boolean {
+/** Whether the last scrape is recent enough to call the list current; `maxAgeMs` is for faster-moving data. */
+export function isFreshUpdate(iso: string, now: Date = new Date(), maxAgeMs: number = FRESH_FOR_MS): boolean {
   const t = new Date(iso).getTime();
-  return !Number.isNaN(t) && now.getTime() - t < FRESH_FOR_MS;
+  return !Number.isNaN(t) && now.getTime() - t < maxAgeMs;
+}
+
+const pragueWallClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Prague',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function wallClockParts(ms: number): Record<string, string> {
+  const parts: Record<string, string> = {};
+  for (const p of pragueWallClock.formatToParts(new Date(ms))) parts[p.type] = p.value;
+  return parts;
+}
+
+/** The wall clock in Prague as `YYYY-MM-DDTHH:mm`, the shape weather APIs return with `timezone=Europe/Prague`. */
+export function pragueLocalNow(now: Date = new Date()): string {
+  const p = wallClockParts(now.getTime());
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** Prague's offset from UTC, in ms, at the given instant (1 h in winter, 2 h in summer). */
+function pragueOffsetMs(utcMs: number): number {
+  const p = wallClockParts(utcMs);
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  return asUtc - Math.floor(utcMs / 60_000) * 60_000;
+}
+
+/**
+ * A Prague wall-clock time without an offset (`2026-10-18T13:45`) as an ISO instant. `new Date()` would read
+ * such a string in the browser's own time zone, so it is converted here instead.
+ */
+export function pragueLocalToIso(local: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local);
+  if (!m) return '';
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  // The offset depends on the instant we are looking for, so settle it in two steps (also right around a DST change).
+  const guess = wall - pragueOffsetMs(wall);
+  return new Date(wall - pragueOffsetMs(guess)).toISOString();
 }
 
 /** "1 akce", "3 akce", "12 akcí". */

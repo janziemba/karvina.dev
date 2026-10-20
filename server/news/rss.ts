@@ -46,6 +46,11 @@ function canonicalUrl(u: URL): string {
   return clean.href;
 }
 
+/** The first `<img src>` inside a feed field that holds HTML (Deník N puts its picture there). */
+function firstImage(html: string): string | undefined {
+  return cheerio.load(`<div>${html}</div>`)('img').first().attr('src');
+}
+
 /** Items of an RSS 2.0 feed. Entries without a title, a usable URL or a valid date are skipped. */
 export function parseRss(xml: string): RssItem[] {
   const $ = cheerio.load(xml, { xml: true });
@@ -54,16 +59,28 @@ export function parseRss(xml: string): RssItem[] {
   $('item').each((_, el) => {
     const item = $(el);
     const title = squash(item.children('title').text());
-    const url = httpUrl(item.children('guid').text()) ?? httpUrl(item.children('link').text());
+    const guid = item.children('guid');
+    // A guid that says it is not a permalink is only an id (Deník N: "?p=123", HN: a hash, iDNES: "A261016_…").
+    const guidIsUrl = guid.attr('isPermaLink')?.toLowerCase() !== 'false';
+    const url =
+      (guidIsUrl ? httpUrl(guid.text()) : undefined) ?? httpUrl(item.children('link').text()) ?? httpUrl(guid.text());
     const published = new Date(item.children('pubDate').text().trim());
     if (!title || !url || Number.isNaN(published.getTime())) return;
+    const articleUrl = canonicalUrl(url);
+    // A bare address ("https://denikn.cz/") is a site, not an article, and would make every item the same row.
+    if (new URL(articleUrl).pathname === '/') return;
 
-    const image = httpUrl(item.children('enclosure').attr('url') ?? item.children('media\\:content').attr('url'));
+    const image = httpUrl(
+      item.children('enclosure').attr('url') ||
+        item.children('media\\:content').attr('url') ||
+        item.children('image\\:image').children('image\\:url').text().trim() ||
+        firstImage(item.children('description').text()),
+    );
 
     items.push({
       title,
       summary: cut(plainText(item.children('description').text())),
-      guid: canonicalUrl(url),
+      guid: articleUrl,
       publishedAt: published.toISOString(),
       imageUrl: image?.href,
       categories: item
