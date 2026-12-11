@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { formatUpdatedAt, isFreshUpdate } from '@lib/formatting';
 import { filtersToParams, type Filters } from '@lib/filters';
+import type { NewsFilters, NewsItem } from '@lib/news';
 import BriefingPlayer from './BriefingPlayer';
 import FilterBar from './FilterBar';
+import NewsFilterBar from './NewsFilterBar';
 import SectionTabs from './SectionTabs';
 import ViewSwitch, { type ViewName } from './ViewSwitch';
 
@@ -17,6 +19,15 @@ type EventsProps = {
   visibleCount: number;
 };
 
+type NewsProps = {
+  section: 'zpravy';
+  filters: NewsFilters;
+  onFiltersChange: (f: NewsFilters) => void;
+  /** Articles allowed by the surroundings switch, before the other filters. */
+  inScope: NewsItem[];
+  visibleCount: number;
+};
+
 /** The weather page has nothing to filter. */
 type WeatherProps = { section: 'pocasi' };
 
@@ -24,7 +35,7 @@ type Props = {
   lastUpdated: string;
   /** How old `lastUpdated` may be and still count as fresh; the default suits the daily event scrape. */
   freshForMs?: number;
-} & (EventsProps | WeatherProps);
+} & (EventsProps | NewsProps | WeatherProps);
 
 const TAGLINES = {
   akce: 'Akce z celé Karviné na jednom místě.',
@@ -34,7 +45,7 @@ const TAGLINES = {
 
 /**
  * The white band on top of every page: title, freshness and the Akce / Zprávy / Počasí tabs. The events pages
- * add their list/calendar switch and the filters.
+ * add their list/calendar switch and the filters, the news page its filters.
  */
 export default function PageHeader(props: Props) {
   const { section, lastUpdated, freshForMs } = props;
@@ -87,6 +98,15 @@ export default function PageHeader(props: Props) {
               totalCount={props.totalCount}
               visibleCount={props.visibleCount}
               hideDates={props.view === 'kalendar'}
+            />
+          </div>
+        ) : props.section === 'zpravy' ? (
+          <div className="mt-4" role="region" aria-label="Filtry zpráv">
+            <NewsFilterBar
+              filters={props.filters}
+              onChange={props.onFiltersChange}
+              inScope={props.inScope}
+              visibleCount={props.visibleCount}
             />
           </div>
         ) : null}
