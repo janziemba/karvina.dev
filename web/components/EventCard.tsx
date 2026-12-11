@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import type { EventRow } from '@lib/types';
 import { categoryLabel, categoryIcon } from '@lib/eventCategory';
@@ -11,10 +13,12 @@ type Props = {
   event: EventRow;
   showDate?: boolean;
   replace?: boolean;
+  /** Called just before the card navigates (by mouse, touch or keyboard); the list uses it to remember its scroll. */
+  onOpen?: () => void;
 };
 
 /** One event as a horizontal card: poster, then when and where, title, badges. */
-export default function EventCard({ event, showDate, replace }: Props) {
+export default function EventCard({ event, showDate, replace, onOpen }: Props) {
   const cat = event.category;
   const aud = event.targetAudience;
   const CategoryIcon = categoryIcon(cat);
@@ -33,6 +37,7 @@ export default function EventCard({ event, showDate, replace }: Props) {
     <Link
       href={`/udalost/${event.slug}`}
       replace={replace}
+      onClick={onOpen}
       aria-label={labelParts.join(', ')}
       className="flex min-h-30 flex-1 overflow-hidden rounded-2xl border border-line bg-surface hover:border-blue-200 active:bg-blue-50"
     >

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Figtree } from 'next/font/google';
 import NavTracker from '@/components/NavTracker';
+import Providers from '@/components/Providers';
 import './globals.css';
 
 // Figtree with the Czech diacritics (latin-ext). One variable font file per weight is not needed here: the browser
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Přeskočit na obsah
         </a>
         <NavTracker />
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

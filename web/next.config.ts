@@ -17,6 +17,14 @@ const config: NextConfig = {
     resolveAlias: { 'lucide-react-native': 'lucide-react' },
   },
   outputFileTracingRoot: repoRoot,
+  // The shared hooks in ../lib read these two straight from `process.env` (Expo inlines `EXPO_PUBLIC_*` itself), and
+  // some of them run in the browser (news, weather warnings, briefing). Next inlines only `NEXT_PUBLIC_*`, so the two
+  // public values are named here, one by one. Never spread `process.env` or the root `.env` into this object: it
+  // ends up in the client bundle, and the root `.env` holds the secret keys.
+  env: {
+    EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  },
 };
 
 export default config;

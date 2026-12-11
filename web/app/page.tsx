@@ -1,21 +1,25 @@
+import { Suspense } from 'react';
 import { fetchUpcomingEvents } from '@lib/events';
-import EventCard from '@/components/EventCard';
-import TileGrid from '@/components/TileGrid';
+import { NO_FILTERS } from '@lib/filters';
+import { todayPragueYmd } from '@lib/formatting';
+import { DAYS_PER_PAGE, buildListModel, lastUpdatedOf } from '@/lib/listModel';
+import EventsScreen, { EventsStatic } from '@/components/EventsScreen';
 
+// The scraper refreshes the data once a day: the page is rendered at most every five minutes.
 export const revalidate = 300;
 
-/** Stand-in for the list page, which is not part of the pilot: a way into the event pages (and back out of them). */
-export default async function PilotIndex() {
-  const events = (await fetchUpcomingEvents()).slice(0, 12);
+export default async function EventsPage() {
+  const events = await fetchUpcomingEvents();
+  const lastUpdated = lastUpdatedOf(events);
+
+  // The filters are in the URL and a cached page cannot read them, so the HTML holds the unfiltered list (first days
+  // only, to keep it small); the browser then draws the real screen from `events`.
+  const model = buildListModel(events, NO_FILTERS, todayPragueYmd());
+  const staticModel = { ...model, dayGroups: model.dayGroups.slice(0, DAYS_PER_PAGE) };
+
   return (
-    <main id="obsah" className="mx-auto w-full max-w-5xl px-4 py-8">
-      <h1 className="font-sans-bold text-[28px] leading-8.5 tracking-tight">Pilot: stránka události v Next.js</h1>
-      <p className="mt-1 mb-6 font-sans text-sm text-ink-3">Nejbližších {events.length} událostí; seznam a kalendář nejsou součástí pilotu.</p>
-      <TileGrid label="Nejbližší události">
-        {events.map((e) => (
-          <EventCard key={e.id} event={e} />
-        ))}
-      </TileGrid>
-    </main>
+    <Suspense fallback={<EventsStatic model={staticModel} lastUpdated={lastUpdated} />}>
+      <EventsScreen events={events} lastUpdated={lastUpdated} />
+    </Suspense>
   );
 }
