@@ -1,11 +1,10 @@
-# Pilot: stránka události v Next.js
+# Zkouška: web Kam v Karviné v Next.js
 
-Zkouška, jak by vypadal přepis webu z Expo na Next.js. Přepsaná je jediná stránka, `/udalost/[slug]`, včetně souvisejících
-termínů. Seznam, kalendář, zprávy a počasí se nepřepisovaly. `app/page.tsx` je jen nouzový rozcestník, aby se do stránek
-událostí dalo proklikat a zase se vrátit.
-
-**Pilot obchází zámek na heslo (`SiteLock`) a nesmí se nasazovat.** Je to zkouška na větvi, ne součást nasazení.
-Kořenový `yarn typecheck`, `yarn test` i `eas-deploy.yml` ho ignorují (`web` je v `exclude` kořenového `tsconfig.json`).
+Přepis celého webu z Expo na Next.js 16, zatím jen jako zkouška na větvi. Přepsané je všechno, co návštěvník vidí:
+seznam (`/`), kalendář (`/kalendar`), zprávy (`/zpravy`), počasí (`/pocasi`), stránka události (`/udalost/[slug]`),
+hlavička, záložky, filtry a přehrávač ranního přehledu. **Zámek na heslo (`SiteLock`) se nepřepisoval a zkouška ho
+obchází, takže se nesmí nasazovat.** Kořenový `yarn typecheck`, `yarn test` i `eas-deploy.yml` složku `web/` ignorují
+(je v `exclude` kořenového `tsconfig.json`).
 
 ## Spuštění
 
@@ -17,89 +16,135 @@ grep '^EXPO_PUBLIC_SUPABASE' ../.env > .env.local
 yarn build && yarn start -p 3100    # nebo `yarn dev`
 ```
 
-Příklad: <http://localhost:3100/udalost/hexe-magicky-svet-cc156f7e> (slug se mění s daty, vezměte libovolný z rozcestníku).
-
 ## Co se sdílí s Expo appkou
 
-Kód z `../lib` se importuje přímo (`@lib/*`): `events` (dotazy do Supabase), `formatting`, `ics`, `venueAddress`, `theme`,
-`types`, `eventCategory`, `targetAudience`. Dvě poslední importují ikony z `lucide-react-native`; web je dostane z
-`lucide-react` přes alias v `next.config.ts` a `tsconfig.json` (stejné názvy i props), takže soubory zůstaly beze změny.
-Ve `../` se nezměnilo nic kromě `tsconfig.json` (`exclude`) a `.gitignore` (`.next/`, `web/next-env.d.ts`, `*.tsbuildinfo`).
+Kód z `../lib` se importuje přímo (`@lib/*`): dotazy do Supabase a hooky pro zprávy, počasí, varování a briefing,
+filtry, formátování, kalendář, radar, `.ics`. `eventCategory.ts`, `targetAudience.ts`, `weatherIcon.ts` a
+`newsCategoryIcon.ts` importují ikony z `lucide-react-native`; web je dostane z `lucide-react` přes alias v
+`next.config.ts` a `tsconfig.json` (stejné názvy i props). Ve `../` se nezměnilo nic kromě `tsconfig.json` (`exclude`) a
+`.gitignore` (`.next/`, `web/next-env.d.ts`, `*.tsbuildinfo`).
 
-## Co pilot ověřil
+Dvě podmínky, aby to fungovalo:
 
-- `og:title`, `og:description` a `og:image` jsou v syrovém HTML (`curl`), tedy náhledy sdílených odkazů fungují.
-- Neexistující událost vrací **HTTP 404** s `noindex`. Zastaralý slug se starým názvem a platným id se najde (stejně jako v Expo).
-- Stránky se cachují 5 minut (`x-nextjs-cache: MISS` 230 ms, potom `HIT` 1,5 ms).
-- Vzhled: stejné výšky stránek jako v Expo na 390 i 1280 px, liší se jen 0,2–0,4 % pixelů, rozptýlených po celé stránce (nejspíš vykreslení písma z jiných souborů Figtree; po pixelech jsem to neprocházel).
-- Chování: lightbox (Esc, návrat fokusu, zámek scrollu, zoom dvojklikem), stažení `.ics` se správným časem, skutečné odkazy
-  `<a target="_blank" rel="noopener">`, „Zpět na seznam“ (historie i přímé otevření), obnovení scrollu seznamu.
-- Server v `TZ=Pacific/Auckland` vykreslí stejná data jako v Praze (`úterý 15. 12. · 20:00`).
-- Plakáty: portrétní (poměr 0,56), velmi široký (2,52) i landscape mají stejně velký rám a stejnou výšku stránky jako v Expo
-  (ořez poměru stran funguje); portrétní plakát se na 1280 px liší v 1 % pixelů, protože se velký obrázek (1080×1920) při
-  zmenšení převzorkuje jinak. Selhání načtení obrázku: stejná výška stránky jako v Expo, ikona kategorie jako náhrada.
-- Výpadek databáze (simulovaný proxy, která vrací 503): HTTP 500, chyba se necachuje a „Zkusit znovu“ po zotavení načte
-  událost bez přenačtení stránky.
-- `yarn dev`: bez varování a chyb v konzoli (včetně hydratace) na seznamu, dvou událostech a při otevření/zavření lightboxu.
-- Klíče Supabase nejsou v klientském balíčku. JS stránky: 146 kB gzip. Pro orientaci celá Expo appka: 877 kB gzip (z buildu
-  `dist/` ze 20. 10. 2026, tedy starého), ale to je celý web najednou, takže to není srovnání jedna ku jedné.
+- **`@tanstack/react-query` není v `web/package.json`.** Hooky v `../lib` a `Providers` ve `web/` se musí dostat na jednu
+  kopii balíčku (jinak „No QueryClient set“); najdou ji v kořenovém `node_modules`.
+- **Dva veřejné klíče Supabase jsou pojmenovaně v `env:` v `next.config.ts`**, protože Next vkládá do prohlížeče jen
+  `NEXT_PUBLIC_*` a hooky ve `../lib` čtou `process.env.EXPO_PUBLIC_*`. Tyto dvě hodnoty (URL a publishable klíč) jsou tedy
+  záměrně v klientském balíčku, jako v Expo. Nikdy tam nedávat celé `process.env` ani kořenový `.env` (jsou v něm tajné klíče).
+
+## Jak je to rozdělené mezi server a prohlížeč
+
+| Stránka | Server (ISR, 5 min) | Prohlížeč |
+| --- | --- | --- |
+| `/`, `/kalendar` | načte události, do HTML dá první dny / aktuální měsíc **bez filtrů** | vykreslí živou obrazovku z dat, která dostal, s filtry z URL |
+| `/zpravy` | načte články a čísla Zpravodaje, do HTML dá 20 nejnovějších bez filtrů | totéž |
+| `/udalost/[slug]` | celá stránka včetně `og:` tagů, skutečný 404 | lightbox, `.ics`, zpět |
+| `/pocasi` | jen obal a stav načítání | Open-Meteo, ČHMÚ a radar jako v Expo |
+
+Filtry jsou v URL (`?kategorie=…`) a cachovaná stránka je nezná. Proto je `useSearchParams` pod `Suspense`: v HTML je
+kopie bez filtrů, prohlížeč ji po načtení nahradí živou verzí. Změny filtrů, měsíce a dne jdou přes `history.replaceState`
+(Next je promítne do `useSearchParams`), nic se nenaviguje a nic se znovu nenačítá. Počasí zůstává v prohlížeči
+záměrně: kdyby se Open-Meteo volalo ze serveru, mění se, kdo požadavky posílá (a v HTML by byla předpověď, což dnes není).
+
+## Co bylo ověřeno
+
+Každá stránka se porovnala s Expo (Playwright, 390 a 1280 px) a prošla testy chování; skripty jsou jen v dočasném adresáři,
+v repu nejsou.
+
+- **Vzhled:** stejné výšky stránek a polohy nadpisů jako v Expo (kromě radaru, viz níže); liší se 0,2–1,5 % pixelů, nejspíš
+  vykreslení písma a převzorkování obrázků (po pixelech jsem to neprocházel).
+- **HTML bez JavaScriptu:** `og:` tagy události, skutečný 404 s `noindex`, události v seznamu a kalendáři, články ve zprávách.
+- **Filtry v URL** u seznamu, kalendáře i zpráv (chip, hledání, „Zrušit filtry“, reload s URL, přepínač seznam/kalendář nese filtry);
+  rychlé psaní do hledání neztrácí znaky; postupné načítání dnů; po návratu z detailu zůstanou načtené dny i scroll
+  (odkazem i tlačítkem Zpět v prohlížeči).
+- **Cachovaná stránka z „včerejška“** (hodiny prohlížeče posunuté o den): po načtení správné „Dnes“, včerejší události pryč,
+  tečka čerstvosti zčervená, žádná chyba hydratace; u zpráv se stáří řídí hodinami prohlížeče.
+- **Počasí:** hodiny 12→24, přehrávání radaru, odkazy, legenda podle šířky, výpadek Open-Meteo a „Zkusit znovu“.
+- **Výpadek databáze** u stránky události: HTTP 500, chyba se necachuje, `retry()` po zotavení načte data.
+- **Prahy šířky:** výška stránek a polohy nadpisů se srovnaly s Expo o jeden pixel pod i nad každým odvozeným prahem (451/452,
+  519/520, 575/576, 591/592, 639/640, 671/672, 767/768, 935/936) a na dalších šířkách od 360 do 1024 px (seznam, kalendář, zprávy,
+  počasí, událost). Skoky výšky nastávají v obou aplikacích při stejné šířce.
+- **Stavy mimo výchozí zobrazení** (390 a 1280 px, výšky shodné): filtry v URL u seznamu, kalendáře i zpráv, otevřený Zpravodaj
+  s A4 obálkami, otevřené dlouhodobé akce, „Dalších 12 hodin“, hledání bez výsledků, vybraný den v kalendáři.
+- **Přehrávač ranního přehledu** (s namockovaným dnešním `latest.json`): tlačítka mají shodné rozměry a titulek na 390, 519, 520 a
+  1280 px (přepnutí na „Ranní přehled“ přesně na 520), shodný přepis, přehrání a pauza, zvuk přežije přepnutí Akce → Zprávy.
+- **Výstrahy ČHMÚ a výhled deště** (mock souboru výstrah: platná výstraha + předběžné varování, zastaralý soubor, chybějící
+  soubor; mock srážek v odpovědi Open-Meteo): shodné výšky bloků a shodný text.
+- **Regrese stránky události** po všech změnách (lightbox, `.ics`, odkazy, zpět, související termíny): beze změny, stejné rozdíly pixelů.
+- **Celý web projitý** (záložky, přepínač, filtry, události tam a zpět): žádná chyba ani 404 v konzoli. `yarn dev` bez varování
+  na všech trasách. Kořenový `app/error.tsx` zkoušen při simulovaném výpadku databáze ve vývojovém režimu (HTTP 500, po zotavení
+  „Zkusit znovu“ načte seznam bez přenačtení stránky).
+- **Velikost JS** před událostí `load` (gzip): seznam a kalendář 269 kB, zprávy 257 kB, počasí 234 kB, událost 153 kB.
+  Celá Expo appka: 877 kB (čerstvý export, jeden balíček pro všechny stránky; po načtení se v Next dotáhne ještě prefetch dalších tras).
+- Build a server v `TZ=Pacific/Auckland` (tam je už sobota 12.) vyrobí HTML seznamu a kalendáře shodné s pražským: „pátek 11. prosince“,
+  shodné do posledního znaku; stránka události vykreslí pražský čas.
+- **Klíče:** v klientském balíčku jsou jen dvě záměrně vložené veřejné hodnoty; hodnoty tajných klíčů z kořenového `.env`
+  (hledáno podle hodnoty) tam nejsou, ani názvy `service_role`, `OPENROUTER`, `ELEVENLABS` (řetězec `sb_secret_` je v kódu
+  `supabase-js`, který kontroluje předponu klíče).
 
 ## Záludnosti, na které jsme narazili
 
 1. **`revalidate` samo nestačí.** Na dynamické trase nedělá nic, dokud stránka nemá `generateStaticParams` (stačí `return []`).
-   Bez něj měly všechny odpovědi `Cache-Control: no-store` a každá návštěva volala Supabase.
-2. **`loading.tsx` by z 404 udělal 200.** Po zahájení streamování už stavový kód nejde změnit. Segment události ho proto nemá,
-   takže při přechodu na stránku není skeleton, prohlížeč počká na server (~0,1–0,2 s).
-3. **404 se cachuje 5 minut** (i neexistující slugy, každý dostane vlastní záznam v cache). Událost, která se objeví do 5 minut
-   po dotazu na její adresu, se do té doby zobrazí jako 404. Před nasazením rozmyslet.
-4. **Funkce se nedají předat z serverové komponenty do klientské.** Ikony se tedy nepředávají jako komponenty, `Poster` bere
-   hotový prvek `fallback`.
-5. **`router.canGoBack()` v prohlížeči není.** `history.length` počítá i weby, odkud návštěvník přišel. `NavTracker` počítá
-   stránky navštívené v appce (30 řádků). Slabé místo: přímé otevření + „Další termíny“ (`replace`) napočítá 2 a tlačítko
-   by pak vedlo ven z webu. Vzácné, ale existuje.
-6. **Sdílený kód mimo adresář vyžaduje `turbopack.root` na kořen repa**, takže bundler sleduje celé repo (včetně `ios/` a
-   kořenového `node_modules`). Sdílený `lib/events.ts` navíc bere `@tanstack/react-query` a `@supabase/supabase-js` z kořenového
-   `node_modules`, takže by na CI/Vercelu musel být nainstalovaný i kořen. Skutečná migrace by měla `lib/` vyčlenit do balíčku
-   (workspace) a rozdělit `events.ts` na dotazy bez hooků a hooky. Stejně tak `eventCategory.ts`, `targetAudience.ts` a
-   `listPosition.ts` míchají popisky s React Native importy.
-7. **Výchozí chování React Native se liší od HTML**: `View` je sloupcový flex (každý `div` s `flex-row`/`items-center`/`gap-*` musí
-   mít `flex`), `Text` nemá sémantiku (musí se vybrat `h1`/`h2`/`p`/`span`), `numberOfLines` je `line-clamp`,
-   `onLayout` (TileGrid) je container query, `useWindowDimensions` (Poster) jsou CSS proměnné a `md:`.
-8. **Font**: Expo má pro každou tloušťku zvláštní rodinu. Třídy `font-sans-medium/semibold/bold` zůstaly (`@utility`
-   v `globals.css`), ale míří na jednu Figtree se správnou tloušťkou.
-9. **`reset()` v `error.tsx` data nenačte znovu**, jen znovu vykreslí chybový výstup. Pro „Zkusit znovu“ je správné `retry()`
-   (Next 16.5; zjištěno z dokumentace a ověřeno simulovaným výpadkem, první verze pilotu používala `reset`).
-10. **`next dev` zapisuje do složky `AGENTS.md`** s pokyny pro AI agenty (dva bloky: `agentRules` a `agentUpgrade`). V
-   `next.config.ts` je obojí vypnuté, aby pilot nezanechával soubory, které nikdo nenapsal.
-11. **Dvě drobná zlepšení oproti Expo**: odkazy jsou skutečné `<a>` (funguje prostřední tlačítko a „kopírovat adresu“) a
-   lightbox je nativní `<dialog>` (fokus a Esc zdarma).
+2. **`loading.tsx` by z 404 udělal 200** (po zahájení streamování nejde stavový kód změnit). Segment události ho nemá.
+3. **404 se cachuje 5 minut**, i neexistující slugy (každý dostane vlastní záznam). Před nasazením rozmyslet.
+4. **Funkce se nedají předat z serverové komponenty do klientské** (ikony se předávají jako hotový prvek, `Poster` bere `fallback`).
+5. **Hodnota importovaná z modulu s `'use client'` je na serveru odkaz, ne hodnota.** `PAGE_SIZE` ze `NewsScreen` udělal
+   `slice(0, NaN)`, takže v HTML nebyl ani jeden článek, bez chyby a bez varování. Konstanty patří do běžného modulu.
+6. **`reset()` v `error.tsx` data nenačte znovu**, jen znovu vykreslí chybový výstup. Pro „Zkusit znovu“ je správné `retry()`.
+7. **Sdílený `lib/` čte čas sám** (`dayHeadingPrague`, `dateRangeBounds` volají `new Date()`) a nejde mu předat `now`. Proto se
+   živá obrazovka vykresluje v prohlížeči a server posílá jen kopii bez filtrů. HTML tak ukazuje den serveru, dokud se stránka
+   nenačte (cachované HTML může být staré hodiny i dny: `stale-while-revalidate` je rok). **Stejná latentní vada je na stránce
+   události: „Další termíny“ filtruje server podle svého „dnes“ a nepřekreslují se.**
+8. **Ovládané pole vázané na URL ztrácí znaky.** Next aplikuje `replaceState` v přechodu (po ~10 ms), takže `SearchField` drží
+   vlastní text a za URL se řídí jen při změně zvenčí.
+9. **`router.canGoBack()` v prohlížeči není.** `NavTracker` (30 řádků) počítá stránky navštívené v appce. Slabé místo: přímé
+   otevření a pak „Další termíny“ (`replace`) napočítá 2 a tlačítko by vedlo ven z webu.
+10. **Sdílený kód mimo adresář vyžaduje `turbopack.root` na kořen repa**, takže bundler sleduje celé repo (včetně `ios/`).
+    Skutečná migrace by měla `lib/` vyčlenit do balíčku (workspace) a rozdělit `events.ts` (dotazy bez hooků + hooky) a
+    soubory míchající popisky s React Native (`eventCategory`, `targetAudience`, `listPosition`, `weatherIcon`, `newsCategoryIcon`).
+11. **Logika, která v Expo žije uvnitř obrazovek, se musela zkopírovat** (`groupByDay`, výpočet měsíce a dne v kalendáři do
+    `web/lib/listModel.ts` a `calendarModel.ts`); pro skutečné sdílení by ji bylo potřeba vytáhnout do `lib/`.
+12. **Výchozí chování React Native se liší od HTML:** `View` je sloupcový flex (každý `div` s `flex-row`/`items-center`/`gap-*` musí
+    mít `flex`), `Text` nemá sémantiku, `numberOfLines` je `line-clamp`. Past: `span` v `span` ve flexu dostane řádek se zděděnou
+    výškou (štítek „Dnes“ byl o 2 px vyšší), proto jeden prvek s `leading-*`.
+13. **Každé `onLayout` se stalo CSS:** container queries pro počty sloupců (prahy odvozené z vnitřní šířky, protože `onLayout`
+    vrací šířku včetně okrajů a odsazení) a radar jako box s poměrem stran a vrstvami v procentech. Expo radar je kvůli tomu o 1–2 px
+    širší než jeho karta (neodečítá 2 px okraje); Next vychází o tolik nižší. Je to neškodné.
+14. **`EventCard` je klientská komponenta** kvůli zapamatování scrollu před odchodem ze seznamu (`onOpen`); celý seznam tak jde i do
+    klientského JS. HTML `/` má 258 kB (45 kB gzip), protože události jdou v datech stránky a navíc v kopii bez filtrů.
+15. **`next dev` zapisuje do složky `AGENTS.md`** s pokyny pro AI agenty. V `next.config.ts` je vypnuté (`agentRules` a
+    `experimental.agentUpgrade`).
+16. **Štítek se v Expo nezalamuje, v HTML ano.** Když se štítek („Krimi a nehody“) nevejde do úzkého sloupce karty, React Native ho
+    nechá přetéct do odsazení, kdežto HTML zalomí popisek na druhý řádek (+16 px na kartě). Řeší `whitespace-nowrap`. Projevilo se
+    jen na 672 px u zpráv; sweep přes šířky takové věci chytá, dva snímky 390 a 1280 ne.
+17. **Hluboký odkaz na filtr bliká.** `/?kategorie=kino` nebo `/kalendar?mesic=…` ukáže nejdřív HTML bez filtrů a po načtení se přepne
+    na filtrovanou verzi (Expo do té doby ukazuje spinner).
+18. **Build potřebuje dosažitelný Supabase a obě proměnné.** `/`, `/kalendar` a `/zpravy` se předrenderují při buildu (a `env:` se vkládá
+    při buildu), takže build bez databáze selže.
+19. Drobná zlepšení oproti Expo: odkazy jsou skutečné `<a>` (funguje prostřední tlačítko a „kopírovat adresu“), lightbox je nativní
+    `<dialog>` a na kartu v seznamu se dá přejít i klávesnicí se zapamatováním scrollu.
 
-## Neověřeno
+## Neověřeno a nepřepsáno
 
-- Vše běželo jen v Chromiu (Playwright). Safari, Firefox a skutečný telefon ne.
-- Lightbox: zkoušeno Esc, tlačítko zavřít, dvojklik a návrat fokusu, vše na desktopu. Zavření kliknutím na pozadí a dotykové
-  gesto (dvojité klepnutí, pinch) ne, `touch-manipulation` a nativní pinch jsou jen předpoklad.
-- Čtečka obrazovky a klávesnice (kromě Esc a fokusu v lightboxu).
+- Vše běželo jen v Chromiu. Safari, Firefox a skutečný telefon ne. Lightbox: zavření kliknutím na pozadí a dotyková gesta ne.
+- Přehrávání briefingu proběhlo s vyrobeným tichým souborem (WAV pod názvem `.mp3`), ne se skutečným MP3 od ElevenLabs.
+- Výstrahy a výhled deště jsou ověřené jen přes mock (skutečná výstraha dnes neplatí).
+- Čtečka obrazovky a klávesnice jen v lightboxu (Esc, fokus).
+- **`SiteLock`** a vzhled stránky 404 (dnes výchozí stránka Next). **Náhledy odkazů a heslo se přetahují:** zámek na serveru
+  (middleware) by znamenal, že crawler (Facebook, Messenger, iMessage) stránku neuvidí a og tagy nepomůžou. Rozhodnutí je na vás:
+  veřejné stránky událostí a heslo na zbytku, nebo vše pod heslem a bez náhledů.
+- Zastaralý slug se vykreslí pod starou adresou; lepší by bylo přesměrování (301) a `canonical`.
+- Nasazení (Vercel), CI brána (typecheck, test, build) pro `web/`, `sitemap`/`robots`, regresní sada Playwright v repu.
+- Počasí v HTML: server posílá jen stav načítání (viz výše).
 
-## Nepřepsáno / otevřené
+## Čas a odhad zbytku
 
-- `SiteLock` (viz výše). **Náhledy odkazů a heslo se přetahují:** zámek na serveru (middleware) by znamenal, že crawler
-  (Facebook, Messenger, iMessage) stránku neuvidí, takže bez og tagů zůstane to, kvůli čemu se Next přepisuje. Rozhodnutí je
-  na vás: veřejné stránky událostí s heslem jen na ostatních částech, nebo vše pod heslem a bez náhledů.
-- Zastaralý slug se vykreslí pod starou adresou. Lepší by byl přesměrování (301) na kanonickou, a `canonical` v metadatech.
-- Seznam s postupně načítanými dny (`lib/listPosition.ts` ukládá, co už bylo načteno) se bude muset přepsat i v Next.
-- Další části (seznam + filtry v URL, kalendář, zprávy, počasí s dotazy z prohlížeče, přehrávač briefingu) nejsou vůbec
-  zkoušené.
+Naměřeno podle hodin na stroji (jen práce agenta, bez vašeho čtení a rozhodování): událost 15:39 → 16:02 (první verze
+15:49), základ + seznam (začátek mezi 16:02 a 16:08) → 16:20, kalendář 16:24, zprávy 16:29, počasí 16:33. Tedy asi **55 minut od prvního souboru po
+celý přepsaný web**, včetně ověřování a oprav (`retry`, ISR, `PAGE_SIZE`, štítek „Dnes“); dalších asi 25 minut zabralo
+dodatečné ověřování (prahy šířek, přehrávač, stavy, výstrahy) a oprava štítků. Přepsáno 3 475 řádků UI (Expo: 4 115,
+z toho `SiteLock` 104 a `PageScrollView` s `WebHead` 149 se do DOM nepřenáší) plus 180 řádků pomocných modulů.
 
-## Odhad zbytku
-
-Naměřeno: od prvního souboru po první commit to trvalo asi 10 minut a s ověřováním a opravami, které z něj vyplynuly
-(`retry`, `AGENTS.md`, ISR), asi 25 minut práce agenta. Přepsáno bylo 913 řádků Expo kódu (stránka + `Poster`, `Badge`,
-`EventCard`, `TileGrid`, `WebHead`, `PageScrollView`) na 941 řádků Next kódu, tedy zhruba 1:1. UI má celkem asi 4,1 tis.
-řádků, zbývá kolem 3,2 tis.
-
-Lineární přepočet vychází na asi hodinu a půl práce agenta. **Tak to nebude**: tahle stránka byla ze všech nejvhodnější pro
-server (čtení dat podle adresy, žádný stav). Seznam s filtry v URL a postupným načítáním dnů, kalendář, počasí s dotazy z
-prohlížeče a přehrávač briefingu jsou práce se stavem v klientovi a vyžadují rozhodnutí (kdo drží stav filtrů, co se cachuje,
-jak se chová zámek). Můj tip je **půl až jeden pracovní den práce agenta plus vaše kontrola a rozhodnutí**, ale je to tip,
-ne měření: vychází z jedné stránky, která byla navíc nejlehčí.
+Zbývá to, co je „produkce“, ne přepis: rozhodnutí o hesle a náhledech, `SiteLock` podle něj, vyčlenění `lib/` do balíčku,
+nasazení a CI, Safari/Firefox/telefon, stránka 404, `sitemap`. Můj tip je **půl až jeden pracovní den práce agenta plus vaše
+kontrola** (kontrola vizuálu a rozhodnutí tvoří většinu), ale je to tip, ne měření.
