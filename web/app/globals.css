@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+/* Design tokens, copied from ../global.css (and DESIGN.md). Change both together. */
+@theme inline {
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f3f5f8;
+  --color-surface: #ffffff;
+  --color-muted: #eef1f5;
+  --color-line: #e3e7ed;
+  --color-line-strong: #d3d9e2;
+  --color-field: #858fa2;
+  --color-ink: #0f172a;
+  --color-ink-2: #475467;
+  --color-ink-3: #5f6b7e;
+
+  --color-blue-50: #eef3ff;
+  --color-blue-100: #dce6ff;
+  --color-blue-200: #bccfff;
+  --color-blue-500: #2f62ea;
+  --color-blue-600: #1f4fd6;
+  --color-blue-700: #1a42b4;
+
+  --color-green-50: #e7f6ee;
+  --color-green-600: #0f7d4c;
+  --color-green-700: #0b6a40;
+
+  --color-red-500: #de2b44;
+  --color-red-600: #c21d35;
+}
+
+/* The Expo app has one font file per weight, so its classes name the weight: keep the names. */
+@utility font-sans-medium {
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+@utility font-sans-semibold {
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+@utility font-sans-bold {
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+
+/* From ../app/+html.tsx. */
+@layer base {
+  body {
+    /* Every weight is its own face of one family: never fake bold or italics on top. */
+    font-synthesis: none;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid #1f4fd6;
+    outline-offset: 2px;
+  }
+  a {
+    color: inherit;
+  }
+  /* A modal dialog does not stop the page behind it from scrolling. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 9999;
+  padding: 10px 16px;
+  background: #1f4fd6;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 12px;
+  transform: translateY(-150%);
+  transition: transform 0.15s ease-out;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #1f4fd6;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
