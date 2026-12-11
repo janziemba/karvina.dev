@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
 
-// The pilot imports the Expo app's framework-free code from ../lib (events, formatting, ics, …), so the bundler's
+// The app imports the Expo app's framework-free code from ../lib (events, formatting, ics, …), so the bundler's
 // root has to be the repo root: Turbopack does not resolve files outside of it.
 const repoRoot = path.resolve(process.cwd(), '..');
 
@@ -14,7 +14,14 @@ const config: NextConfig = {
     root: repoRoot,
     // ../lib/eventCategory.ts and targetAudience.ts import their icons from lucide-react-native. The web build gets
     // the same icons from lucide-react (same names, same size/color props), so those files are reused unchanged.
-    resolveAlias: { 'lucide-react-native': 'lucide-react' },
+    resolveAlias: {
+      'lucide-react-native': 'lucide-react',
+      // The shared code in ../lib imports these two packages. Pinned to this app's own copies, so that ../lib and web/
+      // use the same one (a second copy of react-query means "No QueryClient set") and so that nothing is looked up in
+      // the repo root: on Vercel only web/ is installed there.
+      '@tanstack/react-query': './node_modules/@tanstack/react-query',
+      '@supabase/supabase-js': './node_modules/@supabase/supabase-js',
+    },
   },
   outputFileTracingRoot: repoRoot,
   // The shared hooks in ../lib read these two straight from `process.env` (Expo inlines `EXPO_PUBLIC_*` itself), and

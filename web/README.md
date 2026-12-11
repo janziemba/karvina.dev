@@ -1,10 +1,9 @@
-# Zkouška: web Kam v Karviné v Next.js
+# Web Kam v Karviné v Next.js
 
-Přepis celého webu z Expo na Next.js 16, zatím jen jako zkouška na větvi. Přepsané je všechno, co návštěvník vidí:
-seznam (`/`), kalendář (`/kalendar`), zprávy (`/zpravy`), počasí (`/pocasi`), stránka události (`/udalost/[slug]`),
-hlavička, záložky, filtry a přehrávač ranního přehledu. **Zámek na heslo (`SiteLock`) se nepřepisoval a zkouška ho
-obchází, takže se nesmí nasazovat.** Kořenový `yarn typecheck`, `yarn test` i `eas-deploy.yml` složku `web/` ignorují
-(je v `exclude` kořenového `tsconfig.json`).
+Přepis celého webu z Expo na Next.js 16, zatím na větvi a nenasazený. Přepsané je všechno, co návštěvník vidí: seznam (`/`),
+kalendář (`/kalendar`), zprávy (`/zpravy`), počasí (`/pocasi`), stránka události (`/udalost/[slug]`), hlavička, záložky, filtry
+a přehrávač ranního přehledu. Web je **za heslem na serveru** (viz „Heslo“); původní `SiteLock` z Expo se nepřenáší. Kořenový
+`yarn typecheck`, `yarn test` i `eas-deploy.yml` složku `web/` ignorují (je v `exclude` kořenového `tsconfig.json`).
 
 ## Spuštění
 
@@ -13,6 +12,8 @@ cd web
 yarn install
 # .env.local: jen dvě veřejné hodnoty z kořenového .env (Next kořenový .env nečte, tajné klíče sem nepatří)
 grep '^EXPO_PUBLIC_SUPABASE' ../.env > .env.local
+echo 'WEBSITE_PASSWORD=zvolte-heslo' >> .env.local   # bez něj je web zamčený a nedá se přihlásit
+# (pro vývoj bez hesla místo toho: echo 'SITE_ACCESS=public' >> .env.local)
 yarn build && yarn start -p 3100    # nebo `yarn dev`
 ```
 
@@ -26,11 +27,50 @@ filtry, formátování, kalendář, radar, `.ics`. `eventCategory.ts`, `targetAu
 
 Dvě podmínky, aby to fungovalo:
 
-- **`@tanstack/react-query` není v `web/package.json`.** Hooky v `../lib` a `Providers` ve `web/` se musí dostat na jednu
-  kopii balíčku (jinak „No QueryClient set“); najdou ji v kořenovém `node_modules`.
+- **`@tanstack/react-query` a `@supabase/supabase-js` jsou ve `web/package.json` a `../lib` je bere odtud** (`resolveAlias` v
+  `next.config.ts` a `paths` v `tsconfig.json`). Hooky v `../lib` a `Providers` ve `web/` se musí dostat na jednu kopii
+  `react-query` (jinak „No QueryClient set“) a nic se nehledá v kořenovém `node_modules`, který na Vercelu není nainstalovaný.
+  Ověřeno kopií repa bez kořenového `node_modules` a bez kořenového `.env`: `yarn install --frozen-lockfile` a `yarn build` ve
+  `web/` prošly a stránky fungují.
 - **Dva veřejné klíče Supabase jsou pojmenovaně v `env:` v `next.config.ts`**, protože Next vkládá do prohlížeče jen
   `NEXT_PUBLIC_*` a hooky ve `../lib` čtou `process.env.EXPO_PUBLIC_*`. Tyto dvě hodnoty (URL a publishable klíč) jsou tedy
   záměrně v klientském balíčku, jako v Expo. Nikdy tam nedávat celé `process.env` ani kořenový `.env` (jsou v něm tajné klíče).
+
+## Heslo
+
+Web je soukromý. Hlídá ho `proxy.ts` (dříve `middleware`) na serveru, **dřív než se vykreslí stránka nebo se vrátí cachovaná
+kopie**, takže bez cookie nedostane návštěvník nic: ani HTML, ani data, ani náhled odkazu (crawler Facebooku nebo iMessage dostane
+přesměrování na přihlášení). Na rozdíl od `SiteLock` v Expo, který jen schoval obrazovku v prohlížeči.
+
+- Přihlašovací stránka `/prihlaseni` (server action), po přihlášení návrat na původní adresu i s dotazem. Cookie `kvk_gate` je
+  `httpOnly`, `SameSite=Lax`, 30 dní a obsahuje HMAC hesla, ne heslo. Změna `WEBSITE_PASSWORD` odhlásí všechny.
+- **`WEBSITE_PASSWORD`** (běhová proměnná, nesmí být `NEXT_PUBLIC_*` ani v `env:`) je heslo. Bez ní je web zamčený úplně
+  (nezamyká se „na otevřeno“). `SITE_ACCESS=public` bránu vypne a web otevře; mění se při buildu (`robots.txt` a `noindex` v
+  metadatech), takže po přepnutí je potřeba nové nasazení.
+- Dokud je soukromý: hlavička `X-Robots-Tag: noindex, nofollow` na každé odpovědi, `robots.txt` s `Disallow: /` a `noindex` v metadatech.
+- **Čeho se to netýká:** data jsou v Supabase čitelná veřejným klíčem (jako dosud, klíč je v balíčku záměrně), brána chrání web, ne
+  databázi. **Chybí omezení počtu pokusů**: server action jen zdržuje chybné pokusy o 0,4 s; sdílené počítadlo v serverless prostředí
+  není. Jedno sdílené heslo, žádní jednotliví uživatelé.
+- Na Vercelu **Hobby neexistuje Password Protection** ([placené rozšíření Pro](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/password-protection)),
+  proto je brána v aplikaci. Vercel Authentication (přihlášení účtem Vercelu) je zdarma na všech plánech, ale vstoupí jen členové týmu.
+
+## Nasazení na Vercel (Hobby) a doména karvina.dev
+
+Vercel MCP v tomhle prostředí nebyl k dispozici, kroky jsou proto ručně. Postup:
+
+1. **Projekt:** Import z GitHubu, **Root Directory `web`**, Framework Preset Next.js, Node 22 (z `engines`), volba „Include source files
+   outside of the Root Directory“ zapnutá (u nových projektů je výchozí; `web/` čte `../lib`). Install a build příkazy nechat výchozí.
+2. **Proměnné** (Production i Preview): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (potřebuje už build) a
+   `WEBSITE_PASSWORD` (stejné heslo jako dosud). `SITE_ACCESS` nenastavovat.
+3. **Region funkcí** nastavit blízko Supabase projektu (server volá databázi při každém sestavení a obnovení cache).
+4. **Ověřit na adrese `*.vercel.app`:** bez cookie přesměrování na `/prihlaseni`, po přihlášení všechny stránky.
+5. **Doména:** v projektu přidat `karvina.dev`, u registrátora nastavit záznamy přesně podle hodnot, které Vercel u domény ukáže (A pro
+   apex, CNAME pro `www`), odstranit staré AAAA, u Cloudflare vypnout proxy. `.dev` je (podle mých znalostí) jen HTTPS, takže chyba v DNS
+   vypadá jako web, který se nenačítá.
+6. **Až potom** vypnout `eas-deploy.yml` (jinak se po každém pushi nasazuje i starý web) a případně nechat běžet scrapery v GitHub Actions
+   (na hostingu webu nezávisí).
+7. **Čeho si všimnout:** Vercel sám nespouští `yarn test` ani typecheck kořene; nechte GitHub Actions jako povinnou kontrolu na `main`.
+   Build potřebuje dosažitelný Supabase. Hobby je jen pro nekomerční použití ([Terms](https://vercel.com/legal/terms)).
 
 ## Jak je to rozdělené mezi server a prohlížeč
 
@@ -60,6 +100,11 @@ v repu nejsou.
 - **Cachovaná stránka z „včerejška“** (hodiny prohlížeče posunuté o den): po načtení správné „Dnes“, včerejší události pryč,
   tečka čerstvosti zčervená, žádná chyba hydratace; u zpráv se stáří řídí hodinami prohlížeče.
 - **Počasí:** hodiny 12→24, přehrávání radaru, odkazy, legenda podle šířky, výpadek Open-Meteo a „Zkusit znovu“.
+- **Heslová brána** (produkční build, testovací heslo): bez cookie 307 na `/prihlaseni` s `noindex` pro každou stránku včetně stránky
+  události a včetně předrenderovaných; chybné heslo = hláška a žádná cookie, správné = návrat na původní adresu s dotazem; cookie je
+  `httpOnly`/`Lax`/30 dní a není to heslo; vymyšlená cookie neprojde; přesměrování mimo web (`//evil`, `https://evil`, `/\evil`) se
+  zablokuje; po zahřátí cache stejná adresa bez cookie pořád přesměruje; bez `WEBSITE_PASSWORD` je zamčeno vše; se `SITE_ACCESS=public`
+  se nic neptá; statické soubory a `robots.txt` zůstávají otevřené. Celý web po přihlášení bez chyby v konzoli.
 - **Výpadek databáze** u stránky události: HTTP 500, chyba se necachuje, `retry()` po zotavení načte data.
 - **Prahy šířky:** výška stránek a polohy nadpisů se srovnaly s Expo o jeden pixel pod i nad každým odvozeným prahem (451/452,
   519/520, 575/576, 591/592, 639/640, 671/672, 767/768, 935/936) a na dalších šířkách od 360 do 1024 px (seznam, kalendář, zprávy,
@@ -130,9 +175,10 @@ v repu nejsou.
 - Přehrávání briefingu proběhlo s vyrobeným tichým souborem (WAV pod názvem `.mp3`), ne se skutečným MP3 od ElevenLabs.
 - Výstrahy a výhled deště jsou ověřené jen přes mock (skutečná výstraha dnes neplatí).
 - Čtečka obrazovky a klávesnice jen v lightboxu (Esc, fokus).
-- **`SiteLock`** a vzhled stránky 404 (dnes výchozí stránka Next). **Náhledy odkazů a heslo se přetahují:** zámek na serveru
-  (middleware) by znamenal, že crawler (Facebook, Messenger, iMessage) stránku neuvidí a og tagy nepomůžou. Rozhodnutí je na vás:
-  veřejné stránky událostí a heslo na zbytku, nebo vše pod heslem a bez náhledů.
+- **Náhledy odkazů nefungují, dokud je web za heslem** (rozhodnuto: web je soukromý). `og:` tagy jsou připravené a v HTML se objeví,
+  jakmile se nastaví `SITE_ACCESS=public`. Vzhled stránky 404 je dnes výchozí stránka Next.
+- Brána je zkoušená lokálně (produkční build, Playwright), ne na Vercelu; chování `proxy` před cachí CDN na Vercelu jsem neověřil, jen
+  podle dokumentace Next, že běží před vykreslením.
 - Zastaralý slug se vykreslí pod starou adresou; lepší by bylo přesměrování (301) a `canonical`.
 - Nasazení (Vercel), CI brána (typecheck, test, build) pro `web/`, `sitemap`/`robots`, regresní sada Playwright v repu.
 - Počasí v HTML: server posílá jen stav načítání (viz výše).

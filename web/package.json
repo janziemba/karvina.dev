@@ -2,7 +2,7 @@
   "name": "kamvkarvine-web-pilot",
   "version": "0.0.0",
   "private": true,
-  "description": "Pilot: the event detail page of Kam v Karviné in Next.js. Not deployed; shares ../lib with the Expo app.",
+  "description": "Kam v Karviné in Next.js. Not deployed yet; shares ../lib with the Expo app.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,10 +10,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.117.3",
+    "@tanstack/react-query": "^5.104.1",
+    "lucide-react": "^1.90.0",
     "next": "^16.5.1",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "lucide-react": "^1.90.0"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -23,5 +25,8 @@
     "postcss": "^8.5.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
