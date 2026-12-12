@@ -36,12 +36,29 @@ const config: NextConfig = {
   // the password gate like the rest (proxy.ts). Its page, scripts and data are checked on every visit (a 304 when
   // unchanged), so that an update never mixes new scripts with old data; the figures (240 MB, they do not change) are
   // kept for a week.
+  //
+  // Phones get the façade pictures at most 1024 px wide (public/3d-lite, made by scripts/karvina-3d-lite.mjs). The page
+  // loads all 50 of them as uncompressed textures, about 0.9 GB of GPU memory, and a Safari tab on an iPhone is killed
+  // by iOS well before that (no error, "A problem repeatedly occurred"). A rewrite before the files are looked up, by
+  // User-Agent, leaves the page's own code and URLs as they are. (An iPad that asks for the desktop site gets the full-size ones.)
   async rewrites() {
-    return [{ source: '/3d', destination: '/3d/index.html' }];
+    return {
+      beforeFiles: [
+        {
+          source: '/3d/tex/facade/:file',
+          has: [{ type: 'header' as const, key: 'user-agent', value: '.*(iPhone|iPod|Android|Mobile).*' }],
+          destination: '/3d-lite/tex/facade/:file',
+        },
+      ],
+      afterFiles: [{ source: '/3d', destination: '/3d/index.html' }],
+      fallback: [],
+    };
   },
   async headers() {
     const cache = (source: string, value: string) => ({ source, headers: [{ key: 'Cache-Control', value }] });
     return [
+      // the same URL answers differently for phones, so a shared cache must not mix the two
+      { source: '/3d/tex/facade/:file', headers: [{ key: 'Vary', value: 'User-Agent' }] },
       cache('/3d', 'no-cache'),
       cache('/3d/:path((?!humans/).*)', 'no-cache'),
       cache('/3d/humans/:path*', 'public, max-age=604800'),
