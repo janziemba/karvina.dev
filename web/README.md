@@ -72,6 +72,25 @@ Vercel MCP v tomhle prostředí nebyl k dispozici, kroky jsou proto ručně. Pos
 7. **Čeho si všimnout:** Vercel sám nespouští `yarn test` ani typecheck kořene; nechte GitHub Actions jako povinnou kontrolu na `main`.
    Build potřebuje dosažitelný Supabase. Hobby je jen pro nekomerční použití ([Terms](https://vercel.com/legal/terms)).
 
+## Karviná 3D na `/3d`
+
+3D model a hra Karviné je statická stránka (Three.js, bez Reactu) v `public/3d`, na adrese `/3d`. Do Nextu se nezapojuje:
+`next.config.ts` jen přepisuje `/3d` na `/3d/index.html` a nastavuje cache. Je za heslem jako zbytek webu (`proxy.ts`).
+
+- **Aktualizace:** po nové verzi projektu (`Karvina-3D/vytvor-web.py` vytvoří `~/Downloads/Karvina-3D-web`) spustit ve `web/`
+  `node scripts/karvina-3d.mjs` (případně s cestou ke složce jako argumentem), pak commit a push. Skript zkopíruje jen změněné
+  soubory, smaže ty, které ve zdroji už nejsou, vynechá `.htaccess`, `_headers` a `NAHRAT-NA-WEB.txt` a do `index.html` vloží
+  `<base href="/3d/">`. Bez něj by relativní cesty stránky (`js/…`, `data/…`) na `/3d` bez lomítka mířily do kořene webu.
+- **Cache:** stránka, skripty a data se ověřují při každé návštěvě (při beze změny jen 304), aby se po aktualizaci nemíchaly nové
+  skripty se starými daty; postavy (`humans/`, 240 MB, nemění se) se drží týden.
+- **Velikost:** asi 270 MB ve 216 souborech, největší soubor má 10 MB (GitHub odmítá nad 100 MB). Návštěvník na počítači stáhne
+  postupně až asi 280 MB, na telefonu asi 140 MB. Hobby má 100 GB Fast Data Transfer za měsíc a po překročení Vercel pozastaví
+  celý účet, tedy i ostatní stránky. Za heslem to nehrozí; před zveřejněním webu (`SITE_ACCESS=public`) postavy zmenšit nebo je
+  dát na jiný hosting.
+- **Živé autobusy z ODIS** a skutečný pohled Google tu nejsou (stránka je zapíná jen na `localhost`).
+- Ověřeno produkčním buildem (`next build` + `next start`, Playwright): bez cookie přesměrování na přihlášení, s cookie se stránka
+  i hra načtou, typy souborů (i `.wasm`) a hlavičky cache sedí, `/3d/` přesměruje na `/3d`. Na Vercelu neověřeno.
+
 ## Jak je to rozdělené mezi server a prohlížeč
 
 | Stránka | Server (ISR, 5 min) | Prohlížeč |

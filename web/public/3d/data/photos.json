@@ -1,0 +1,727 @@
+{
+"photos": [
+{
+"id": "zamek",
+"at": [
+-24,
+74
+],
+"cam": [
+-25,
+45
+],
+"asp": 2.705,
+"full": false,
+"strip": 0.2,
+"eaveV": 0,
+"size": [
+800,
+562
+],
+"title": "Karviná, Fryštát, zámek (1).JPG",
+"author": "Michal Klajban",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Fryštát,_zámek_(1).JPG"
+},
+{
+"id": "fara",
+"at": [
+-134,
+59
+],
+"cam": [
+-102,
+45
+],
+"asp": 2.9,
+"full": true,
+"eaveV": 0,
+"size": [
+800,
+600
+],
+"title": "Karviná, Fryštát, fara (1).JPG",
+"author": "Michal Klajban",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Fryštát,_fara_(1).JPG"
+},
+{
+"id": "nadrazi",
+"at": [
+-1019,
+-192
+],
+"cam": [
+-940,
+-175
+],
+"c": [
+-1019,
+-172
+],
+"only": true,
+"asp": 3.013,
+"full": false,
+"eaveV": 0.065,
+"size": [
+800,
+573
+],
+"title": "Karviná hlavní nádraží, přes autobusové nádraží.jpg",
+"author": "ŠJů",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná_hlavní_nádraží,_přes_autobusové_nádraží.jpg"
+},
+{
+"id": "nam4",
+"at": [
+-49,
+7
+],
+"cam": [
+-23,
+23
+],
+"asp": 1.14,
+"full": true,
+"eaveV": 0.235,
+"size": [
+800,
+945
+],
+"title": "2012 Karwina, Frysztat, Masarykovo náměstí 4, Kamienica.jpg",
+"author": "Marcin Konsek",
+"license": "CC BY-SA 4.0",
+"source": "https://commons.wikimedia.org/wiki/File:2012_Karwina,_Frysztat,_Masarykovo_náměstí_4,_Kamienica.jpg"
+},
+{
+"id": "lotty",
+"at": [
+23,
+39
+],
+"cam": [
+-30,
+24
+],
+"asp": 3.664,
+"full": true,
+"eaveV": 0,
+"size": [
+800,
+537
+],
+"title": "2013 Karwina, Frysztat, Lottyhaus.jpg",
+"author": "Hons084",
+"license": "CC BY-SA 4.0",
+"source": "https://commons.wikimedia.org/wiki/File:2013_Karwina,_Frysztat,_Lottyhaus.jpg"
+},
+{
+"id": "radnice",
+"at": [
+65,
+35
+],
+"cam": [
+80,
+34
+],
+"c": [
+70,
+30.5
+],
+"asp": 0.876,
+"full": false,
+"strip": 0.47,
+"align": "left",
+"eaveV": 0,
+"size": [
+800,
+600
+],
+"title": "Karviná, Fryštát, radnice (3).JPG",
+"author": "Michal Klajban",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Fryštát,_radnice_(3).JPG"
+},
+{
+"id": "nam3",
+"cam": [
+-59.6,
+44.5
+],
+"asp": 1.605,
+"full": false,
+"eaveV": 0,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo náměstí 3 (1).JPG",
+"author": "Michal Klajban",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_náměstí_3_(1).JPG",
+"at": [
+-74.7,
+40.8
+],
+"strict": true
+},
+{
+"id": "n34",
+"at": [
+39.7,
+-43.6
+],
+"cam": [
+36.1,
+-28.5
+],
+"strict": true,
+"asp": 1.03,
+"full": true,
+"eaveV": 0.1285,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 34.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._34.JPG"
+},
+{
+"id": "n35",
+"at": [
+53.3,
+-40.4
+],
+"cam": [
+49.8,
+-25.3
+],
+"strict": true,
+"asp": 1.5347,
+"full": true,
+"eaveV": 0.1,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 35.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._35.JPG"
+},
+{
+"id": "n36",
+"at": [
+67.1,
+-37.2
+],
+"cam": [
+63.6,
+-22.1
+],
+"strict": true,
+"asp": 1.0517,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Masarykovo nám. 36.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Masarykovo_nám._36.JPG"
+},
+{
+"id": "n38",
+"at": [
+88.5,
+-32.1
+],
+"cam": [
+85.6,
+-16.9
+],
+"strict": true,
+"asp": 0.6446,
+"full": true,
+"eaveV": 0.121,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 38.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._38.JPG"
+},
+{
+"id": "n39",
+"at": [
+98.2,
+-30.1
+],
+"cam": [
+94.7,
+-15.0
+],
+"strict": true,
+"asp": 0.9423,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 39.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._39.JPG"
+},
+{
+"id": "n33",
+"at": [
+30.5,
+-45.9
+],
+"cam": [
+26.7,
+-30.8
+],
+"strict": true,
+"asp": 0.4531,
+"full": true,
+"eaveV": 0.1,
+"size": [
+800,
+600
+],
+"title": "Masarykovo náměstí 33-2.jpg",
+"author": "Ikcur",
+"license": "CC BY-SA 4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Masarykovo_náměstí_33-2.jpg"
+},
+{
+"id": "n67",
+"at": [
+101.9,
+-5.7
+],
+"cam": [
+87.5,
+-11.3
+],
+"strict": true,
+"asp": 0.6932,
+"full": true,
+"eaveV": 0.18,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 67.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._67.JPG"
+},
+{
+"id": "n69",
+"at": [
+99.2,
+1.0
+],
+"cam": [
+84.9,
+-5.1
+],
+"strict": true,
+"asp": 0.473,
+"full": true,
+"eaveV": 0.147,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 69.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._69.JPG"
+},
+{
+"id": "n8",
+"at": [
+-18.7,
+-19.2
+],
+"cam": [
+-4.9,
+-12.2
+],
+"strict": true,
+"asp": 0.7209,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Masarykovo náměstí 8, penzion Aldo.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Masarykovo_náměstí_8,_penzion_Aldo.JPG"
+},
+{
+"id": "n25",
+"at": [
+-25.3,
+-63.9
+],
+"cam": [
+-32.3,
+-50.0
+],
+"strict": true,
+"asp": 1.7917,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 25.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._25.JPG"
+},
+{
+"id": "n28",
+"at": [
+-8.6,
+-56.5
+],
+"cam": [
+-13.0,
+-41.7
+],
+"strict": true,
+"asp": 0.7825,
+"full": true,
+"eaveV": 0.108,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 28.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._28.JPG"
+},
+{
+"id": "n29",
+"at": [
+2.1,
+-53.4
+],
+"cam": [
+-2.2,
+-38.5
+],
+"strict": true,
+"asp": 0.9716,
+"full": true,
+"eaveV": 0.075,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo nám. 29.JPG",
+"author": "Hellooo",
+"license": "Public domain",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_nám._29.JPG"
+},
+{
+"id": "n92",
+"at": [
+53.5,
+20.6
+],
+"cam": [
+56.0,
+5.3
+],
+"strict": true,
+"asp": 0.7305,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo náměstí 29.JPG",
+"author": "Michal Klajban",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_náměstí_29.JPG"
+},
+{
+"id": "n93",
+"at": [
+44.7,
+19.2
+],
+"cam": [
+47.1,
+3.9
+],
+"strict": true,
+"asp": 0.5474,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Karviná, Masarykovo náměstí 30.JPG",
+"author": "Michal Klajban",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karviná,_Masarykovo_náměstí_30.JPG"
+},
+{
+"id": "n9",
+"at": [
+-14.2,
+-28.6
+],
+"cam": [
+-0.2,
+-21.9
+],
+"strict": true,
+"asp": 0.8455,
+"full": true,
+"eaveV": 0.395,
+"size": [
+800,
+600
+],
+"title": "Karviná, Fryštát, knihovna (1).JPG",
+"author": "Michal Klajban",
+"license": "CC BY-SA 3.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karvin%C3%A1,_Fry%C5%A1t%C3%A1t,_knihovna_(1).JPG"
+},
+{
+"id": "n6",
+"at": [
+-27.1,
+-2.9
+],
+"cam": [
+-13.3,
+4.2
+],
+"strict": true,
+"asp": 2.5755,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Karviná - Masarykovo náměstí - View West.jpg",
+"author": "Txllxt TxllxT",
+"license": "CC BY-SA 4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karvin%C3%A1_-_Masarykovo_n%C3%A1m%C4%9Bst%C3%AD_-_View_West.jpg"
+},
+{
+"id": "n71",
+"at": [
+96.7,
+7.3
+],
+"cam": [
+82.1,
+2.0
+],
+"strict": true,
+"asp": 0.6198,
+"full": true,
+"eaveV": 0.0,
+"size": [
+800,
+600
+],
+"title": "Karviná - Masarykovo náměstí - View NE on Town Hall Tower.jpg",
+"author": "Txllxt TxllxT",
+"license": "CC BY-SA 4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Karvin%C3%A1_-_Masarykovo_n%C3%A1m%C4%9Bst%C3%AD_-_View_NE_on_Town_Hall_Tower.jpg"
+},
+{
+"id": "n72",
+"at": [
+92.4,
+17.9
+],
+"cam": [
+77.7,
+12.9
+],
+"strict": true,
+"asp": 0.9528,
+"full": true,
+"eaveV": 0.206,
+"size": [
+800,
+600
+],
+"title": "2012 Karwina, Frysztat, Ratusz 01.jpg",
+"author": "Marcin Konsek",
+"license": "CC BY-SA 4.0",
+"source": "https://commons.wikimedia.org/wiki/File:2012_Karwina,_Frysztat,_Ratusz_01.jpg"
+}
+],
+"reference": [
+{
+"use": "Façades of blocks of flats: the tiles in tex/panel/ are drawn (make_panels_drawn.py) after these photographs - their colours, bays, window sizes and spacing; no part of any picture is in the model.",
+"source": "Wikimedia Commons",
+"licence": "CC BY-SA 4.0",
+"files": [
+{
+"title": "Orlová, Masarykova třída 08.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Masarykova_třída_08.jpg"
+},
+{
+"title": "Karviná 11.jpg",
+"author": "RomanLindner",
+"url": "https://commons.wikimedia.org/wiki/File:Karviná_11.jpg"
+},
+{
+"title": "Ludgeřovice 05-2025, Hlučínská, panelový dům.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Ludgeřovice_05-2025,_Hlučínská,_panelový_dům.jpg"
+},
+{
+"title": "Orlová, Masarykova třída 03.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Masarykova_třída_03.jpg"
+}
+]
+},
+{
+"use": "Colours of the blocks of flats: the pairs of wall colours were read off these photographs; no part of any picture is in the model.",
+"source": "Wikimedia Commons",
+"licence": "CC BY-SA 4.0",
+"files": [
+{
+"title": "Orlová, Masarykova třída 03.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Masarykova_třída_03.jpg"
+},
+{
+"title": "Orlová, Masarykova třída 05.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Masarykova_třída_05.jpg"
+},
+{
+"title": "Orlová, Masarykova třída 06.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Masarykova_třída_06.jpg"
+},
+{
+"title": "Orlová, Masarykova třída 08.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Masarykova_třída_08.jpg"
+},
+{
+"title": "Orlová, pohled na Masarykovu třídu (3).jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_pohled_na_Masarykovu_třídu_(3).jpg"
+},
+{
+"title": "Orlová, Přespolní (22).jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Přespolní_(22).jpg"
+},
+{
+"title": "Orlová, Masarykova třída 12.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová,_Masarykova_třída_12.jpg"
+},
+{
+"title": "Orlová II. etapa 2021 (1).jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová_II._etapa_2021_(1).jpg"
+},
+{
+"title": "Orlová II. etapa 2021 (2).jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová_II._etapa_2021_(2).jpg"
+},
+{
+"title": "Orlová IV. etapa 2021 (2).jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová_IV._etapa_2021_(2).jpg"
+},
+{
+"title": "Orlová IV. etapa 2021 (3).jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová_IV._etapa_2021_(3).jpg"
+},
+{
+"title": "Orlová IV. etapa 2021 (5).jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Orlová_IV._etapa_2021_(5).jpg"
+},
+{
+"title": "Ludgeřovice, Hlučínská bytovka.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Ludgeřovice,_Hlučínská_bytovka.jpg"
+},
+{
+"title": "Ludgeřovice 05-2025, Hlučínská, panelový dům.jpg",
+"author": "Tadeáš Bednarz",
+"url": "https://commons.wikimedia.org/wiki/File:Ludgeřovice_05-2025,_Hlučínská,_panelový_dům.jpg"
+},
+{
+"title": "Karviná 001.jpg",
+"author": "RomanLindner",
+"url": "https://commons.wikimedia.org/wiki/File:Karviná_001.jpg"
+},
+{
+"title": "Karviná 10.jpg",
+"author": "RomanLindner",
+"url": "https://commons.wikimedia.org/wiki/File:Karviná_10.jpg"
+},
+{
+"title": "Karviná 11.jpg",
+"author": "RomanLindner",
+"url": "https://commons.wikimedia.org/wiki/File:Karviná_11.jpg"
+}
+]
+},
+{
+"use": "Shapes and colours of the two churches built by hand (js/landmarks.js): looked at, not copied.",
+"source": "Wikimedia Commons",
+"files": [
+{
+"title": "Karviná, kostel Povýšení svatého Kříže (01–10).JPG",
+"author": "Michal Klajban",
+"licence": "CC BY-SA 3.0"
+},
+{
+"title": "Karviná - Masarykovo náměstí - View SW on Kostel Povýšení svatého Kříže.jpg",
+"author": "Txllxt TxllxT",
+"licence": "CC BY-SA 4.0"
+},
+{
+"title": "Category: Kostel svatého Petra z Alkantary (Karviná)",
+"author": "various",
+"licence": "see each file"
+}
+]
+}
+]
+}

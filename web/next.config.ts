@@ -32,6 +32,21 @@ const config: NextConfig = {
     EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   },
+  // Karviná 3D (the map/game): a static page in public/3d, copied there by scripts/karvina-3d.mjs, served at /3d. Behind
+  // the password gate like the rest (proxy.ts). Its page, scripts and data are checked on every visit (a 304 when
+  // unchanged), so that an update never mixes new scripts with old data; the figures (240 MB, they do not change) are
+  // kept for a week.
+  async rewrites() {
+    return [{ source: '/3d', destination: '/3d/index.html' }];
+  },
+  async headers() {
+    const cache = (source: string, value: string) => ({ source, headers: [{ key: 'Cache-Control', value }] });
+    return [
+      cache('/3d', 'no-cache'),
+      cache('/3d/:path((?!humans/).*)', 'no-cache'),
+      cache('/3d/humans/:path*', 'public, max-age=604800'),
+    ];
+  },
 };
 
 export default config;
