@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { CalendarDays, List, type LucideIcon } from 'lucide-react';
 import { INK_3 } from '@lib/theme';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 
 export type ViewName = 'seznam' | 'kalendar';
 
 const OPTIONS: { view: ViewName; label: string; path: string; Icon: LucideIcon }[] = [
-  { view: 'seznam', label: 'Seznam', path: '/', Icon: List },
-  { view: 'kalendar', label: 'Kalendář', path: '/kalendar', Icon: CalendarDays },
+  { view: 'seznam', label: 'Seznam', path: PATHS.home, Icon: List },
+  { view: 'kalendar', label: 'Kalendář', path: PATHS.calendar, Icon: CalendarDays },
 ];
 
 /**

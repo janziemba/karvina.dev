@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 
 export type SectionName = 'akce' | 'zpravy' | 'pocasi';
 
 const TABS: { section: SectionName; label: string; path: string }[] = [
-  { section: 'akce', label: 'Akce', path: '/' },
-  { section: 'zpravy', label: 'Zprávy', path: '/zpravy' },
-  { section: 'pocasi', label: 'Počasí', path: '/pocasi' },
+  { section: 'akce', label: 'Akce', path: PATHS.home },
+  { section: 'zpravy', label: 'Zprávy', path: PATHS.news },
+  { section: 'pocasi', label: 'Počasí', path: PATHS.weather },
 ];
 
 /** The parts of the site, as tabs under the title. */

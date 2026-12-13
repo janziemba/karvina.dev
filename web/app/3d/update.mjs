@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Copies the Karviná 3D map/game (a static page: index.html + js/ data/ tex/ humans/) into public/3d, where the site
-// serves it at /3d (the rewrite and cache headers are in next.config.ts).
+// serves it at /3d (the rewrite and cache headers are in app/3d/project.ts).
 //
-//   node scripts/karvina-3d.mjs [source folder]      (default: ~/Downloads/Karvina-3D-web)
+//   node app/3d/update.mjs [source folder]      (default: ~/Downloads/Karvina-3D-web)
 //
 // The source is the web build of the project (Karvina-3D/vytvor-web.py writes it). Files that are only for other
 // hosting (.htaccess, _headers, the upload notes) are left out. The page's index.html gets <base href="/3d/">: its
@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dest = path.resolve(here, '..', 'public', '3d');
+const dest = path.resolve(here, '..', '..', 'public', '3d');
 const src = path.resolve(process.argv[2] || path.join(os.homedir(), 'Downloads', 'Karvina-3D-web'));
 const SKIP = new Set(['.htaccess', '_headers', 'NAHRAT-NA-WEB.txt', '.DS_Store']);
 const BASE = '<base href="/3d/">';

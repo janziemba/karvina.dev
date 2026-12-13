@@ -5,8 +5,9 @@ import { useSearchParams } from 'next/navigation';
 import type { EventRow } from '@lib/types';
 import { todayPragueYmd } from '@lib/formatting';
 import { NO_FILTERS, filtersFromParams, filtersToParams, type Filters } from '@lib/filters';
-import { addMonths, buildCalendarModel, monthOf, type CalendarModel } from '@/lib/calendarModel';
-import { lastUpdatedOf } from '@/lib/listModel';
+import { addMonths, buildCalendarModel, monthOf, type CalendarModel } from '@/app/karvinok/_lib/calendarModel';
+import { lastUpdatedOf } from '@/app/karvinok/_lib/listModel';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 import PageHeader from './PageHeader';
 import CalendarToolbar from './CalendarToolbar';
 import MonthCalendar from './MonthCalendar';
@@ -109,7 +110,7 @@ export default function CalendarScreen({ events }: { events: EventRow[] }) {
         ...(next.month ? { mesic: next.month } : {}),
         ...(next.day ? { den: next.day } : {}),
       }).toString();
-      window.history.replaceState(null, '', query ? `/kalendar?${query}` : '/kalendar');
+      window.history.replaceState(null, '', query ? `${PATHS.calendar}?${query}` : PATHS.calendar);
     },
     [filters],
   );

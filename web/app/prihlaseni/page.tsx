@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { safeNext, siteIsPublic } from '@/lib/siteGate';
 import LoginForm from './LoginForm';
 
-export const metadata: Metadata = { title: 'Přihlášení – Kam v Karviné' };
+export const metadata: Metadata = { title: 'Přihlášení – karvina.dev' };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ dalsi?: string }> }) {
   if (siteIsPublic()) redirect('/');

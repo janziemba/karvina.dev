@@ -10,7 +10,8 @@ import {
   type NewsFilters,
   type NewsItem,
 } from '@lib/news';
-import { PAGE_SIZE } from '@/lib/newsModel';
+import { PAGE_SIZE } from '@/app/karvinok/_lib/newsModel';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 import PageHeader from './PageHeader';
 import NewsCard from './NewsCard';
 import TileGrid from './TileGrid';
@@ -111,7 +112,7 @@ export default function NewsScreen({ news, issues, lastUpdated }: { news: NewsIt
 
   const setFilters = useCallback((next: NewsFilters) => {
     const qs = new URLSearchParams(newsFiltersToParams(next)).toString();
-    window.history.replaceState(null, '', qs ? `/zpravy?${qs}` : '/zpravy');
+    window.history.replaceState(null, '', qs ? `${PATHS.news}?${qs}` : PATHS.news);
   }, []);
 
   return <NewsView paramsKey={paramsKey} filters={filters} onFiltersChange={setFilters} news={news} issues={issues} lastUpdated={lastUpdated} />;

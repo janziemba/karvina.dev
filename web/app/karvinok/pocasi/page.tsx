@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import WeatherScreen from '@/components/WeatherScreen';
+import WeatherScreen from '@/app/karvinok/_components/WeatherScreen';
 
 export const metadata: Metadata = {
   title: 'Počasí v Karviné – Kam v Karviné',

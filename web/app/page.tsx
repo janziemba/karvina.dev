@@ -1,25 +1,19 @@
-import { Suspense } from 'react';
-import { fetchUpcomingEvents } from '@lib/events';
-import { NO_FILTERS } from '@lib/filters';
-import { todayPragueYmd } from '@lib/formatting';
-import { DAYS_PER_PAGE, buildListModel, lastUpdatedOf } from '@/lib/listModel';
-import EventsScreen, { EventsStatic } from '@/components/EventsScreen';
+import { PROJECTS } from '@/projects';
+import ProjectCard from './_components/ProjectCard';
 
-// The scraper refreshes the data once a day: the page is rendered at most every five minutes.
-export const revalidate = 300;
-
-export default async function EventsPage() {
-  const events = await fetchUpcomingEvents();
-  const lastUpdated = lastUpdatedOf(events);
-
-  // The filters are in the URL and a cached page cannot read them, so the HTML holds the unfiltered list (first days
-  // only, to keep it small); the browser then draws the real screen from `events`.
-  const model = buildListModel(events, NO_FILTERS, todayPragueYmd());
-  const staticModel = { ...model, dayGroups: model.dayGroups.slice(0, DAYS_PER_PAGE) };
-
+/** The front page of karvina.dev: one card for each project in `projects.ts`. */
+export default function HomePage() {
   return (
-    <Suspense fallback={<EventsStatic model={staticModel} lastUpdated={lastUpdated} />}>
-      <EventsScreen events={events} lastUpdated={lastUpdated} />
-    </Suspense>
+    <main id="obsah" className="mx-auto w-full max-w-5xl px-4 pt-10 pb-16">
+      <h1 className="font-sans-bold text-[32px] leading-9 tracking-tight text-ink">karvina.dev</h1>
+      <p className="mt-1.5 font-sans text-base text-ink-2">Projekty o Karviné. Vyberte, co chcete otevřít.</p>
+      <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+        {PROJECTS.map((project) => (
+          <li key={project.slug}>
+            <ProjectCard project={project} />
+          </li>
+        ))}
+      </ul>
+    </main>
   );
 }

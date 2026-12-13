@@ -7,14 +7,15 @@ import { categoryLabel, categoryIcon } from '@lib/eventCategory';
 import { audienceLabel, audienceIcon } from '@lib/targetAudience';
 import { venueMapsUrl } from '@lib/venueAddress';
 import { INK_3 } from '@lib/theme';
-import { decodeSlug, externalDomain, getEvent, getRelatedEvents, summarize } from '@/lib/eventPage';
-import AddToCalendarButton from '@/components/AddToCalendarButton';
-import BackLink from '@/components/BackLink';
-import Badge from '@/components/Badge';
-import EventCard from '@/components/EventCard';
-import InfoRow from '@/components/InfoRow';
-import PosterLightbox from '@/components/PosterLightbox';
-import TileGrid from '@/components/TileGrid';
+import { decodeSlug, externalDomain, getEvent, getRelatedEvents, summarize } from '@/app/karvinok/_lib/eventPage';
+import { PATHS } from '@/app/karvinok/_lib/paths';
+import AddToCalendarButton from '@/app/karvinok/_components/AddToCalendarButton';
+import BackLink from '@/app/karvinok/_components/BackLink';
+import Badge from '@/app/karvinok/_components/Badge';
+import EventCard from '@/app/karvinok/_components/EventCard';
+import InfoRow from '@/app/karvinok/_components/InfoRow';
+import PosterLightbox from '@/app/karvinok/_components/PosterLightbox';
+import TileGrid from '@/app/karvinok/_components/TileGrid';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -131,7 +132,7 @@ export default async function EventPage({ params }: Props) {
       <div className="mx-auto w-full max-w-5xl px-4 pt-5">
         <div className="flex flex-wrap gap-x-1.5">
           <Link
-            href={`/?kategorie=${cat}`}
+            href={`${PATHS.home}?kategorie=${cat}`}
             replace
             aria-label={`Filtrovat akce v kategorii ${categoryLabel(cat)}`}
             className="flex min-h-11 items-center"
@@ -140,7 +141,7 @@ export default async function EventPage({ params }: Props) {
           </Link>
           {aud !== 'dospeli' && (
             <Link
-              href={`/?cilovka=${aud}`}
+              href={`${PATHS.home}?cilovka=${aud}`}
               replace
               aria-label={`Filtrovat akce pro cílovou skupinu ${audienceLabel(aud)}`}
               className="flex min-h-11 items-center"

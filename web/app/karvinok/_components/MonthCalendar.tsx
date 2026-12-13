@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { WEEKDAYS_LONG, WEEKDAYS_SHORT, dayLabel, dayNumber, monthOf, monthTitle, monthWeeks } from '@lib/calendar';
 import { eventCountLabel, stripVenueNoise, visibleTime } from '@lib/formatting';
 import type { EventRow } from '@lib/types';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 
 const MAX_CHIPS = 3;
 
@@ -43,7 +44,7 @@ function EventChip({ event }: { event: EventRow }) {
   const label = [event.title, time, venue].filter(Boolean).join(', ');
   return (
     <Link
-      href={`/udalost/${event.slug}`}
+      href={PATHS.event(event.slug)}
       aria-label={label}
       className="flex min-h-7 items-center rounded-lg bg-muted px-1.5 hover:bg-blue-100 active:bg-blue-100"
     >

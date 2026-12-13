@@ -2,9 +2,9 @@ import { Suspense } from 'react';
 import { fetchUpcomingEvents } from '@lib/events';
 import { NO_FILTERS } from '@lib/filters';
 import { todayPragueYmd } from '@lib/formatting';
-import { buildCalendarModel } from '@/lib/calendarModel';
-import { lastUpdatedOf } from '@/lib/listModel';
-import CalendarScreen, { CalendarStatic } from '@/components/CalendarScreen';
+import { buildCalendarModel } from '@/app/karvinok/_lib/calendarModel';
+import { lastUpdatedOf } from '@/app/karvinok/_lib/listModel';
+import CalendarScreen, { CalendarStatic } from '@/app/karvinok/_components/CalendarScreen';
 
 // The scraper refreshes the data once a day: the page is rendered at most every five minutes.
 export const revalidate = 300;

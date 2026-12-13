@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Figtree } from 'next/font/google';
-import NavTracker from '@/components/NavTracker';
-import Providers from '@/components/Providers';
 import { siteIsPublic } from '@/lib/siteGate';
 import './globals.css';
 
@@ -15,10 +13,9 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
-  title: 'Kam v Karviné – akce v Karviné',
-  description:
-    'Kam v Karviné – přehled nadcházejících kulturních, sportovních a dalších akcí v Karviné z více zdrojů.',
-  openGraph: { locale: 'cs_CZ', type: 'website', siteName: 'Kam v Karviné' },
+  title: 'karvina.dev',
+  description: 'Projekty o Karviné.',
+  openGraph: { locale: 'cs_CZ', type: 'website', siteName: 'karvina.dev' },
   twitter: { card: 'summary_large_image' },
   // Belt and braces next to the gate's X-Robots-Tag header; read at build time like robots.ts.
   robots: siteIsPublic() ? undefined : { index: false, follow: false },
@@ -38,8 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#obsah" className="skip-link">
           Přeskočit na obsah
         </a>
-        <NavTracker />
-        <Providers>{children}</Providers>
+        {children}
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { BLUE } from '@lib/theme';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 import { canGoBackInApp } from './NavTracker';
 
 /**
@@ -15,7 +16,7 @@ export default function BackLink() {
   const router = useRouter();
   return (
     <Link
-      href="/"
+      href={PATHS.home}
       aria-label="Zpět na seznam událostí"
       onClick={(e) => {
         const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;

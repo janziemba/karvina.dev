@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { fetchNews, fetchZpravodaj } from '@lib/news';
-import { PAGE_SIZE } from '@/lib/newsModel';
-import NewsScreen, { NewsStatic } from '@/components/NewsScreen';
+import { PAGE_SIZE } from '@/app/karvinok/_lib/newsModel';
+import NewsScreen, { NewsStatic } from '@/app/karvinok/_components/NewsScreen';
 
 export const metadata: Metadata = {
   title: 'Zprávy z Karviné – Kam v Karviné',

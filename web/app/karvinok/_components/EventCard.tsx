@@ -6,6 +6,7 @@ import { categoryLabel, categoryIcon } from '@lib/eventCategory';
 import { audienceLabel, audienceIcon } from '@lib/targetAudience';
 import { formatWhenLine, stripVenueNoise, visibleTime } from '@lib/formatting';
 import { INK_3 } from '@lib/theme';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 import Badge from './Badge';
 import Poster from './Poster';
 
@@ -35,7 +36,7 @@ export default function EventCard({ event, showDate, replace, onOpen }: Props) {
 
   return (
     <Link
-      href={`/udalost/${event.slug}`}
+      href={PATHS.event(event.slug)}
       replace={replace}
       onClick={onOpen}
       aria-label={labelParts.join(', ')}

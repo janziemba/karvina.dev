@@ -1,0 +1,11 @@
+import type { Project } from './lib/project';
+import karvinok from './app/karvinok/project';
+import karvina3d from './app/3d/project';
+
+/**
+ * The projects of karvina.dev, in the order the front page shows them. To add one, see "Jak přidat projekt" in
+ * README.md; in short: a folder `app/<slug>/` with a `project.ts` like the others, and a line here.
+ *
+ * Relative imports only: `next.config.ts` imports this file, and it runs outside the bundler.
+ */
+export const PROJECTS: Project[] = [karvinok, karvina3d];

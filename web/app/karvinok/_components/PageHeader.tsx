@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { formatUpdatedAt, isFreshUpdate } from '@lib/formatting';
 import { filtersToParams, type Filters } from '@lib/filters';
 import type { NewsFilters, NewsItem } from '@lib/news';
+import { PATHS } from '@/app/karvinok/_lib/paths';
 import BriefingPlayer from './BriefingPlayer';
 import FilterBar from './FilterBar';
 import NewsFilterBar from './NewsFilterBar';
@@ -56,7 +57,7 @@ export default function PageHeader(props: Props) {
         {/* The briefing's play button sits opposite the title; its text panel wraps onto a line of its own. */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
           <h1 className="font-sans-bold text-[32px] leading-9 tracking-tight text-ink">
-            <Link href="/" aria-label="Kam v Karviné, domů">
+            <Link href={PATHS.home} aria-label="Kam v Karviné, domů">
               Karviňok
             </Link>
           </h1>
