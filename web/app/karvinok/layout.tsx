@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import SiteFooter from '@/app/_components/SiteFooter';
 import NavTracker from './_components/NavTracker';
 import Providers from './_components/Providers';
 
@@ -10,12 +11,13 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
-/** What only Karviňok's pages need: the react-query client for the shared hooks, and the count of visited pages. */
+/** What only Karviňok's pages need: the react-query client for the shared hooks, the count of visited pages, and the footer. */
 export default function KarvinokLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <NavTracker />
       <Providers>{children}</Providers>
+      <SiteFooter />
     </>
   );
 }
