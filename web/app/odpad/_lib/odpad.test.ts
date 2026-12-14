@@ -14,6 +14,7 @@ import {
 } from '../_data/harmonogram';
 import { dayMonth, expand, expandAll, weekdayOf } from './dates';
 import { buildCalendar, foldLine } from './ics';
+import { describeSchedule } from './lidsky';
 import { bioSeries, servicesFor } from './sluzby';
 import { entryLabel, sameNameEntries } from './hledani';
 import { buildIndex, findEntry, searchEntries } from './ulice';
@@ -356,5 +357,57 @@ describe('soubor .ics', () => {
   it('dayMonth odmítne datum, které v roce není', () => {
     assert.throws(() => dayMonth('30.2.', YEAR));
     assert.throws(() => dayMonth('abc', YEAR));
+  });
+});
+
+describe('termíny lidskou řečí: pravidlo místo výpisu dat', () => {
+  const when = (id: string, service: string) => servicesFor(findEntry(id)!).find((s) => s.id === service)!.when;
+
+  it('týdenní řady', () => {
+    assert.equal(when('mickiewiczova-hranice', 'komunal-rd'), 'každé úterý celý rok');
+    assert.equal(when('samoty-raj', 'komunal-rd'), 'každý čtvrtek celý rok');
+    assert.equal(when('samoty-raj', 'plast-pytle'), 'každou druhou středu od 6. 1. do 22. 12.');
+    assert.equal(when('mickiewiczova-hranice', 'plast-pytle'), 'každou druhou středu od 13. 1. do 29. 12.');
+    assert.equal(when('majakovskeho-mizerov', 'komunal-bd'), 'každé pondělí, středu a pátek celý rok');
+  });
+
+  it('jeden den v měsíci: pravidlo a výjimky vyčtené z dat dokumentu', () => {
+    // sklo A: 3. úterý, ale leden 12. (2.) a listopad 23. (4.)
+    assert.equal(when('mickiewiczova-hranice', 'sklo-rd'), 'jednou měsíčně v úterý, většinou 3. úterý v měsíci, kromě 12. 1. a 23. 11.');
+    // sklo B: 1. úterý, listopad 9. (2.)
+    assert.equal(when('samoty-raj', 'sklo-rd'), 'jednou měsíčně v úterý, většinou 1. úterý v měsíci, kromě 9. 11.');
+    // kusový odpad: Mizerov a Hranice 2. úterý, Ráj 2. nebo 3. čtvrtek, ostatní poslední čtvrtek
+    assert.equal(when('mickiewiczova-hranice', 'kus'), 'jednou měsíčně v úterý, většinou 2. úterý v měsíci, kromě 19. 1. a 2. 11.');
+    assert.equal(when('samoty-raj', 'kus'), 'jednou měsíčně ve čtvrtek, obvykle 2. nebo 3. čtvrtek v měsíci');
+    assert.equal(when('cast-louky', 'kus'), 'jednou měsíčně ve čtvrtek, většinou poslední čtvrtek v měsíci, kromě 18. 11.');
+    // papír: žádné jedno pravidlo, dvě pořadí
+    assert.equal(when('mickiewiczova-hranice', 'papir-pytle'), 'jednou měsíčně ve čtvrtek, obvykle 3. nebo 4. čtvrtek v měsíci');
+    assert.equal(when('samoty-raj', 'papir-pytle'), 'jednou měsíčně ve čtvrtek, obvykle 1. nebo 2. čtvrtek v měsíci');
+    // kovy: 4. úterý, listopad je 5. (30. 11.)
+    assert.equal(when('samoty-raj', 'kovy'), 'jednou měsíčně v úterý, většinou 4. úterý v měsíci, kromě 30. 11.');
+  });
+
+  it('bioodpad: hlavní týdenní pravidlo a pak dny mimo něj', () => {
+    assert.equal(when('samoty-raj', 'bio'), 'každé pondělí od 5. 4. do 22. 11.; jinak jen 11. 1., 8. 2., 1. 3., 15. 3., 28. 3. a 6. 12.');
+    assert.equal(when('mickiewiczova-hranice', 'bio'), 'každý čtvrtek od 1. 4. do 25. 11.; jinak jen 14. 1., 11. 2., 4. 3., 18. 3. a 9. 12.');
+  });
+
+  it('několik málo dní se jmenuje; pravidla se nehádají tam, kde žádné není', () => {
+    assert.equal(when('samoty-raj', 'nebezpecny'), 'čtyřikrát ročně: 1. 4., 29. 6., 31. 8., 16. 11.');
+    assert.equal(describeSchedule([{ start: '2027-02-03' }]), '3. 2.');
+    assert.equal(describeSchedule([{ start: '2027-02-03' }, { start: '2027-02-10' }]), 'dvakrát ročně: 3. 2., 10. 2.');
+    // dvanáct dní v různé dny týdne: žádné pravidlo, jen počet a data
+    const scattered = Array.from({ length: 6 }, (_, i) => ({ start: `2027-0${i + 1}-1${i}` }));
+    assert.match(describeSchedule(scattered), /^6 termínů v roce: /);
+    // jednou měsíčně, ale pokaždé jiný týden: jen "jednou měsíčně v …"
+    const irregular = ['2027-01-07', '2027-02-11', '2027-03-18', '2027-04-22', '2027-05-06', '2027-06-10'].map((start) => ({ start }));
+    assert.equal(describeSchedule(irregular), 'jednou měsíčně ve čtvrtek');
+  });
+
+  it('každé N. nebo poslední: bez výjimek je to prosté pravidlo', () => {
+    const everyThirdWednesday = ['2027-01-20', '2027-02-17', '2027-03-17', '2027-04-21', '2027-05-19'].map((start) => ({ start }));
+    assert.equal(describeSchedule(everyThirdWednesday), 'každou 3. středu v měsíci');
+    const everyLastFriday = ['2027-01-29', '2027-02-26', '2027-03-26', '2027-04-30', '2027-05-28'].map((start) => ({ start }));
+    assert.equal(describeSchedule(everyLastFriday), 'každý poslední pátek v měsíci');
   });
 });

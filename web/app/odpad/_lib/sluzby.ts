@@ -11,28 +11,21 @@ import {
   PAPER_BAGS,
   PAPER_CONTAINER_PARTS,
   PARTS,
-  PLASTIC_BAGS,
-  SCHEDULE_FIRST_DAY,
-  SCHEDULE_LAST_DAY,
+  PLASTIC_BAGS,  
   YEAR,
   bulkyGroup,
   type BioPlan,
 } from '../_data/harmonogram';
-import {
-  WEEKDAY_ACCUSATIVE,
-  WEEKDAY_EVERY,
-  WEEKDAY_EVERY_OTHER,
-  addDays,
-  compress,
-  czDay,
+import {    
+  compress, 
   expand,
   expandAll,
   firstWeekdayOfYear,
-  lastWeekdayOfYear,
-  weekdayOf,
+  lastWeekdayOfYear, 
   weeklySeries,
 } from './dates';
 import type { StreetEntry } from './hledani';
+import { describeSchedule } from './lidsky';
 import type { IsoDate, Series, SourceId, Weekday } from './types';
 
 export type ServiceId =
@@ -92,38 +85,6 @@ const COLOR = {
   kovy: '#7b8494',
 } as const;
 
-function monthDays(days: IsoDate[]): string {
-  return days.map(czDay).join(', ');
-}
-
-/** Words for a list of series: single days listed, a repeating run as "každé úterý od 30. 3. do 23. 11.". */
-export function describe(series: Series[]): string {
-  const parts: string[] = [];
-  let singles: IsoDate[] = [];
-  const flush = () => {
-    if (singles.length) parts.push(singles.map(czDay).join(', '));
-    singles = [];
-  };
-  for (const s of series) {
-    if (!s.until) {
-      singles.push(s.start);
-      continue;
-    }
-    flush();
-    const days = s.days ?? [weekdayOf(s.start)];
-    const rule =
-      days.length > 1
-        ? `každé ${days.slice(0, -1).map((d) => WEEKDAY_ACCUSATIVE[d]).join(', ')} a ${WEEKDAY_ACCUSATIVE[days[days.length - 1]]}`
-        : (s.everyWeeks ?? 1) === 2
-          ? WEEKDAY_EVERY_OTHER[days[0]]
-          : WEEKDAY_EVERY[days[0]];
-    const wholeYear = s.start <= addDays(SCHEDULE_FIRST_DAY, 6) && s.until >= addDays(SCHEDULE_LAST_DAY, -7);
-    parts.push(wholeYear ? `${rule} celý rok` : `${rule} od ${czDay(s.start)} do ${czDay(s.until)}`);
-  }
-  flush();
-  return parts.join(', pak ');
-}
-
 /** The bio-waste year of one route: the dates the document lists, a weekly run in between, and the Easter shift. */
 export function bioSeries(plan: BioPlan): Series[] {
   const weekly = expand(weeklySeries(plan.weeklyFrom, plan.weeklyUntil));
@@ -174,7 +135,7 @@ export function servicesFor(entry: StreetEntry): Service[] {
       ...base,
       series,
       status: base.status ?? (series.length > 0 ? 'ok' : 'missing'),
-      when: base.when ?? describe(series),
+      when: base.when ?? describeSchedule(series),
     };
   };
 

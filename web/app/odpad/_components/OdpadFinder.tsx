@@ -263,7 +263,7 @@ function ServiceRow({
       {selectable && (service.extra || (all.length > 1 && !plainWeekly)) && (
         <details className="px-4 pb-3 pl-12">
           <summary className="cursor-pointer font-sans-medium text-sm text-blue-600">
-            {service.extra ? 'Stanoviště a termíny' : `Všechny termíny (${all.length})`}
+            {service.extra ? 'Stanoviště a termíny' : `Přesná data (${all.length})`}
           </summary>
           {service.extra && <p className="mt-1 font-sans text-sm leading-6 whitespace-pre-line text-ink-2">{service.extra}</p>}
           <p className="mt-1 font-sans text-sm leading-6 text-ink-2">{all.map((d) => czDate(d)).join(', ')}</p>
