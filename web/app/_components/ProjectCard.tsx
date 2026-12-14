@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import { ArrowRight, Box, CalendarDays, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Box, CalendarDays, Trash2, type LucideIcon } from 'lucide-react';
 import { projectHref, type Project, type ProjectIcon } from '@/lib/project';
 
 /** The picture for each `icon` a project's `project.ts` can name. A new picture is one more line here (and in `ProjectIcon`). */
 const ICONS: Record<ProjectIcon, LucideIcon> = {
   calendar: CalendarDays,
   cube: Box,
+  trash: Trash2,
 };
 
 /**

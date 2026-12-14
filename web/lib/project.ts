@@ -14,7 +14,7 @@ export type HeaderRule = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>
 export type Redirect = Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>[number];
 
 /** Icons the front page can draw; the picture for each name is in `app/_components/ProjectCard.tsx`. */
-export type ProjectIcon = 'calendar' | 'cube';
+export type ProjectIcon = 'calendar' | 'cube' | 'trash';
 
 export type Project = {
   /** The project's address, karvina.dev/<slug>, and the name of its folder in `app/` (and in `public/`, for static ones). */

@@ -7,6 +7,7 @@ Next.js 16 (Vercel, Root Directory `web`); každý projekt má v ní svou složk
 | --- | --- | --- | --- |
 | Karviňok (Kam v Karviné) | `/karvinok` | `app/karvinok/` | akce, zprávy (za heslem) a počasí; stránky napsané v Next ([README](app/karvinok/README.md)) |
 | Karviná 3D | `/3d` | `app/3d/` + `public/3d/` | hotový statický web, 3D mapa a hra ([README](app/3d/README.md)) |
+| Svoz odpadu | `/odpad` | `app/odpad/` | ulice → kalendář (.ics) svozů odpadu na rok 2027 podle harmonogramů TS Karviná ([README](app/odpad/README.md)) |
 
 ## Jak je to uspořádané
 
@@ -19,6 +20,7 @@ web/
     _components/          to, co používá rozcestník (ProjectCard)
     karvinok/             projekt: stránky + _components + _lib + project.ts + README.md
     3d/                   projekt: project.ts + skripty + README.md (soubory webu jsou v public/3d)
+    odpad/                projekt: stránka, _data (přepsané harmonogramy, ulice z RÚIAN), _lib, route kalendar.ics, README.md
   public/3d, public/3d-lite   soubory statického projektu (Next servíruje jen public/)
   projects.ts             seznam projektů (pořadí karet); jediný soubor, který se při přidání projektu upravuje mimo jeho složku
   lib/project.ts          typ `Project`; lib/siteGate.ts  heslová brána (které adresy chrání a jak se poznají)

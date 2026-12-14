@@ -1,0 +1,1228 @@
+{
+ "source": "RÚIAN, ČÚZK (CC BY 4.0), vyhledávací služba nad daty RÚIAN",
+ "downloaded": "2026-12-14",
+ "addressPoints": 8263,
+ "addressPointsWithoutStreet": 73,
+ "streets": [
+  {
+   "name": "Akátová",
+   "part": "frystat",
+   "addresses": 10
+  },
+  {
+   "name": "Alšova",
+   "part": "frystat",
+   "addresses": 19
+  },
+  {
+   "name": "Bažantnice",
+   "part": "raj",
+   "addresses": 117
+  },
+  {
+   "name": "Bělidlo",
+   "part": "frystat",
+   "addresses": 1
+  },
+  {
+   "name": "Boční",
+   "part": "raj",
+   "addresses": 1
+  },
+  {
+   "name": "Bohumínská",
+   "part": "frystat",
+   "addresses": 5
+  },
+  {
+   "name": "Bohumínská",
+   "part": "nove-mesto",
+   "addresses": 200
+  },
+  {
+   "name": "Bohumínská",
+   "part": "stare-mesto",
+   "addresses": 17
+  },
+  {
+   "name": "Borová",
+   "part": "hranice",
+   "addresses": 7
+  },
+  {
+   "name": "Borovského",
+   "part": "mizerov",
+   "addresses": 547
+  },
+  {
+   "name": "Borovského",
+   "part": "raj",
+   "addresses": 117
+  },
+  {
+   "name": "Božkova",
+   "part": "raj",
+   "addresses": 37
+  },
+  {
+   "name": "Bratr. Veverkových",
+   "part": "hranice",
+   "addresses": 13
+  },
+  {
+   "name": "Brožíkova",
+   "part": "nove-mesto",
+   "addresses": 5
+  },
+  {
+   "name": "Brožíkova II",
+   "part": "darkov",
+   "addresses": 4
+  },
+  {
+   "name": "Březová",
+   "part": "raj",
+   "addresses": 28
+  },
+  {
+   "name": "Centrum",
+   "part": "mizerov",
+   "addresses": 18
+  },
+  {
+   "name": "Cihelní",
+   "part": "nove-mesto",
+   "addresses": 63
+  },
+  {
+   "name": "Ciolkovského",
+   "part": "raj",
+   "addresses": 51
+  },
+  {
+   "name": "Čajkovského",
+   "part": "mizerov",
+   "addresses": 44
+  },
+  {
+   "name": "Čapkova",
+   "part": "nove-mesto",
+   "addresses": 13
+  },
+  {
+   "name": "Čsl. armády",
+   "part": "hranice",
+   "addresses": 26
+  },
+  {
+   "name": "Dačického",
+   "part": "raj",
+   "addresses": 20
+  },
+  {
+   "name": "Dělnická",
+   "part": "nove-mesto",
+   "addresses": 22
+  },
+  {
+   "name": "Dětmarovická",
+   "part": "stare-mesto",
+   "addresses": 16
+  },
+  {
+   "name": "Divišova",
+   "part": "hranice",
+   "addresses": 12
+  },
+  {
+   "name": "Dlouhá",
+   "part": "hranice",
+   "addresses": 12
+  },
+  {
+   "name": "Dr. Olszaka",
+   "part": "frystat",
+   "addresses": 3
+  },
+  {
+   "name": "Družstevní",
+   "part": "mizerov",
+   "addresses": 13
+  },
+  {
+   "name": "Dvořákova",
+   "part": "nove-mesto",
+   "addresses": 13
+  },
+  {
+   "name": "Einsteinova",
+   "part": "hranice",
+   "addresses": 16
+  },
+  {
+   "name": "Erbenova",
+   "part": "nove-mesto",
+   "addresses": 13
+  },
+  {
+   "name": "Fibichova",
+   "part": "nove-mesto",
+   "addresses": 14
+  },
+  {
+   "name": "Flemingova",
+   "part": "hranice",
+   "addresses": 13
+  },
+  {
+   "name": "Fryštátská",
+   "part": "frystat",
+   "addresses": 72
+  },
+  {
+   "name": "Fučíkova",
+   "part": "nove-mesto",
+   "addresses": 23
+  },
+  {
+   "name": "Gabriely Preissové",
+   "part": "nove-mesto",
+   "addresses": 6
+  },
+  {
+   "name": "Gustawa Morcinka",
+   "part": "nove-mesto",
+   "addresses": 2
+  },
+  {
+   "name": "Haškova",
+   "part": "raj",
+   "addresses": 46
+  },
+  {
+   "name": "Havířská",
+   "part": "nove-mesto",
+   "addresses": 38
+  },
+  {
+   "name": "Havlíčkova",
+   "part": "doly",
+   "addresses": 3
+  },
+  {
+   "name": "Hlíny",
+   "part": "stare-mesto",
+   "addresses": 127
+  },
+  {
+   "name": "Holubova",
+   "part": "nove-mesto",
+   "addresses": 14
+  },
+  {
+   "name": "Hornická stezka",
+   "part": "frystat",
+   "addresses": 10
+  },
+  {
+   "name": "Horova",
+   "part": "raj",
+   "addresses": 10
+  },
+  {
+   "name": "Hraničářská",
+   "part": "hranice",
+   "addresses": 26
+  },
+  {
+   "name": "Hrnčířská",
+   "part": "frystat",
+   "addresses": 4
+  },
+  {
+   "name": "Husova",
+   "part": "frystat",
+   "addresses": 14
+  },
+  {
+   "name": "Chodská",
+   "part": "mizerov",
+   "addresses": 18
+  },
+  {
+   "name": "Jabloňová",
+   "part": "raj",
+   "addresses": 17
+  },
+  {
+   "name": "Janáčkova",
+   "part": "nove-mesto",
+   "addresses": 6
+  },
+  {
+   "name": "Janského",
+   "part": "nove-mesto",
+   "addresses": 17
+  },
+  {
+   "name": "Jarní",
+   "part": "hranice",
+   "addresses": 9
+  },
+  {
+   "name": "Jaroslava Vrchlického",
+   "part": "nove-mesto",
+   "addresses": 75
+  },
+  {
+   "name": "Jasmínová",
+   "part": "mizerov",
+   "addresses": 14
+  },
+  {
+   "name": "Jasná",
+   "part": "raj",
+   "addresses": 6
+  },
+  {
+   "name": "Jedlová",
+   "part": "hranice",
+   "addresses": 11
+  },
+  {
+   "name": "Jindřicha Šimona Baara",
+   "part": "mizerov",
+   "addresses": 15
+  },
+  {
+   "name": "Jiráskova",
+   "part": "mizerov",
+   "addresses": 10
+  },
+  {
+   "name": "Jurkovičova",
+   "part": "nove-mesto",
+   "addresses": 22
+  },
+  {
+   "name": "K Lípě",
+   "part": "mizerov",
+   "addresses": 5
+  },
+  {
+   "name": "Karola Śliwky",
+   "part": "frystat",
+   "addresses": 47
+  },
+  {
+   "name": "Kašparova",
+   "part": "hranice",
+   "addresses": 11
+  },
+  {
+   "name": "Ke Hřišti",
+   "part": "louky",
+   "addresses": 13
+  },
+  {
+   "name": "Ke Statku",
+   "part": "louky",
+   "addresses": 4
+  },
+  {
+   "name": "Kirovova",
+   "part": "mizerov",
+   "addresses": 14
+  },
+  {
+   "name": "Klidná",
+   "part": "raj",
+   "addresses": 11
+  },
+  {
+   "name": "Komenského",
+   "part": "nove-mesto",
+   "addresses": 22
+  },
+  {
+   "name": "Kořenského",
+   "part": "nove-mesto",
+   "addresses": 9
+  },
+  {
+   "name": "Kosmonautů",
+   "part": "raj",
+   "addresses": 62
+  },
+  {
+   "name": "Kpt. Jaroše",
+   "part": "mizerov",
+   "addresses": 21
+  },
+  {
+   "name": "Krátká",
+   "part": "hranice",
+   "addresses": 10
+  },
+  {
+   "name": "Kubiszova",
+   "part": "raj",
+   "addresses": 32
+  },
+  {
+   "name": "Květná",
+   "part": "raj",
+   "addresses": 1
+  },
+  {
+   "name": "Lázeňská",
+   "part": "darkov",
+   "addresses": 101
+  },
+  {
+   "name": "Lázeňský park",
+   "part": "darkov",
+   "addresses": 8
+  },
+  {
+   "name": "Leonovova",
+   "part": "hranice",
+   "addresses": 5
+  },
+  {
+   "name": "Lesní",
+   "part": "mizerov",
+   "addresses": 47
+  },
+  {
+   "name": "Lešetínská",
+   "part": "frystat",
+   "addresses": 5
+  },
+  {
+   "name": "Lešetínská",
+   "part": "stare-mesto",
+   "addresses": 31
+  },
+  {
+   "name": "Lomená",
+   "part": "raj",
+   "addresses": 4
+  },
+  {
+   "name": "Luční",
+   "part": "nove-mesto",
+   "addresses": 37
+  },
+  {
+   "name": "Máchova",
+   "part": "frystat",
+   "addresses": 14
+  },
+  {
+   "name": "Majakovského",
+   "part": "mizerov",
+   "addresses": 57
+  },
+  {
+   "name": "Makarenkova",
+   "part": "nove-mesto",
+   "addresses": 3
+  },
+  {
+   "name": "Malé Kempy",
+   "part": "louky",
+   "addresses": 29
+  },
+  {
+   "name": "Mánesova",
+   "part": "nove-mesto",
+   "addresses": 12
+  },
+  {
+   "name": "Markova",
+   "part": "frystat",
+   "addresses": 4
+  },
+  {
+   "name": "Masarykovo nám.",
+   "part": "frystat",
+   "addresses": 30
+  },
+  {
+   "name": "Mendelova",
+   "part": "hranice",
+   "addresses": 11
+  },
+  {
+   "name": "Mickiewiczova",
+   "part": "hranice",
+   "addresses": 109
+  },
+  {
+   "name": "Mickiewiczova",
+   "part": "mizerov",
+   "addresses": 36
+  },
+  {
+   "name": "Mickiewiczova",
+   "part": "raj",
+   "addresses": 63
+  },
+  {
+   "name": "Mírová",
+   "part": "nove-mesto",
+   "addresses": 12
+  },
+  {
+   "name": "Mizerovská",
+   "part": "mizerov",
+   "addresses": 84
+  },
+  {
+   "name": "Mlýnská",
+   "part": "frystat",
+   "addresses": 8
+  },
+  {
+   "name": "Modřínová",
+   "part": "hranice",
+   "addresses": 12
+  },
+  {
+   "name": "Myslivecká",
+   "part": "stare-mesto",
+   "addresses": 22
+  },
+  {
+   "name": "Na Bělidle",
+   "part": "frystat",
+   "addresses": 9
+  },
+  {
+   "name": "Na Kopci",
+   "part": "mizerov",
+   "addresses": 106
+  },
+  {
+   "name": "Na Novém poli",
+   "part": "stare-mesto",
+   "addresses": 8
+  },
+  {
+   "name": "Na Parcelách",
+   "part": "raj",
+   "addresses": 29
+  },
+  {
+   "name": "Na Pěšině",
+   "part": "mizerov",
+   "addresses": 2
+  },
+  {
+   "name": "Na Stráni",
+   "part": "raj",
+   "addresses": 78
+  },
+  {
+   "name": "Na Vyhlídce",
+   "part": "nove-mesto",
+   "addresses": 396
+  },
+  {
+   "name": "Na Výsluní",
+   "part": "raj",
+   "addresses": 24
+  },
+  {
+   "name": "Na Zátiší",
+   "part": "louky",
+   "addresses": 25
+  },
+  {
+   "name": "Nad Cihelnou",
+   "part": "hranice",
+   "addresses": 1
+  },
+  {
+   "name": "Nad Dubinou",
+   "part": "mizerov",
+   "addresses": 35
+  },
+  {
+   "name": "Nádražní",
+   "part": "frystat",
+   "addresses": 14
+  },
+  {
+   "name": "nám. Budovatelů",
+   "part": "nove-mesto",
+   "addresses": 32
+  },
+  {
+   "name": "nám. Ondry Foltýna",
+   "part": "stare-mesto",
+   "addresses": 37
+  },
+  {
+   "name": "Nedbalova",
+   "part": "nove-mesto",
+   "addresses": 28
+  },
+  {
+   "name": "Nová",
+   "part": "raj",
+   "addresses": 34
+  },
+  {
+   "name": "Okrajová",
+   "part": "raj",
+   "addresses": 1
+  },
+  {
+   "name": "Okružní",
+   "part": "raj",
+   "addresses": 19
+  },
+  {
+   "name": "Olbrachtova",
+   "part": "raj",
+   "addresses": 15
+  },
+  {
+   "name": "Olšiny",
+   "part": "nove-mesto",
+   "addresses": 81
+  },
+  {
+   "name": "Olšiny",
+   "part": "stare-mesto",
+   "addresses": 88
+  },
+  {
+   "name": "Olšová",
+   "part": "mizerov",
+   "addresses": 10
+  },
+  {
+   "name": "Ořechová",
+   "part": "raj",
+   "addresses": 5
+  },
+  {
+   "name": "Ostravská",
+   "part": "doly",
+   "addresses": 6
+  },
+  {
+   "name": "Ostravská",
+   "part": "frystat",
+   "addresses": 28
+  },
+  {
+   "name": "Palackého",
+   "part": "nove-mesto",
+   "addresses": 8
+  },
+  {
+   "name": "park Bedřicha Smetany",
+   "part": "frystat",
+   "addresses": 8
+  },
+  {
+   "name": "park Boženy Němcové",
+   "part": "frystat",
+   "addresses": 6
+  },
+  {
+   "name": "Paseky",
+   "part": "louky",
+   "addresses": 1
+  },
+  {
+   "name": "Petrovická",
+   "part": "hranice",
+   "addresses": 15
+  },
+  {
+   "name": "Pionýrů",
+   "part": "raj",
+   "addresses": 20
+  },
+  {
+   "name": "Pivovarská",
+   "part": "frystat",
+   "addresses": 8
+  },
+  {
+   "name": "Podjedlí",
+   "part": "louky",
+   "addresses": 9
+  },
+  {
+   "name": "Podlesí",
+   "part": "raj",
+   "addresses": 48
+  },
+  {
+   "name": "Pokrok",
+   "part": "raj",
+   "addresses": 48
+  },
+  {
+   "name": "Polní",
+   "part": "frystat",
+   "addresses": 12
+  },
+  {
+   "name": "Polská",
+   "part": "raj",
+   "addresses": 173
+  },
+  {
+   "name": "Poštovní",
+   "part": "frystat",
+   "addresses": 7
+  },
+  {
+   "name": "Potoční",
+   "part": "mizerov",
+   "addresses": 13
+  },
+  {
+   "name": "Poutní",
+   "part": "mizerov",
+   "addresses": 116
+  },
+  {
+   "name": "Poutní",
+   "part": "raj",
+   "addresses": 7
+  },
+  {
+   "name": "Požárnická",
+   "part": "stare-mesto",
+   "addresses": 11
+  },
+  {
+   "name": "Prameny",
+   "part": "raj",
+   "addresses": 29
+  },
+  {
+   "name": "Prostřední",
+   "part": "stare-mesto",
+   "addresses": 1
+  },
+  {
+   "name": "Průkopnická",
+   "part": "mizerov",
+   "addresses": 15
+  },
+  {
+   "name": "Příčná",
+   "part": "frystat",
+   "addresses": 1
+  },
+  {
+   "name": "Příční",
+   "part": "mizerov",
+   "addresses": 11
+  },
+  {
+   "name": "Purkyňova",
+   "part": "nove-mesto",
+   "addresses": 6
+  },
+  {
+   "name": "Rajecká",
+   "part": "raj",
+   "addresses": 51
+  },
+  {
+   "name": "Rošického",
+   "part": "raj",
+   "addresses": 10
+  },
+  {
+   "name": "Rudé armády",
+   "part": "hranice",
+   "addresses": 113
+  },
+  {
+   "name": "Rudé armády",
+   "part": "mizerov",
+   "addresses": 48
+  },
+  {
+   "name": "Rudé armády",
+   "part": "nove-mesto",
+   "addresses": 6
+  },
+  {
+   "name": "Ruská",
+   "part": "nove-mesto",
+   "addresses": 14
+  },
+  {
+   "name": "Růžová",
+   "part": "nove-mesto",
+   "addresses": 6
+  },
+  {
+   "name": "Řecká",
+   "part": "nove-mesto",
+   "addresses": 5
+  },
+  {
+   "name": "Sadová",
+   "part": "frystat",
+   "addresses": 21
+  },
+  {
+   "name": "Sametová",
+   "part": "nove-mesto",
+   "addresses": 19
+  },
+  {
+   "name": "Samoty",
+   "part": "raj",
+   "addresses": 11
+  },
+  {
+   "name": "Sapíkova",
+   "part": "nove-mesto",
+   "addresses": 7
+  },
+  {
+   "name": "Severní",
+   "part": "hranice",
+   "addresses": 10
+  },
+  {
+   "name": "Slámova",
+   "part": "frystat",
+   "addresses": 21
+  },
+  {
+   "name": "Slepá",
+   "part": "raj",
+   "addresses": 12
+  },
+  {
+   "name": "Slovenská",
+   "part": "hranice",
+   "addresses": 64
+  },
+  {
+   "name": "Slunečná",
+   "part": "stare-mesto",
+   "addresses": 1
+  },
+  {
+   "name": "Slunečnicová",
+   "part": "raj",
+   "addresses": 21
+  },
+  {
+   "name": "Sokolovská",
+   "part": "nove-mesto",
+   "addresses": 46
+  },
+  {
+   "name": "Sovinecká",
+   "part": "doly",
+   "addresses": 6
+  },
+  {
+   "name": "Sovova",
+   "part": "raj",
+   "addresses": 16
+  },
+  {
+   "name": "Spojka",
+   "part": "hranice",
+   "addresses": 7
+  },
+  {
+   "name": "Sportovní",
+   "part": "nove-mesto",
+   "addresses": 652
+  },
+  {
+   "name": "Staroměstská",
+   "part": "stare-mesto",
+   "addresses": 20
+  },
+  {
+   "name": "Stavbařů",
+   "part": "mizerov",
+   "addresses": 42
+  },
+  {
+   "name": "Stavbařů",
+   "part": "nove-mesto",
+   "addresses": 1
+  },
+  {
+   "name": "Stonavská",
+   "part": "doly",
+   "addresses": 1
+  },
+  {
+   "name": "Studentská",
+   "part": "mizerov",
+   "addresses": 45
+  },
+  {
+   "name": "Svatopluka Čecha",
+   "part": "frystat",
+   "addresses": 129
+  },
+  {
+   "name": "Svatopluka Čecha",
+   "part": "nove-mesto",
+   "addresses": 62
+  },
+  {
+   "name": "Svatováclavská",
+   "part": "frystat",
+   "addresses": 8
+  },
+  {
+   "name": "Svážná",
+   "part": "raj",
+   "addresses": 6
+  },
+  {
+   "name": "Svobody",
+   "part": "doly",
+   "addresses": 1
+  },
+  {
+   "name": "Svornosti",
+   "part": "darkov",
+   "addresses": 2
+  },
+  {
+   "name": "Šeříková",
+   "part": "raj",
+   "addresses": 8
+  },
+  {
+   "name": "Školská",
+   "part": "raj",
+   "addresses": 36
+  },
+  {
+   "name": "Tatranská",
+   "part": "nove-mesto",
+   "addresses": 6
+  },
+  {
+   "name": "Těšínská",
+   "part": "louky",
+   "addresses": 19
+  },
+  {
+   "name": "Tichá",
+   "part": "raj",
+   "addresses": 3
+  },
+  {
+   "name": "Tovární",
+   "part": "nove-mesto",
+   "addresses": 34
+  },
+  {
+   "name": "tř. 17. listopadu",
+   "part": "frystat",
+   "addresses": 1
+  },
+  {
+   "name": "tř. 17. listopadu",
+   "part": "mizerov",
+   "addresses": 12
+  },
+  {
+   "name": "tř. 17. listopadu",
+   "part": "nove-mesto",
+   "addresses": 1
+  },
+  {
+   "name": "tř. 17. listopadu",
+   "part": "raj",
+   "addresses": 11
+  },
+  {
+   "name": "tř. Družby",
+   "part": "nove-mesto",
+   "addresses": 22
+  },
+  {
+   "name": "tř. Osvobození",
+   "part": "nove-mesto",
+   "addresses": 74
+  },
+  {
+   "name": "tř. Těreškovové",
+   "part": "mizerov",
+   "addresses": 74
+  },
+  {
+   "name": "Tyršova",
+   "part": "mizerov",
+   "addresses": 55
+  },
+  {
+   "name": "U Barbory",
+   "part": "doly",
+   "addresses": 2
+  },
+  {
+   "name": "U Bažantnice",
+   "part": "nove-mesto",
+   "addresses": 115
+  },
+  {
+   "name": "U Farmy",
+   "part": "raj",
+   "addresses": 90
+  },
+  {
+   "name": "U Františky",
+   "part": "doly",
+   "addresses": 1
+  },
+  {
+   "name": "U Hřiště",
+   "part": "raj",
+   "addresses": 16
+  },
+  {
+   "name": "U Kříže",
+   "part": "hranice",
+   "addresses": 3
+  },
+  {
+   "name": "U Lesa",
+   "part": "raj",
+   "addresses": 37
+  },
+  {
+   "name": "U Mateřské školy",
+   "part": "raj",
+   "addresses": 9
+  },
+  {
+   "name": "U Olše",
+   "part": "darkov",
+   "addresses": 6
+  },
+  {
+   "name": "U Parku",
+   "part": "frystat",
+   "addresses": 13
+  },
+  {
+   "name": "U Rybníků",
+   "part": "stare-mesto",
+   "addresses": 13
+  },
+  {
+   "name": "U Řeky",
+   "part": "stare-mesto",
+   "addresses": 19
+  },
+  {
+   "name": "U Státní hranice",
+   "part": "raj",
+   "addresses": 27
+  },
+  {
+   "name": "U Studny",
+   "part": "mizerov",
+   "addresses": 11
+  },
+  {
+   "name": "U Svobodáren",
+   "part": "nove-mesto",
+   "addresses": 11
+  },
+  {
+   "name": "U Tratě",
+   "part": "frystat",
+   "addresses": 25
+  },
+  {
+   "name": "U Vodárny",
+   "part": "hranice",
+   "addresses": 20
+  },
+  {
+   "name": "U Vrtu",
+   "part": "mizerov",
+   "addresses": 8
+  },
+  {
+   "name": "U Zahrádek",
+   "part": "stare-mesto",
+   "addresses": 4
+  },
+  {
+   "name": "Univerzitní nám.",
+   "part": "frystat",
+   "addresses": 4
+  },
+  {
+   "name": "Univerzitní park",
+   "part": "frystat",
+   "addresses": 1
+  },
+  {
+   "name": "Urxova",
+   "part": "nove-mesto",
+   "addresses": 25
+  },
+  {
+   "name": "Úzká",
+   "part": "raj",
+   "addresses": 31
+  },
+  {
+   "name": "V Aleji",
+   "part": "raj",
+   "addresses": 31
+  },
+  {
+   "name": "V Polích",
+   "part": "raj",
+   "addresses": 37
+  },
+  {
+   "name": "V Zákoutí",
+   "part": "raj",
+   "addresses": 13
+  },
+  {
+   "name": "Včelařská",
+   "part": "hranice",
+   "addresses": 30
+  },
+  {
+   "name": "Ve Svahu",
+   "part": "raj",
+   "addresses": 90
+  },
+  {
+   "name": "Velké Kempy",
+   "part": "louky",
+   "addresses": 43
+  },
+  {
+   "name": "Višňová",
+   "part": "raj",
+   "addresses": 20
+  },
+  {
+   "name": "Víta Nejedlého",
+   "part": "raj",
+   "addresses": 12
+  },
+  {
+   "name": "Vrbová",
+   "part": "raj",
+   "addresses": 2
+  },
+  {
+   "name": "Vydmuchov",
+   "part": "frystat",
+   "addresses": 44
+  },
+  {
+   "name": "Vydmuchov",
+   "part": "raj",
+   "addresses": 11
+  },
+  {
+   "name": "Za Mostem",
+   "part": "louky",
+   "addresses": 15
+  },
+  {
+   "name": "Za Panelárnou",
+   "part": "nove-mesto",
+   "addresses": 39
+  },
+  {
+   "name": "Za Panelárnou",
+   "part": "stare-mesto",
+   "addresses": 6
+  },
+  {
+   "name": "Za Splavem",
+   "part": "raj",
+   "addresses": 226
+  },
+  {
+   "name": "Za Vsí",
+   "part": "stare-mesto",
+   "addresses": 20
+  },
+  {
+   "name": "Zahradní",
+   "part": "frystat",
+   "addresses": 50
+  },
+  {
+   "name": "Zahradnická",
+   "part": "mizerov",
+   "addresses": 58
+  },
+  {
+   "name": "Zakladatelská",
+   "part": "nove-mesto",
+   "addresses": 55
+  },
+  {
+   "name": "Zalomená",
+   "part": "hranice",
+   "addresses": 9
+  },
+  {
+   "name": "Zámecká",
+   "part": "frystat",
+   "addresses": 28
+  },
+  {
+   "name": "Zátiší",
+   "part": "nove-mesto",
+   "addresses": 4
+  },
+  {
+   "name": "Závodní",
+   "part": "nove-mesto",
+   "addresses": 46
+  },
+  {
+   "name": "Zelená",
+   "part": "raj",
+   "addresses": 11
+  },
+  {
+   "name": "Zimní",
+   "part": "hranice",
+   "addresses": 3
+  },
+  {
+   "name": "Žižkova",
+   "part": "hranice",
+   "addresses": 51
+  },
+  {
+   "name": "Žižkova",
+   "part": "mizerov",
+   "addresses": 90
+  }
+ ]
+}

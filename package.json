@@ -15,7 +15,7 @@
     "serve": "npx expo export --platform web && npx expo serve",
     "deploy:web": "npx expo export --platform web && npx eas-cli deploy --prod --environment production",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\" \"web/app/odpad/**/*.test.ts\"",
     "scrape": "tsx --env-file-if-exists=.env scripts/scrape-to-db.ts",
     "scrape:dry": "tsx --env-file-if-exists=.env scripts/scrape-to-db.ts --dry-run",
     "scrape:news": "tsx --env-file-if-exists=.env scripts/scrape-news-to-db.ts",

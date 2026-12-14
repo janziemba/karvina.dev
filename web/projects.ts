@@ -1,6 +1,7 @@
 import type { Project } from './lib/project';
 import karvinok from './app/karvinok/project';
 import karvina3d from './app/3d/project';
+import odpad from './app/odpad/project';
 
 /**
  * The projects of karvina.dev, in the order the front page shows them. To add one, see "Jak přidat projekt" in
@@ -8,4 +9,4 @@ import karvina3d from './app/3d/project';
  *
  * Relative imports only: `next.config.ts` imports this file, and it runs outside the bundler.
  */
-export const PROJECTS: Project[] = [karvinok, karvina3d];
+export const PROJECTS: Project[] = [karvinok, karvina3d, odpad];
