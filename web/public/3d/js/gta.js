@@ -340,8 +340,8 @@ export class Game {
     S.scare(W.x, W.z, 38);
     if (h.kind === 'person') {
       // shot: down, and stays down (taken away only when nobody is looking, after a while)
-      const p = h.p; if (p.fight) this.endFight(p, false); S.knock(p, d.x, d.z, 1.6); p.hp = 100;
-      if (p.ko) { p.ko.rest = 1e9; p.ko.dead = true; }
+      const p = h.p; if (p.fight) this.endFight(p, false); S.knock(p, d.x, d.z, 1.6, 1.2); p.hp = 100;          // (a bullet barely pushes: 1.2 m/s, not the 6.3 of a hard blow; the ragdoll is of the kind 'shot')
+      if (p.ko) { p.ko.kind = 'shot'; p.ko.rest = 1e9; p.ko.dead = true; }
       sim.offence(p.crew === 'cop' ? 'cop' : 'person', 9, p.x, p.z);
     } else {
       if (h.kind === 'car') this.shotCar(h);

@@ -85,14 +85,29 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
   const signGeo = coloredMerge([{ g: B(0.08, 2.9, 0.08, 0, 1.45, 0), color: '#5b6066' }, { g: B(0.55, 0.42, 0.06, 0, 2.75, 0), color: '#f2c40c' }, { g: B(0.5, 0.18, 0.07, 0, 2.6, 0), color: '#1f5fae' }]);
   const furnMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 }); furnMat.name = 'furniture';
   patch(furnMat, { uSnow: U.uSnow }, {
-    vertHead: 'attribute float aPart; varying float vPart; varying vec3 vN0;', beginVertex: 'vPart = aPart; vN0 = normal;', fragHead: 'varying float vPart; varying vec3 vN0;',
-    color: 'if (vN0.y > 0.8) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), uSnow);',
+    // iBroken (only on the bus shelters, 0 elsewhere): the glass of a shelter that a car has run into is gone
+    vertHead: 'attribute float aPart; varying float vPart; varying vec3 vN0; attribute float iBroken; varying float vBroken;', beginVertex: 'vPart = aPart; vN0 = normal; vBroken = iBroken;', fragHead: 'varying float vPart; varying vec3 vN0; varying float vBroken;',
+    color: 'if (vPart > 0.5 && vBroken > 0.5) discard; if (vN0.y > 0.8) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), uSnow);',
     rough: 'if (vPart > 0.5) roughnessFactor = 0.05;',
   });
   const withShelter = [], noShelter = [];
   for (let o = 0; o < F.stops.length; o += 4) (F.stops[o + 3] ? withShelter : noShelter).push(F.stops[o], F.stops[o + 1], F.stops[o + 2]);
   const sh = instanced(shelterGeo, furnMat, withShelter, 3, placeYaw); if (sh) group.add(sh);
   const sg = instanced(signGeo, furnMat, noShelter, 3, placeYaw); if (sg) group.add(sg);
+  reg(sg, noShelter, 0.14, 20, 'pole');                                  // (the pole of a stop with no shelter falls like any sign)
+  // A bus shelter is a long frame, so it is three circles (the middle one carries the model and the rest of its place). A car that runs into it
+  // at 2.4 m/s or more breaks the glass (the glass panels go, a shower of glass, the sound); the frame holds until about 7.5 m/s and
+  // then gives way: the whole shelter falls over the way it was hit. (sim.js Props: p.glass, p.holdV)
+  if (sh) {
+    const n = withShelter.length / 3, broken = new Float32Array(n), battr = new THREE.InstancedBufferAttribute(broken, 1); sh.geometry.setAttribute('iBroken', battr);
+    const before = knock.length; reg(sh, withShelter, 0.9, 500, 'pole'); const mid = knock.splice(before);
+    for (const p of mid) {
+      const ax = Math.cos(p.yaw), az = -Math.sin(p.yaw), side = [-1.15, 1.15].map((o) => ({ x: p.x + ax * o, z: p.z + az * o, yaw: p.yaw, r: 0.9, m: 500, kind: 'pole', mesh: sh, i: p.i, down: false, tilt: 0, dir: 0, place() {} }));
+      const st = { broken: false, group: [p, ...side],
+        shatter(vn, shared) { if (this.broken) return; this.broken = true; broken[p.i] = 1; battr.needsUpdate = true; if (shared && shared.glassBreak) shared.glassBreak(p.x, 1.3, p.z, Math.min(1, vn / 7)); } };
+      for (const o of st.group) { o.glass = st; o.holdV = 7.5; knock.push(o); }
+    }
+  }
   // --- benches
   const benchGeo = coloredMerge([
     { g: B(1.8, 0.05, 0.12, 0, 0.45, -0.12), color: '#7a5434' }, { g: B(1.8, 0.05, 0.12, 0, 0.45, 0.02), color: '#7a5434' }, { g: B(1.8, 0.05, 0.12, 0, 0.45, 0.16), color: '#7a5434' },
@@ -101,6 +116,7 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
     { g: B(0.06, 0.5, 0.05, -0.8, 0.7, -0.24), color: '#2e3134' }, { g: B(0.06, 0.5, 0.05, 0.8, 0.7, -0.24), color: '#2e3134' },
   ]);
   const bn = instanced(benchGeo, furnMat, F.benches, 3, placeYaw); if (bn) group.add(bn);
+  reg(bn, F.benches, 0.8, 70, 'small');                                   // (a bench: shoved by a car, and over when hit hard)
   // --- traffic lights cycling red / amber / green
   const sigGeo = coloredMerge([
     { g: B(0.12, 3.4, 0.12, 0, 1.7, 0), color: '#4a4f55' }, { g: B(0.32, 0.95, 0.24, 0, 3.0, 0.1), color: '#1d2023' },

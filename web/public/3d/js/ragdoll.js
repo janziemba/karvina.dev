@@ -114,13 +114,15 @@ export class Ragdoll {
     this.out = F.map(() => new THREE.Matrix4()); this.t = 0; this.still = 0; this.sleep = false; this.blend = 0; this.target = null;
     this.kick(vel || new THREE.Vector3(), opts.kind || 'push', opts.spin || 0);
   }
-  // the blow: every point gets a speed (in the previous position, as Verlet keeps it); a car sweeps the legs, a fist the chest
+  // the blow: every point gets a speed (in the previous position, as Verlet keeps it); a car sweeps the legs, a fist the chest.
+  // A bullet gives a body almost no push (a 9 mm one some 3 kg m/s to a 75 kg man): the chest goes back a little, the legs hardly
+  // move and nothing is lifted, so the person folds and drops where they stood.
   kick(v, kind, spin) {
-    const R = this.R, dt = 1 / 60, sp = v.length(), up = kind === 'car' ? 0.32 * sp : 0.12 * sp;
+    const R = this.R, dt = 1 / 60, sp = v.length(), up = kind === 'car' ? 0.32 * sp : kind === 'shot' ? 0 : 0.12 * sp;
     const side = new THREE.Vector3(v.z, 0, -v.x).normalize();
     this.x.forEach((p, k) => {
       const low = R.lower.has(k), name = PTS[k][0], upper = name === 'HT' || name === 'N' || name === 'C' || name[1] === 'S';
-      const f = kind === 'car' ? (low ? 1.15 : 0.75) : (upper ? 1.15 : 0.45);
+      const f = kind === 'car' ? (low ? 1.15 : 0.75) : kind === 'shot' ? (low ? 0.05 : upper ? 1.2 : 0.5) : (upper ? 1.15 : 0.45);
       const vy = kind === 'car' ? (low ? up * 1.1 : up * 0.7) : (upper ? up : 0);
       const vx = v.x * f + side.x * spin * (p.y - this.x[0].y), vz = v.z * f + side.z * spin * (p.y - this.x[0].y);
       this.xp[k].set(p.x - vx * dt, p.y - vy * dt, p.z - vz * dt);

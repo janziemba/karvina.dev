@@ -54,6 +54,28 @@ index 4591a2d..b85652e 100644
    <div id="liveLabels"></div>
    <div id="liveBox" style="display:none"><button id="liveChip" title="Živé polohy autobusů a vlaků z veřejné mapy vozidel ODIS">Živá doprava</button><div id="liveNote"></div><div id="liveList"></div></div>
    <div id="speedo" class="hud glass" hidden aria-live="off"><b id="spV">0</b><i>km/h</i><span id="spX"></span></div>
+diff --git a/js/actors.js b/js/actors.js
+index 7a96217..7cc077e 100644
+--- a/js/actors.js
++++ b/js/actors.js
+@@ -71,7 +71,7 @@ export class Traffic {
+       if (p.ko.ph > 0) return false;                                     // (only from the moment of the blow)
+       const k = p.ko, sp = Math.hypot(k.vx, k.vz), y0 = p.y || 0, ax = p.x, az = p.z, g0 = TH(ax, az), inside = sim.shared.inside;
+       const row = p.hRow ?? (A.clips.idle ? A.clips.idle.row : 0);
+-      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: sp > 4.5 && !k.fist ? 'car' : 'push', spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
++      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: k.kind || (sp > 4.5 && !k.fist ? 'car' : 'push'), spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
+       if (!r) return false; p.ragOn = true;
+     }
+     const c = r.rd.centre(); p.x = r.ax + c.x; p.z = r.az + c.z;
+@@ -378,7 +378,7 @@ export class People {
+       if (p.ko.ph > 0) return false;                                     // (only from the moment of the blow)
+       const k = p.ko, sp = Math.hypot(k.vx, k.vz), y0 = p.y || 0, ax = p.x, az = p.z, g0 = TH(ax, az), inside = sim.shared.inside;
+       const row = p.hRow ?? (A.clips.idle ? A.clips.idle.row : 0);
+-      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: sp > 4.5 && !k.fist ? 'car' : 'push', spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
++      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: k.kind || (sp > 4.5 && !k.fist ? 'car' : 'push'), spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
+       if (!r) return false; p.ragOn = true;
+     }
+     const c = r.rd.centre(); p.x = r.ax + c.x; p.z = r.az + c.z;
 diff --git a/js/city.js b/js/city.js
 index 0714c20..ac4d9d9 100644
 --- a/js/city.js
@@ -413,10 +435,50 @@ index 0000000..da3da8d
 +  }
 +}
 diff --git a/js/furniture.js b/js/furniture.js
-index 14d726f..65bff8e 100644
+index 14d726f..8876f75 100644
 --- a/js/furniture.js
 +++ b/js/furniture.js
-@@ -164,18 +164,25 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
+@@ -85,14 +85,29 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
+   const signGeo = coloredMerge([{ g: B(0.08, 2.9, 0.08, 0, 1.45, 0), color: '#5b6066' }, { g: B(0.55, 0.42, 0.06, 0, 2.75, 0), color: '#f2c40c' }, { g: B(0.5, 0.18, 0.07, 0, 2.6, 0), color: '#1f5fae' }]);
+   const furnMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 }); furnMat.name = 'furniture';
+   patch(furnMat, { uSnow: U.uSnow }, {
+-    vertHead: 'attribute float aPart; varying float vPart; varying vec3 vN0;', beginVertex: 'vPart = aPart; vN0 = normal;', fragHead: 'varying float vPart; varying vec3 vN0;',
+-    color: 'if (vN0.y > 0.8) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), uSnow);',
++    // iBroken (only on the bus shelters, 0 elsewhere): the glass of a shelter that a car has run into is gone
++    vertHead: 'attribute float aPart; varying float vPart; varying vec3 vN0; attribute float iBroken; varying float vBroken;', beginVertex: 'vPart = aPart; vN0 = normal; vBroken = iBroken;', fragHead: 'varying float vPart; varying vec3 vN0; varying float vBroken;',
++    color: 'if (vPart > 0.5 && vBroken > 0.5) discard; if (vN0.y > 0.8) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92), uSnow);',
+     rough: 'if (vPart > 0.5) roughnessFactor = 0.05;',
+   });
+   const withShelter = [], noShelter = [];
+   for (let o = 0; o < F.stops.length; o += 4) (F.stops[o + 3] ? withShelter : noShelter).push(F.stops[o], F.stops[o + 1], F.stops[o + 2]);
+   const sh = instanced(shelterGeo, furnMat, withShelter, 3, placeYaw); if (sh) group.add(sh);
+   const sg = instanced(signGeo, furnMat, noShelter, 3, placeYaw); if (sg) group.add(sg);
++  reg(sg, noShelter, 0.14, 20, 'pole');                                  // (the pole of a stop with no shelter falls like any sign)
++  // A bus shelter is a long frame, so it is three circles (the middle one carries the model and the rest of its place). A car that runs into it
++  // at 2.4 m/s or more breaks the glass (the glass panels go, a shower of glass, the sound); the frame holds until about 7.5 m/s and
++  // then gives way: the whole shelter falls over the way it was hit. (sim.js Props: p.glass, p.holdV)
++  if (sh) {
++    const n = withShelter.length / 3, broken = new Float32Array(n), battr = new THREE.InstancedBufferAttribute(broken, 1); sh.geometry.setAttribute('iBroken', battr);
++    const before = knock.length; reg(sh, withShelter, 0.9, 500, 'pole'); const mid = knock.splice(before);
++    for (const p of mid) {
++      const ax = Math.cos(p.yaw), az = -Math.sin(p.yaw), side = [-1.15, 1.15].map((o) => ({ x: p.x + ax * o, z: p.z + az * o, yaw: p.yaw, r: 0.9, m: 500, kind: 'pole', mesh: sh, i: p.i, down: false, tilt: 0, dir: 0, place() {} }));
++      const st = { broken: false, group: [p, ...side],
++        shatter(vn, shared) { if (this.broken) return; this.broken = true; broken[p.i] = 1; battr.needsUpdate = true; if (shared && shared.glassBreak) shared.glassBreak(p.x, 1.3, p.z, Math.min(1, vn / 7)); } };
++      for (const o of st.group) { o.glass = st; o.holdV = 7.5; knock.push(o); }
++    }
++  }
+   // --- benches
+   const benchGeo = coloredMerge([
+     { g: B(1.8, 0.05, 0.12, 0, 0.45, -0.12), color: '#7a5434' }, { g: B(1.8, 0.05, 0.12, 0, 0.45, 0.02), color: '#7a5434' }, { g: B(1.8, 0.05, 0.12, 0, 0.45, 0.16), color: '#7a5434' },
+@@ -101,6 +116,7 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
+     { g: B(0.06, 0.5, 0.05, -0.8, 0.7, -0.24), color: '#2e3134' }, { g: B(0.06, 0.5, 0.05, 0.8, 0.7, -0.24), color: '#2e3134' },
+   ]);
+   const bn = instanced(benchGeo, furnMat, F.benches, 3, placeYaw); if (bn) group.add(bn);
++  reg(bn, F.benches, 0.8, 70, 'small');                                   // (a bench: shoved by a car, and over when hit hard)
+   // --- traffic lights cycling red / amber / green
+   const sigGeo = coloredMerge([
+     { g: B(0.12, 3.4, 0.12, 0, 1.7, 0), color: '#4a4f55' }, { g: B(0.32, 0.95, 0.24, 0, 3.0, 0.1), color: '#1d2023' },
+@@ -164,18 +180,25 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
      const wheelie = coloredMerge([{ g: B(0.56, 0.86, 0.62, 0, 0.53, 0), color: '#ffffff' }, { g: B(0.6, 0.07, 0.7, 0, 0.99, 0.02), color: '#d8d8d8' }, { g: B(0.08, 0.2, 0.2, -0.24, 0.1, -0.26), color: '#111111' }, { g: B(0.08, 0.2, 0.2, 0.24, 0.1, -0.26), color: '#111111' }, { g: B(0.5, 0.05, 0.06, 0, 1.02, -0.36), color: '#bbbbbb' }]);
      const big = coloredMerge([{ g: B(1.3, 0.98, 1.02, 0, 0.72, 0), color: '#ffffff' }, { g: B(1.36, 0.1, 1.08, 0, 1.26, 0), color: '#e2e2e2' }, { g: B(1.1, 0.12, 0.9, 0, 1.36, 0), color: '#e2e2e2' }, ...[[-0.5, -0.38], [0.5, -0.38], [-0.5, 0.38], [0.5, 0.38]].map(([x, z]) => ({ g: B(0.1, 0.22, 0.14, x, 0.11, z), color: '#111111' }))]);
      const wl = [], wc = [], bl = [], bc = [], WC = ['#2a2c2e', '#2a2c2e', '#2a2c2e', '#5a4030', '#d6ae1a', '#2a5ea6'], BC = ['#dfb300', '#1f5fae', '#2f7d3a', '#3a3d40'];
@@ -443,7 +505,7 @@ index 14d726f..65bff8e 100644
      const binMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.05 }); binMat.name = 'bins';
      const tint = (mesh, cols) => { if (!mesh) return; cols.forEach((c, i) => mesh.setColorAt(i, col.set(c))); mesh.instanceColor.needsUpdate = true; group.add(mesh); };
      // (one mesh per square of 600 m: a mesh for the whole town would be drawn whole, and into the shadow map too, in every frame)
-@@ -211,8 +218,10 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
+@@ -211,8 +234,10 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
          cand.push({ main: e.type === best, px, pz, yaw: Math.atan2(-tx, -tz) });
        }
      }
@@ -455,6 +517,21 @@ index 14d726f..65bff8e 100644
      const gm = instanced(giveGeo, furnMat, give, 3, placeYaw); if (gm) group.add(gm);
      const mm = instanced(mainGeo, furnMat, main, 3, placeYaw); if (mm) group.add(mm);
      reg(gm, give, 0.14, 20, 'pole'); reg(mm, main, 0.14, 20, 'pole');
+diff --git a/js/gta.js b/js/gta.js
+index 601a671..799407e 100644
+--- a/js/gta.js
++++ b/js/gta.js
+@@ -340,8 +340,8 @@ export class Game {
+     S.scare(W.x, W.z, 38);
+     if (h.kind === 'person') {
+       // shot: down, and stays down (taken away only when nobody is looking, after a while)
+-      const p = h.p; if (p.fight) this.endFight(p, false); S.knock(p, d.x, d.z, 1.6); p.hp = 100;
+-      if (p.ko) { p.ko.rest = 1e9; p.ko.dead = true; }
++      const p = h.p; if (p.fight) this.endFight(p, false); S.knock(p, d.x, d.z, 1.6, 1.2); p.hp = 100;          // (a bullet barely pushes: 1.2 m/s, not the 6.3 of a hard blow; the ragdoll is of the kind 'shot')
++      if (p.ko) { p.ko.kind = 'shot'; p.ko.rest = 1e9; p.ko.dead = true; }
+       sim.offence(p.crew === 'cop' ? 'cop' : 'person', 9, p.x, p.z);
+     } else {
+       if (h.kind === 'car') this.shotCar(h);
 diff --git a/js/lampprops.js b/js/lampprops.js
 new file mode 100644
 index 0000000..8a2a578
@@ -500,7 +577,7 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..dd2aebe 100644
+index 3b05a23..f52ce7e 100644
 --- a/js/main.js
 +++ b/js/main.js
 @@ -25,6 +25,11 @@ const GradeShader = {
@@ -587,7 +664,7 @@ index 3b05a23..dd2aebe 100644
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
    if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,6 +358,7 @@ async function init() {
+@@ -336,12 +358,14 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -595,7 +672,14 @@ index 3b05a23..dd2aebe 100644
    try { chute = new Chute(); scene.add(chute.group); } catch (err) { console.error('parachute failed', err); }
    try { nitroFx = new NitroFX(scene); } catch (err) { console.error('nitro failed', err); }
    try { skid = new SkidMarks(); scene.add(skid.mesh); if (traffic) traffic.sim.shared.skid = skid; } catch (err) { console.error('skid marks failed', err); }
-@@ -377,7 +400,7 @@ async function init() {
+   try { plane = new Plane(U); plane.home = PLANE_HOME; plane.goHome(); plane.group.visible = true; scene.add(plane.group); } catch (err) { console.error('plane failed', err); }
+   try { overflight = new Overflight(U); scene.add(overflight.group); } catch (err) { console.error('overflight failed', err); }
+   try { fx = new FX(U); scene.add(fx.group); } catch (err) { console.error('effects failed', err); }
++  shared.glassBreak = (x, y, z, k) => { if (fx) fx.debris(x, y, z, 14, 2.5 + 2.5 * k, [0xcfe3ea, 0xe8f2f6, 0x9fb8c4], 0.07); if (sirens && sirens.glass) sirens.glass(Math.max(0.6, k)); };      // (a bus shelter's glass: sim.js Props p.glass)
+   // greens between the blocks of flats where children play out of school hours
+   try { const ez = estateZones(B, shared.inside, gDrive); if (!shared.places) shared.places = { poi: [], zones: [] }; shared.places = { ...shared.places, zones: [...(shared.places.zones || []), ...ez] }; } catch (err) { console.error('estate greens failed', err); }
+   peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);
+@@ -377,7 +401,7 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
@@ -604,7 +688,7 @@ index 3b05a23..dd2aebe 100644
    step('Hotovo', 1);
    // opening shot: glide in towards Masarykovo náměstí from high above
    camera.position.set(-1800, 1900, 2600);
-@@ -485,6 +508,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +509,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -613,7 +697,7 @@ index 3b05a23..dd2aebe 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -713,7 +738,7 @@ function updateLive() {
+@@ -713,7 +739,7 @@ function updateLive() {
  }
  
  // ---------------------------------------------------------------- labels
@@ -622,7 +706,7 @@ index 3b05a23..dd2aebe 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -995,6 +1020,8 @@ function loop(now) {
+@@ -995,6 +1021,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -631,6 +715,29 @@ index 3b05a23..dd2aebe 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
+diff --git a/js/ragdoll.js b/js/ragdoll.js
+index f8b4255..216c393 100644
+--- a/js/ragdoll.js
++++ b/js/ragdoll.js
+@@ -114,13 +114,15 @@ export class Ragdoll {
+     this.out = F.map(() => new THREE.Matrix4()); this.t = 0; this.still = 0; this.sleep = false; this.blend = 0; this.target = null;
+     this.kick(vel || new THREE.Vector3(), opts.kind || 'push', opts.spin || 0);
+   }
+-  // the blow: every point gets a speed (in the previous position, as Verlet keeps it); a car sweeps the legs, a fist the chest
++  // the blow: every point gets a speed (in the previous position, as Verlet keeps it); a car sweeps the legs, a fist the chest.
++  // A bullet gives a body almost no push (a 9 mm one some 3 kg m/s to a 75 kg man): the chest goes back a little, the legs hardly
++  // move and nothing is lifted, so the person folds and drops where they stood.
+   kick(v, kind, spin) {
+-    const R = this.R, dt = 1 / 60, sp = v.length(), up = kind === 'car' ? 0.32 * sp : 0.12 * sp;
++    const R = this.R, dt = 1 / 60, sp = v.length(), up = kind === 'car' ? 0.32 * sp : kind === 'shot' ? 0 : 0.12 * sp;
+     const side = new THREE.Vector3(v.z, 0, -v.x).normalize();
+     this.x.forEach((p, k) => {
+       const low = R.lower.has(k), name = PTS[k][0], upper = name === 'HT' || name === 'N' || name === 'C' || name[1] === 'S';
+-      const f = kind === 'car' ? (low ? 1.15 : 0.75) : (upper ? 1.15 : 0.45);
++      const f = kind === 'car' ? (low ? 1.15 : 0.75) : kind === 'shot' ? (low ? 0.05 : upper ? 1.2 : 0.5) : (upper ? 1.15 : 0.45);
+       const vy = kind === 'car' ? (low ? up * 1.1 : up * 0.7) : (upper ? up : 0);
+       const vx = v.x * f + side.x * spin * (p.y - this.x[0].y), vz = v.z * f + side.z * spin * (p.y - this.x[0].y);
+       this.xp[k].set(p.x - vx * dt, p.y - vy * dt, p.z - vz * dt);
 diff --git a/js/signs.js b/js/signs.js
 new file mode 100644
 index 0000000..714b399
@@ -890,7 +997,7 @@ index 0000000..714b399
 +  return out;
 +}
 diff --git a/js/sim.js b/js/sim.js
-index f7ac516..9408d82 100644
+index f7ac516..f936658 100644
 --- a/js/sim.js
 +++ b/js/sim.js
 @@ -287,8 +287,9 @@ export function signalPlan(g, F) {
@@ -926,7 +1033,20 @@ index f7ac516..9408d82 100644
          const round = (px, pz, r, p) => {
            if (p && p.down) return;                                              // lying flat: the car goes over it
            const dx = px - nx, dz = pz - nz, lf = dx * hx + dz * hz, ls = dx * hz - dz * hx, cf = clamp(lf, -hl, hl), cs = clamp(ls, -hw, hw), ef = lf - cf, es = ls - cs, d2 = ef * ef + es * es; if (d2 >= r * r) return;
-@@ -709,6 +711,7 @@ export class TrafficSim {
+@@ -695,9 +697,11 @@ export class TrafficSim {
+           const ax = a * hx + b * hz, az = a * hz - b * hx;
+           if (!p) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
+           const b0 = bang, vn = -((c.vx - p.vx) * ax + (c.vz - p.vz) * az), soft = clamp(p.m / 260, 0.15, 0.6);
++          if (p.glass && !p.loose && vn >= 2.4) p.glass.shatter(vn, this.shared);               // (a bus shelter: the glass breaks at a hard enough knock, the frame holds until p.holdV)
+           if (!p.loose) {
+-            if (vn < 2.4) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
++            if (vn < (p.holdV || 2.4)) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
+             p.loose = true; p.down = true; p.dir = Math.atan2(-ax, -az); const loss = Math.min(vn * 0.5, p.m * 0.05); c.vx += ax * loss; c.vz += az * loss;      // it breaks off; that costs some speed
++            if (p.glass) for (const s of p.glass.group) if (s !== p) { s.loose = true; s.down = true; s.dir = p.dir; PG.wake(s); }              // the whole shelter goes
+           }
+           const j = blow(px, pz, ax, az, p.vx, p.vz, p.m, 0.25), k = j * mA / p.m; bang = Math.max(b0, (p.down && p.kind === 'pole' ? vn : bang) * soft);
+           if (j > 0) { p.vx -= ax * k; p.vz -= az * k; p.om += (Math.random() - 0.5) * Math.min(3, k * 0.5);
+@@ -709,6 +713,7 @@ export class TrafficSim {
          const gx0 = Math.floor((nx - hl - 1) / 8), gx1 = Math.floor((nx + hl + 1) / 8), gz0 = Math.floor((nz - hl - 1) / 8), gz1 = Math.floor((nz + hl + 1) / 8);
          for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const key = gx * 8192 + gz;
            const lt = TG && TG.get(key); if (lt) for (let q = 0; q < lt.length; q += 2) round(lt[q], lt[q + 1], 0.32, null);

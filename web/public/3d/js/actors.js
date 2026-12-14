@@ -71,7 +71,7 @@ export class Traffic {
       if (p.ko.ph > 0) return false;                                     // (only from the moment of the blow)
       const k = p.ko, sp = Math.hypot(k.vx, k.vz), y0 = p.y || 0, ax = p.x, az = p.z, g0 = TH(ax, az), inside = sim.shared.inside;
       const row = p.hRow ?? (A.clips.idle ? A.clips.idle.row : 0);
-      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: sp > 4.5 && !k.fist ? 'car' : 'push', spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
+      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: k.kind || (sp > 4.5 && !k.fist ? 'car' : 'push'), spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
       if (!r) return false; p.ragOn = true;
     }
     const c = r.rd.centre(); p.x = r.ax + c.x; p.z = r.az + c.z;
@@ -378,7 +378,7 @@ export class People {
       if (p.ko.ph > 0) return false;                                     // (only from the moment of the blow)
       const k = p.ko, sp = Math.hypot(k.vx, k.vz), y0 = p.y || 0, ax = p.x, az = p.z, g0 = TH(ax, az), inside = sim.shared.inside;
       const row = p.hRow ?? (A.clips.idle ? A.clips.idle.row : 0);
-      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: sp > 4.5 && !k.fist ? 'car' : 'push', spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
+      r = H.ragStart(p, A, row, ax, y0, az, p.yaw, 1.76 * p.scale, new THREE.Vector3(k.vx, 0, k.vz), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: k.kind || (sp > 4.5 && !k.fist ? 'car' : 'push'), spin: (p.i % 2 ? 1 : -1) * Math.min(3, sp * 0.25) });
       if (!r) return false; p.ragOn = true;
     }
     const c = r.rd.centre(); p.x = r.ax + c.x; p.z = r.az + c.z;

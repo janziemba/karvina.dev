@@ -365,6 +365,7 @@ async function init() {
   try { plane = new Plane(U); plane.home = PLANE_HOME; plane.goHome(); plane.group.visible = true; scene.add(plane.group); } catch (err) { console.error('plane failed', err); }
   try { overflight = new Overflight(U); scene.add(overflight.group); } catch (err) { console.error('overflight failed', err); }
   try { fx = new FX(U); scene.add(fx.group); } catch (err) { console.error('effects failed', err); }
+  shared.glassBreak = (x, y, z, k) => { if (fx) fx.debris(x, y, z, 14, 2.5 + 2.5 * k, [0xcfe3ea, 0xe8f2f6, 0x9fb8c4], 0.07); if (sirens && sirens.glass) sirens.glass(Math.max(0.6, k)); };      // (a bus shelter's glass: sim.js Props p.glass)
   // greens between the blocks of flats where children play out of school hours
   try { const ez = estateZones(B, shared.inside, gDrive); if (!shared.places) shared.places = { poi: [], zones: [] }; shared.places = { ...shared.places, zones: [...(shared.places.zones || []), ...ez] }; } catch (err) { console.error('estate greens failed', err); }
   peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);

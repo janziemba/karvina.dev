@@ -697,9 +697,11 @@ export class TrafficSim {
           const ax = a * hx + b * hz, az = a * hz - b * hx;
           if (!p) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
           const b0 = bang, vn = -((c.vx - p.vx) * ax + (c.vz - p.vz) * az), soft = clamp(p.m / 260, 0.15, 0.6);
+          if (p.glass && !p.loose && vn >= 2.4) p.glass.shatter(vn, this.shared);               // (a bus shelter: the glass breaks at a hard enough knock, the frame holds until p.holdV)
           if (!p.loose) {
-            if (vn < 2.4) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
+            if (vn < (p.holdV || 2.4)) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
             p.loose = true; p.down = true; p.dir = Math.atan2(-ax, -az); const loss = Math.min(vn * 0.5, p.m * 0.05); c.vx += ax * loss; c.vz += az * loss;      // it breaks off; that costs some speed
+            if (p.glass) for (const s of p.glass.group) if (s !== p) { s.loose = true; s.down = true; s.dir = p.dir; PG.wake(s); }              // the whole shelter goes
           }
           const j = blow(px, pz, ax, az, p.vx, p.vz, p.m, 0.25), k = j * mA / p.m; bang = Math.max(b0, (p.down && p.kind === 'pole' ? vn : bang) * soft);
           if (j > 0) { p.vx -= ax * k; p.vz -= az * k; p.om += (Math.random() - 0.5) * Math.min(3, k * 0.5);
