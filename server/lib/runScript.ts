@@ -3,8 +3,8 @@ import { existsSync } from 'fs';
 import { join } from 'path';
 
 /**
- * Runs one of the Playwright scripts in `scripts/` as a child process (so Metro never tries to
- * bundle Playwright) and returns its JSON stdout. The script's stderr is forwarded to our log.
+ * Runs one of the Playwright scripts in `scripts/` as a child process and returns its JSON stdout. The script's
+ * stderr is forwarded to our log.
  *
  * Rejects when the script is missing, exits with an error, or prints something that is not JSON.
  * A failure must surface as a source error – returning "no events" instead would make the sync

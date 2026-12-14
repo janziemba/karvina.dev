@@ -14,7 +14,7 @@ export default function NewsCard({ item }: { item: NewsItem }) {
   const label = [item.title, item.sourceLabel, age, topic, nearby ? 'z okolí' : ''].filter(Boolean).join(', ');
 
   return (
-    // A plain anchor: the Expo version needed `hrefAttrs` (missing from its typings) to get target/rel through Pressable.
+    // A plain anchor, opened in a new tab.
     <a
       href={item.url}
       target="_blank"

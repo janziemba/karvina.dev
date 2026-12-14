@@ -43,8 +43,7 @@ function Hour({ hour }: { hour: HourForecast }) {
 
 /**
  * The coming hours as a wrapping grid (nothing on this site scrolls sideways): the next twelve, and a button
- * for the twelve after that. Four cells to a row, six from a card 420 px wide (a container query; the Expo version
- * measures the card with `onLayout`).
+ * for the twelve after that. Four cells to a row, six from a card 420 px wide (a container query).
  */
 export default function HourlyForecast({ hours }: { hours: HourForecast[] }) {
   const [all, setAll] = useState(false);

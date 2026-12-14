@@ -5,9 +5,8 @@ import type { EventRow } from '@lib/types';
 export { addMonths, monthOf };
 
 /**
- * What the calendar screen draws, worked out from the events and the URL (`mesic`, `den`) the way the Expo screen
- * (`app/(tabs)/kalendar.tsx`) does inline. Plain data, so the server can send it as props: `days` is a record, not the
- * `Map` that `eventsByDay` returns.
+ * What the calendar screen draws, worked out from the events and the URL (`mesic`, `den`). Plain data, so the server
+ * can send it as props: `days` is a record, not the `Map` that `eventsByDay` returns.
  */
 export function buildCalendarModel(
   allEvents: EventRow[],

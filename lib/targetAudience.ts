@@ -1,5 +1,5 @@
-import { Baby, Backpack, User, HeartHandshake } from 'lucide-react-native';
-import type { LucideIcon } from 'lucide-react-native';
+import { Baby, Backpack, User, HeartHandshake } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { TARGET_AUDIENCES, type TargetAudience } from './types';
 
 export function audienceLabel(a: TargetAudience): string {

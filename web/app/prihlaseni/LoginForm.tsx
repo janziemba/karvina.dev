@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { login, type LoginState } from './actions';
 
-/** The password screen. Same words and look as the Expo app's lock screen. */
+/** The password screen. */
 export default function LoginForm({ next, configured }: { next: string; configured: boolean }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, { error: '' });
 

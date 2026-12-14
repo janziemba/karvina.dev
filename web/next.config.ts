@@ -3,8 +3,8 @@ import type { NextConfig } from 'next';
 import { projectHref } from './lib/project';
 import { PROJECTS } from './projects';
 
-// The app imports the Expo app's framework-free code from ../lib (events, formatting, ics, …), so the bundler's
-// root has to be the repo root: Turbopack does not resolve files outside of it.
+// The app imports the framework-free code shared with the scrapers from ../lib (events, formatting, ics, …), so the
+// bundler's root has to be the repo root: Turbopack does not resolve files outside of it.
 const repoRoot = path.resolve(process.cwd(), '..');
 
 const config: NextConfig = {
@@ -14,22 +14,22 @@ const config: NextConfig = {
   experimental: { agentUpgrade: false },
   turbopack: {
     root: repoRoot,
-    // ../lib/eventCategory.ts and targetAudience.ts import their icons from lucide-react-native. The web build gets
-    // the same icons from lucide-react (same names, same size/color props), so those files are reused unchanged.
+    // The shared code in ../lib imports these three packages. Pinned to this app's own copies, so that ../lib and web/
+    // use the same one (a second copy of react-query means "No QueryClient set") and so that nothing is looked up in
+    // the repo root: on Vercel only web/ is installed there.
     resolveAlias: {
-      'lucide-react-native': 'lucide-react',
-      // The shared code in ../lib imports these two packages. Pinned to this app's own copies, so that ../lib and web/
-      // use the same one (a second copy of react-query means "No QueryClient set") and so that nothing is looked up in
-      // the repo root: on Vercel only web/ is installed there.
+      'lucide-react': './node_modules/lucide-react',
       '@tanstack/react-query': './node_modules/@tanstack/react-query',
       '@supabase/supabase-js': './node_modules/@supabase/supabase-js',
     },
   },
   outputFileTracingRoot: repoRoot,
-  // The shared hooks in ../lib read these two straight from `process.env` (Expo inlines `EXPO_PUBLIC_*` itself), and
-  // some of them run in the browser (news, weather warnings, briefing). Next inlines only `NEXT_PUBLIC_*`, so the two
-  // public values are named here, one by one. Never spread `process.env` or the root `.env` into this object: it
-  // ends up in the client bundle, and the root `.env` holds the secret keys.
+  // The shared hooks in ../lib read these two straight from `process.env`, and some of them run in the browser (news,
+  // weather warnings, briefing). Next inlines only `NEXT_PUBLIC_*`, so the two public values are named here, one by
+  // one. They keep the `EXPO_PUBLIC_` prefix from the Expo days because that is what Vercel, GitHub and the scrapers
+  // (`server/lib/supabase.ts`) are configured with; renaming them is a change in all of those places at once. Never
+  // spread `process.env` or the root `.env` into this object: it ends up in the client bundle, and the root `.env`
+  // holds the secret keys.
   env: {
     EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,

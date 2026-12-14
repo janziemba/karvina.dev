@@ -11,7 +11,7 @@ import {
   Moon,
   Sun,
   type LucideIcon,
-} from 'lucide-react-native';
+} from 'lucide-react';
 import { isSnowCode } from './weatherCode';
 
 /** The icon for a code; clear and partly clear skies change with day and night. */

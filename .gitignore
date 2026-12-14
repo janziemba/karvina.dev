@@ -1,17 +1,12 @@
 node_modules/
-dist/
-.expo/
 .next/
 web/next-env.d.ts
 *.tsbuildinfo
-ios/
-android/
 .DS_Store
 *.log
 .env
 .env.*
 !.env.example
-expo-env.d.ts
 
 # Supabase CLI
 supabase/.temp/

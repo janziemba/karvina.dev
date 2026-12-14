@@ -10,7 +10,7 @@ import {
   Ticket,
   Trophy,
   type LucideIcon,
-} from 'lucide-react-native';
+} from 'lucide-react';
 import type { NewsCategory } from './newsCategory';
 
 const ICONS: Record<NewsCategory, LucideIcon> = {

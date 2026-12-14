@@ -11,9 +11,8 @@ declare global {
 }
 
 /**
- * Counts the pages visited inside the app since the document was loaded. expo-router's `router.canGoBack()` answers
- * "is there an earlier screen of this app?"; the browser only knows `history.length`, which also counts the sites
- * the visitor came from. "Back to the list" must not send someone who opened a shared link off to where they came
+ * Counts the pages visited inside the site since the document was loaded. The question is "is there an earlier
+ * screen of this site?"; the browser only knows `history.length`, which also counts the sites the visitor came from. "Back to the list" must not send someone who opened a shared link off to where they came
  * from, so the back link asks this instead.
  */
 export default function NavTracker() {

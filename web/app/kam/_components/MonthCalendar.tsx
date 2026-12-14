@@ -59,8 +59,7 @@ function EventChip({ event }: { event: EventRow }) {
 /**
  * One month as a Monday-first grid. Wide containers show the first events in each day; narrow ones show dots, since
  * titles do not fit seven across. Both layouts are in the markup and a container query (640 px, the same breakpoint as
- * `TileGrid`) shows one of them, so the server-rendered HTML is right at any width. The Expo version measures the
- * container with `onLayout` and keeps the width in state.
+ * `TileGrid`) shows one of them, so the server-rendered HTML is right at any width (nothing is measured, no width is kept in state).
  */
 export default function MonthCalendar({ month, today, selected, days, onSelect }: Props) {
   const weeks = useMemo(() => monthWeeks(month), [month]);

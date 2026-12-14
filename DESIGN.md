@@ -127,7 +127,7 @@ Kam v Karviné is still a noticeboard: one list of everything on in town, day by
 
 Colour in the chrome is a signal, never decoration. There are exactly three accents and each has one job: **blue** means you can act or something is selected, **green** means add it or who it is for, **red** means today (or something to clear or fix). A reader learns the code in one visit.
 
-The same code ships to web, iOS and Android, so the system is one shared language. Layouts are narrow-first and centre into a 1024px column on wide screens.
+It is a website, so the system is one shared language across its pages. Layouts are narrow-first and centre into a 1024px column on wide screens.
 
 **Key characteristics:**
 - Light canvas (`#f3f5f8`) with white surfaces and 1px hairlines instead of shadows
@@ -164,11 +164,9 @@ The same code ships to web, iOS and Android, so the system is one shared languag
 
 ## Typography
 
-**Family:** Figtree (Google Fonts), static weights 400, 500, 600 and 700 from `@expo-google-fonts/figtree`, loaded with `useFonts` in `app/_layout.tsx`. Native waits for the files; on the web the server render puts `@font-face` (with `font-display: swap`) and preload links into the page head, so nothing blocks.
+**Family:** Figtree (Google Fonts), static weights 400, 500, 600 and 700 with the latin and latin-ext subsets (Czech diacritics), loaded with `next/font/google` in `web/app/layout.tsx`. Next self-hosts the files and puts the preload links and `@font-face` (with `font-display: swap`) into the page head, so nothing blocks.
 
-**One family per weight.** React Native cannot pick a weight out of a family, so each weight is its own family and its own class: `font-sans` (400), `font-sans-medium` (500), `font-sans-semibold` (600), `font-sans-bold` (700). Never combine them with `font-medium`/`font-semibold`/`font-bold`: the web would draw fake bold on top (the page sets `font-synthesis: none` as a guard) and Android may fall back to the system font. On the web each family also carries a system fallback stack (the `@variant web` block in `global.css`); native gets the bare name.
-
-**Every `Text` needs a font class.** React Native text does not inherit a font from the page, and React Native Web sets its own system font on every text node.
+**One class per weight.** The weight is picked with the utility classes `font-sans` (400), `font-sans-medium` (500), `font-sans-semibold` (600) and `font-sans-bold` (700), defined in `web/app/globals.css`. Do not mix them with `font-medium`/`font-semibold`/`font-bold`, so a weight is always named one way. Each class carries the system fallback stack, and the page sets `font-synthesis: none` so the browser never draws fake bold or italics on top.
 
 ### Hierarchy
 - **Display** (700, 32/36, tight tracking): "Kam v Karviné" on the list.
@@ -199,7 +197,7 @@ Every interactive element is at least 44px tall (buttons 48px).
 Flat. Depth comes from white surfaces on the canvas and 1px hairlines; there are no drop shadows. State shows through tint and border: a pressed card or row takes `blue-50`, a hovered card or chip on the web takes a `blue-200` border, the "Filtry" button takes `blue-50` with a `blue-200` border while filters are on.
 
 ### Named Rules
-**The One Gradient Role Rule.** Gradients appear only on filled accent controls: the selected chip, the primary and calendar buttons, the "Dnes" marker. They run top to bottom within one hue (`bg-linear-to-b from-blue-500 to-blue-600` and the green/red equivalents). Never put a gradient on a surface, background, header, text or border. On native, Uniwind turns these classes into React Native's `experimental_backgroundImage`.
+**The One Gradient Role Rule.** Gradients appear only on filled accent controls: the selected chip, the primary and calendar buttons, the "Dnes" marker. They run top to bottom within one hue (`bg-linear-to-b from-blue-500 to-blue-600` and the green/red equivalents). Never put a gradient on a surface, background, header, text or border.
 
 ## Shapes
 
@@ -271,13 +269,13 @@ There is no tab bar and no persistent header: the sections (Akce, Zprávy, Poča
 ### Do:
 - **Do** keep the canvas light and the surfaces white, separated by hairlines.
 - **Do** keep blue for acting and selection, green for adding and audience, red for today, clearing and errors.
-- **Do** put a `font-sans*` class on every `Text` and `TextInput`, and pick the weight with the family class.
+- **Do** pick the font weight with the `font-sans*` classes, not with `font-medium`/`font-semibold`/`font-bold`.
 - **Do** check contrast (4.5:1 for text) for any new colour pair, including the light end of a gradient.
 - **Do** show images whole; let the blurred backdrop fill the frame.
 - **Do** keep every interactive element at least 44px tall and keep the focus ring visible.
 - **Do** keep the "Naposledy aktualizováno" line visible; the dot only adds to it.
 - **Do** set times, dates and months in Czech and in Europe/Prague time; keep copy plain Czech.
-- **Do** keep colour values for icons and inline styles in `lib/theme.ts`, in step with `global.css`.
+- **Do** keep colour values for icons and inline styles in `lib/theme.ts`, in step with `web/app/globals.css`.
 
 ### Don't:
 - **Don't** add drop shadows, glows, blurs on surfaces, or gradients outside filled accent controls.

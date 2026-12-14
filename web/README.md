@@ -61,7 +61,7 @@ Statický projekt je odkaz `<a>` (celé načtení stránky), projekt v Next je `
 cd web
 yarn install
 # .env.local: jen dvě veřejné hodnoty z kořenového .env (Next kořenový .env nečte, tajné klíče sem nepatří)
-grep '^EXPO_PUBLIC_SUPABASE' ../.env > .env.local
+grep '^EXPO_PUBLIC_SUPABASE' ../.env > .env.local   # (předpona EXPO_PUBLIC_ zůstala z doby Expo aplikace, viz ../README.md)
 echo 'WEBSITE_PASSWORD=zvolte-heslo' >> .env.local   # bez něj je web zamčený a nedá se přihlásit
 # (pro vývoj bez hesla místo toho: echo 'DISABLE_PASSWORD_GATE=1' >> .env.local)
 yarn build && yarn start -p 3100    # nebo `yarn dev`
@@ -112,8 +112,8 @@ Vercel MCP v tomhle prostředí nebyl k dispozici, kroky jsou proto ručně. Pos
 5. **Doména:** v projektu přidat `karvina.dev`, u registrátora nastavit záznamy přesně podle hodnot, které Vercel u domény ukáže (A pro
    apex, CNAME pro `www`), odstranit staré AAAA, u Cloudflare vypnout proxy. `.dev` je (podle mých znalostí) jen HTTPS, takže chyba v DNS
    vypadá jako web, který se nenačítá.
-6. **Až potom** vypnout `eas-deploy.yml` (jinak se po každém pushi nasazuje i starý web) a případně nechat běžet scrapery v GitHub Actions
-   (na hostingu webu nezávisí).
+6. **Scrapery** v GitHub Actions nechat běžet (na hostingu webu nezávisí). Workflow `eas-deploy.yml`, který nasazoval starý Expo web, je smazaný;
+   starý web na kamvkarvine.expo.app zůstává dostupný, dokud se neodstraní projekt na Expo straně.
 7. **Čeho si všimnout:** Vercel sám nespouští `yarn test` ani typecheck kořene; nechte GitHub Actions jako povinnou kontrolu na `main`.
    Build potřebuje dosažitelný Supabase. Hobby je jen pro nekomerční použití ([Terms](https://vercel.com/legal/terms)).
 8. **Adresy po rozdělení na projekty:** Karviňok byl dřív na kořeni (`/`, `/zpravy`, `/kalendar`, `/pocasi`, `/udalost/…`), potom na `/karvinok/…`.

@@ -2,7 +2,7 @@
   "name": "kamvkarvine-web-pilot",
   "version": "0.0.0",
   "private": true,
-  "description": "Kam v Karviné in Next.js. Not deployed yet; shares ../lib with the Expo app.",
+  "description": "karvina.dev, the website (Next.js). Shares ../lib with the scrapers.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

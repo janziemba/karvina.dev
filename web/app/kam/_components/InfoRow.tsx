@@ -40,8 +40,7 @@ export default function InfoRow({ icon: Icon, label, value, valueClassName = '',
       </div>
     );
   }
-  // A real link now (the Expo version used a pressable that called window.open), so middle-click, copy-link and
-  // "open in new tab" work.
+  // A real link, so middle-click, copy-link and "open in new tab" work.
   return (
     <a
       href={href}

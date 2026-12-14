@@ -28,7 +28,7 @@ Two claims together that a single venue site, GoOut, or Facebook cannot truthful
 
 ## Capabilities and Constraints
 
-- Platforms: Expo Router app for web, iOS and Android from one codebase; web is deployed with EAS, styled with Tailwind via Uniwind. Web is the primary design target; mobile web is still web.
+- Platform: a website only (Next.js in `web/`, deployed on Vercel at karvina.dev, styled with Tailwind). There are no native apps; mobile web is still web.
 - Czech-language UI and content. Terminology: akce (event), kategorie, cílová skupina (target audience), dlouhodobé akce (long-running events such as exhibitions).
 - Categories: koncerty, divadlo, představení a show, kino, sport, výstavy, přednášky a besedy, kurzy a workshopy, ostatní.
 - Audiences: pro děti, pro mládež, pro dospělé, pro seniory.

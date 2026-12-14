@@ -12,7 +12,7 @@ const OPTIONS: { view: ViewName; label: string; path: string; Icon: LucideIcon }
 
 /**
  * Switches between the day-by-day list and the month calendar; `query` carries the filters across. The segments carry a
- * word next to the icon from 520 px up: a CSS breakpoint instead of the Expo version's `useWindowDimensions`.
+ * word next to the icon from 520 px up (a CSS breakpoint).
  */
 export default function ViewSwitch({ view, query }: { view: ViewName; query: string }) {
   return (

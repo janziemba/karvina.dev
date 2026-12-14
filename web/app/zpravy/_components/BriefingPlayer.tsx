@@ -14,7 +14,7 @@ import { BLUE, INK_3 } from '@lib/theme';
  * and takes a line of its own when open.
  *
  * The button is short ("Přehled", no length) below 520 px, so it fits beside the title instead of adding a row to the
- * header: both variants are in the markup and a CSS breakpoint shows one (the Expo version asks `useWindowDimensions`).
+ * header: both variants are in the markup and a CSS breakpoint shows one.
  */
 export default function BriefingPlayer() {
   const { data } = useBriefing();

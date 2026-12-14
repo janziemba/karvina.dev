@@ -5,7 +5,7 @@ import { CalendarPlus } from 'lucide-react';
 import { buildIcsEvent, icsFilename } from '@lib/ics';
 import type { EventRow } from '@lib/types';
 
-/** Downloads the event as an .ics file. The file is built in the browser, on click, with the Expo app's own code. */
+/** Downloads the event as an .ics file. The file is built in the browser, on click, with the shared code in `@lib/ics`. */
 export default function AddToCalendarButton({ event, venue }: { event: EventRow; venue: string }) {
   const hintId = useId();
 

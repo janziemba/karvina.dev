@@ -1,6 +1,6 @@
 /**
  * Colour values for props that take a colour rather than a class name (icons, spinners, placeholders,
- * inline styles). They mirror the tokens in `global.css`; change both together.
+ * inline styles). They mirror the tokens in `web/app/globals.css`; change both together.
  */
 export const CANVAS = '#f3f5f8';
 export const SURFACE = '#ffffff';

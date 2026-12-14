@@ -30,7 +30,7 @@
       "@lib/*": [
         "../lib/*"
       ],
-      "lucide-react-native": [
+      "lucide-react": [
         "./node_modules/lucide-react"
       ],
       "@tanstack/react-query": [

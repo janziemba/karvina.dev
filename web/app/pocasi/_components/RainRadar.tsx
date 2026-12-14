@@ -46,7 +46,7 @@ function clock(at: Date): string {
  * straight from ČHMÚ; a frame that is not there is skipped.
  *
  * Nothing is measured: the map is a box with the window's aspect ratio, and every layer inside it is positioned in
- * percent of that box (the Expo version measures the container with `onLayout` and scales pixels). The legend picture
+ * percent of that box. The legend picture
  * sits beside the map from a content width of 518 px (a container query).
  */
 export default function RainRadar({ now }: { now: Date }) {

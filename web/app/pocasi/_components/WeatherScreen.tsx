@@ -22,7 +22,7 @@ const TWO_UP = 'max-w-full min-w-0 shrink grow basis-[440px]';
 
 /**
  * Weather for Karviná: now, the next two hours of rain, the coming hours and days, and the air. The numbers are fetched
- * in the browser, as in the Expo app (the requests come from the visitor, not from our server), so the server's HTML is
+ * in the browser (the requests come from the visitor, not from our server), so the server's HTML is
  * the loading state and the page fills in after hydration.
  */
 export default function WeatherScreen() {

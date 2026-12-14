@@ -8,8 +8,8 @@ import {
   Mic,
   GraduationCap,
   LayoutGrid,
-} from 'lucide-react-native';
-import type { LucideIcon } from 'lucide-react-native';
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { EVENT_CATEGORIES, type EventCategory } from './types';
 
 export function categoryLabel(c: EventCategory): string {

@@ -1,7 +1,6 @@
 /**
  * Remembers how many days the event list had loaded and how far the page was scrolled, so coming back from an event
- * detail restores the same place instead of starting at the top with five days again. Module state, like the Expo
- * app's `lib/listPosition.ts` (which cannot be shared: it imports react-native). Client only.
+ * detail restores the same place instead of starting at the top with five days again. Module state, client only.
  */
 type Position = { key: string; days: number; y: number };
 

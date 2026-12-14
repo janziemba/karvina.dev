@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Standalone Playwright script for scraping Facebook events.
- * Runs as a child process to avoid Metro bundling playwright.
+ * Runs as a child process (see server/lib/runScript.ts), not imported into the scraper.
  *
  * Phase 1: Extract basic data from listing pages (title, date, venue, image).
  * Phase 2: Enrich with detail pages (description, duration, photos) within a time budget.

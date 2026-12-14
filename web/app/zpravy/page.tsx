@@ -17,7 +17,7 @@ export const revalidate = 300;
 
 export default async function NewsPage() {
   const news = await fetchNews();
-  // Not needed to show the page: if it cannot be fetched the section is simply absent, as in the Expo app.
+  // Not needed to show the page: if it cannot be fetched the section is simply absent.
   const issues = await fetchZpravodaj().catch(() => []);
   const lastUpdated = news.reduce((latest, n) => (n.updatedAt > latest ? n.updatedAt : latest), '');
 

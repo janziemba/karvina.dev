@@ -20,8 +20,8 @@ export default function Badge({
 }) {
   const t = TONES[tone];
   return (
-    // `whitespace-nowrap`: React Native lets a badge run past its column into the card's padding instead of wrapping its label
-    // onto a second line, and the two renderings only match with this.
+    // `whitespace-nowrap`: a label that does not fit a narrow card column would otherwise wrap onto a second line and make
+    // the card 16 px taller.
     <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 ${t.box}`}>
       <Icon size={13} color={t.icon} aria-hidden="true" />
       <span className={`font-sans-medium text-[13px] leading-4 ${t.text}`}>{label}</span>

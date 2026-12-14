@@ -4,8 +4,7 @@ import { PROJECTS } from '../projects';
  * The password gate. It covers only the pages listed as `passwordPaths` in the projects' `project.ts` (today: the news
  * project, `/zpravy`); the rest of the site is public. It is enforced on the server by `proxy.ts`, before the page is
  * rendered or served from the cache, so nothing (HTML, data, link previews) is sent to someone without the cookie.
- * That is the difference from the Expo app's `SiteLock`, which only hid the screen in the browser. It protects the
- * page, not the data behind it: the database is readable with the public key (see README).
+ * It protects the page, not the data behind it: the database is readable with the public key (see README).
  *
  * The cookie holds an HMAC of the password, never the password itself, so changing `WEBSITE_PASSWORD` signs everyone out.
  * Web Crypto is used (not `node:crypto`) because `proxy.ts` may run outside Node.
@@ -18,7 +17,7 @@ export const GATE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
  * `DISABLE_PASSWORD_GATE=1` opens even the pages behind the password (for development without one). The name is
  * deliberately blunt: the site is public anyway, and a variable that merely said "public" would read like the way to
  * make it so (the older `SITE_ACCESS=public` does nothing now). A missing or misspelled variable keeps the pages closed,
- * and so does a missing `WEBSITE_PASSWORD`: then nobody gets in, as in the Expo app.
+ * and so does a missing `WEBSITE_PASSWORD`: then nobody gets in.
  */
 export function gateIsOff(): boolean {
   return process.env.DISABLE_PASSWORD_GATE === '1';

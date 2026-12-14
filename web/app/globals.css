@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
-/* Design tokens, copied from ../global.css (and DESIGN.md). Change both together. */
+/* Design tokens (see DESIGN.md). `lib/theme.ts` repeats the colours for props that take a colour rather than a class:
+   change both together. */
 @theme inline {
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 
@@ -29,7 +30,7 @@
   --color-red-600: #c21d35;
 }
 
-/* The Expo app has one font file per weight, so its classes name the weight: keep the names. */
+/* One class per weight (see DESIGN.md, Typography). */
 @utility font-sans-medium {
   font-family: var(--font-sans);
   font-weight: 500;
@@ -43,7 +44,7 @@
   font-weight: 700;
 }
 
-/* From ../app/+html.tsx. */
+/* Base styles. */
 @layer base {
   body {
     /* Every weight is its own face of one family: never fake bold or italics on top. */

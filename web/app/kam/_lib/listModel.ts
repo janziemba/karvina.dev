@@ -6,7 +6,7 @@ export const DAYS_PER_PAGE = 5;
 
 export type DayGroup = { day: string; events: EventRow[] };
 
-/** Copied from the Expo list screen (`app/(tabs)/index.tsx`), where it is not exported. */
+/** The events grouped by day, in start order. */
 export function groupByDay(events: EventRow[]): DayGroup[] {
   const sorted = [...events].sort((a, b) => {
     const cmp = a.start.localeCompare(b.start);

@@ -6,7 +6,7 @@ import type { EventRow } from '@lib/types';
 /** One lookup per request, shared by `generateMetadata` and the page itself. */
 export const getEvent = cache((slug: string) => fetchEventBySlug(slug));
 
-/** The other dates of the same event. The page works without them, as in the Expo app, so a failure is swallowed. */
+/** The other dates of the same event. The page works without them, so a failure is swallowed. */
 export async function getRelatedEvents(event: EventRow): Promise<EventRow[]> {
   try {
     return await fetchRelatedEvents(event);
