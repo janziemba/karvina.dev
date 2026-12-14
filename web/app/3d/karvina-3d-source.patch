@@ -1,0 +1,812 @@
+diff --git a/index.html b/index.html
+index 4591a2d..b85652e 100644
+--- a/index.html
++++ b/index.html
+@@ -68,7 +68,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+ #speedo span{color:var(--mute);font-size:13.5px;margin-left:8px}
+ #speedo span.warn{color:#ffb454}
+ #hint{left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;font-size:13.5px;color:var(--mute);white-space:nowrap;transition:opacity .6s}
+-#labels,#liveLabels{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
++#labels,#liveLabels,#closureLabels,#binLabels{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+ .lv{position:absolute;left:0;top:0;white-space:nowrap;font:600 13px/1 "Barlow Condensed",sans-serif;color:#fff;pointer-events:auto;cursor:pointer;will-change:transform;padding:3px 6px 3px 3px;border-radius:6px;background:rgba(14,18,22,.72);box-shadow:0 1px 4px rgba(0,0,0,.5);margin-top:-6px}
+ .lv b{display:inline-block;min-width:16px;text-align:center;padding:2px 5px;border-radius:4px;background:#1e7a3c;color:#fff;font-size:14px}
+ .lv.train b{background:#1f4f9c}.lv.late span{color:#ffb35c}.lv span{margin-left:1px}
+@@ -79,6 +79,15 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+ #liveList{margin-top:6px;max-height:34vh;overflow:auto;border-radius:10px;background:rgba(18,22,26,.78);backdrop-filter:blur(8px)}
+ #liveList:empty{display:none}
+ .lrow{display:block;width:100%;border:0;background:none;color:#e9edf0;text-align:left;padding:5px 10px;font:500 13px/1.25 "Barlow",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.lbl.bin{padding:3px 8px 8px;border-radius:6px;background:rgba(24,120,76,.92);text-shadow:none;font-size:14px}.lbl.bin::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:rgba(255,255,255,.8)}
++.lbl.closure{pointer-events:none;padding:3px 8px 8px;border-radius:6px;background:rgba(190,32,28,.92);text-shadow:none}.lbl.closure.works{background:rgba(204,112,0,.94)}.lbl.closure::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:rgba(255,255,255,.8)}
++#closureBox{position:fixed;left:14px;bottom:56px;z-index:6;max-width:min(460px,calc(100vw - 28px));font:500 13px/1.3 "Barlow",sans-serif;color:#e9edf0}
++#closureChip{display:block;border:0;border-radius:10px;padding:8px 12px;background:rgba(18,22,26,.82);color:#cfd6db;font:600 13px/1.2 "Barlow",sans-serif;cursor:pointer;text-align:left;backdrop-filter:blur(8px)}
++#closureChip.on{color:#ff9d8a}
++#closureList{margin-top:6px;max-height:34vh;overflow:auto;border-radius:10px;background:rgba(18,22,26,.84);backdrop-filter:blur(8px)}#closureList[hidden]{display:none}
++.crow{display:block;width:100%;border:0;background:none;color:#e9edf0;text-align:left;padding:6px 10px;font:500 13px/1.25 "Barlow",sans-serif;cursor:pointer}
++.crow:hover{background:rgba(255,255,255,.08)}.crow b{display:block;color:#ff9d8a}.crow.works b{color:#ffc266}.crow.soon b{color:#cfd6db}.crow span{display:block;color:#9fb0bb}
++.cnone{padding:6px 10px;color:#9fb0bb;font-size:12px}
+ .lrow:hover{background:rgba(255,255,255,.08)}.loff{color:#9fb0bb;border-top:1px solid rgba(255,255,255,.12)}.lrow b{display:inline-block;min-width:44px}.lrow i{font-style:normal;color:#9fb0bb}.lrow.late span{color:#ffb35c}
+ .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.5);will-change:transform;padding-bottom:6px}
+ .lbl.big{font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#f4f1e8}
+@@ -180,7 +189,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+     </div>
+ 
+     <div class="sec"><h3>Mapa</h3>
+-      <div class="chips"><button class="chip" id="bCityLine" aria-pressed="true">Hranice města</button><button class="chip" id="bParts" aria-pressed="false">Městské části</button><button class="chip" id="bVLabels" aria-pressed="false">Popisky autobusů a vlaků</button></div>
++      <div class="chips"><button class="chip" id="bCityLine" aria-pressed="true">Hranice města</button><button class="chip" id="bClosures" aria-pressed="true">Uzavírky</button><button class="chip" id="bBins" aria-pressed="false">Kontejnery</button><button class="chip" id="bParts" aria-pressed="false">Městské části</button><button class="chip" id="bVLabels" aria-pressed="false">Popisky autobusů a vlaků</button></div>
+     </div>
+ 
+     <div class="sec"><h3>Kvalita</h3>
+@@ -195,6 +204,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+     <div class="sec"><h3>O modelu</h3>
+       <p class="small" id="about"></p>
+       <p class="small">Mapová data © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, licence ODbL. Letecké snímky © <a href="https://geoportal.cuzk.cz">ČÚZK</a> (Ortofoto ČR), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, pokud jsou součástí. Hranice města a městských částí: registr RÚIAN © ČÚZK (CC BY 4.0); části obce v registru nemají vlastní plochy, jsou složené ze základních sídelních jednotek podle adres budov. Textury povrchů a skeny listů z <a href="https://ambientcg.com">ambientCG</a> (CC0), místy z <a href="https://polyhaven.com">Poly Haven</a> (CC0). Obrázky stromů ze <a href="https://github.com/StrandedKitty/streets-gl">Streets GL</a> (licence MIT); holé zimní stromy a koruny jsou generované. Povrchy fasád z ambientCG (CC0). Jízdní řády autobusů a vlaků: celostátní informační systém CIS JŘ, jako GTFS z <a href="https://github.com/tangero/jizdni-rady-czech-republic">jizdni-rady-czech-republic</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), přenesené na ulice a koleje modelu; autobusy a vlaky podle nich jezdí, jízdní řád platí do 12. prosince 2026 (ostatní dny jedou podle běžného týdne tohoto řádu). Fasády zámku Fryštát, fary, domů na Masarykově náměstí 3 a 4, domu u radnice, Lottyhausu a hlavního nádraží jsou nakreslené (okna, římsy, pilastry, šambrány, portály, hodiny) podle fotografií z <a href="https://commons.wikimedia.org/wiki/Category:Karvin%C3%A1">Wikimedia Commons</a>: zámek, fara, Masarykovo náměstí 3 a dům u radnice od autora Michal Klajban, nádraží od autora ŠJů (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), Masarykovo náměstí 4 od autora Marcin Konsek a Lottyhaus od autora Hons084 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); fotografie samotné v modelu nejsou, seznam s odkazy je v data/facades.json. Stejně jsou nakreslená i průčelí dalších 18 domů kolem Masarykova náměstí včetně radnice (věž radnice je upravená podle týchž fotografií) podle fotografií z Commons od autorů Hellooo (volné dílo), Ikcur, Marcin Konsek a Txllxt TxllxT (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) a Michal Klajban (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), domy jsou přiřazené podle adresních bodů z OSM; která fotografie patří ke kterému domu, je v data/photos.json; barvy stěn a střech asi 80 dalších budov byly změřeny na fotografiích z Commons. Fasády většiny paneláků jsou nakreslené (barvy, okenní pole, velikosti a rozteče oken) podle čtyř fotografií z Commons: <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_03.jpg">Orlová, Masarykova třída 03</a>, <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_08.jpg">Orlová, Masarykova třída 08</a> a <a href="https://commons.wikimedia.org/wiki/File:Ludge%C5%99ovice_05-2025,_Hlu%C4%8D%C3%ADnsk%C3%A1,_panelov%C3%BD_d%C5%AFm.jpg">Ludgeřovice 05-2025, Hlučínská, panelový dům</a> (autor Tadeáš Bednarz) a <a href="https://commons.wikimedia.org/wiki/File:Karvin%C3%A1_11.jpg">Karviná 11</a> (autor RomanLindner), všechny <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; fotografie samotné v modelu nejsou, seznam je v tex/panel/index.json. Barevná schémata ostatních zateplených paneláků jsou odečtená z fotografií sídlišť v Orlové, Ludgeřovicích (Tadeáš Bednarz) a Karviné (RomanLindner), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; kostel Povýšení sv. Kříže a Šikmý kostel jsou postavené ručně podle obrysu z katastru, modelu povrchu ČÚZK a fotografií z Commons (jen jako předloha). Půdorysy budov: katastr ČÚZK (INSPIRE Buildings) a OSM; výšky a tvary střech jsou rekonstruované z modelu povrchu ČÚZK DMP OK a terénu DMR 5G. Barvy a materiály fasád vycházejí z veřejných fotografií Karviné na Wikimedia Commons; rozložení oken a pouliční lampy jsou generované; okna, dveře, vstupní schodiště, stříšky, balkony a lodžie jsou v okolí kamery skutečně vymodelované. Stromy (poloha, výška a šířka koruny) jsou změřené v modelu povrchu ČÚZK DMP OK proti terénu DMR 5G, mimo jeho dosah zůstaly stromy z mapových dat. Postavy lidí (chodci, policisté, hasiči) jsou avatary a pohyby zachycené kamerami z knihovny <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © 2020 Microsoft, <a href="humans/LICENSE.txt">licence MIT</a> (převedené pro tento model; na rukávu policisty je místo původní nášivky nápis POLICIE); kde avatar ještě není načtený, kreslí se postava zjednodušená. Osobní auta jsou modely z balíčku <a href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5">Generic passenger car pack</a> od autora <a href="https://sketchfab.com/comrade1280">Comrade1280</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (obecná auta bez značek; převedená pro tento model: barvy laku, světla, kola, poškození a jednodušší kopie do dálky). Policejní auta, taxi, vytuningované auto, dodávky, nákladní auta a autobusy jsou vymodelované zde.</p>
++      <p class="small" id="cityCredit" hidden>Poloha kontejnerů na tříděný odpad, parkovacích míst a veřejného osvětlení: <a href="https://gis.karvina.cz">mapový portál Statutárního města Karviná</a>. Uzavírky komunikací: NDIC (ŘSD) podle téhož portálu.</p>
+     </div>
+   </aside>
+ 
+@@ -215,6 +225,9 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+     <div class="row"><button class="btn primary" id="bHelpClose">Začít prohlídku</button></div>
+   </div>
+ 
++  <div id="closureBox" style="display:none"><button id="closureChip" type="button" aria-expanded="false"></button><div id="closureList" hidden></div></div>
++  <div id="closureLabels"></div>
++  <div id="binLabels"></div>
+   <div id="liveLabels"></div>
+   <div id="liveBox" style="display:none"><button id="liveChip" title="Živé polohy autobusů a vlaků z veřejné mapy vozidel ODIS">Živá doprava</button><div id="liveNote"></div><div id="liveList"></div></div>
+   <div id="speedo" class="hud glass" hidden aria-live="off"><b id="spV">0</b><i>km/h</i><span id="spX"></span></div>
+diff --git a/js/city.js b/js/city.js
+index 0714c20..c7e3ec7 100644
+--- a/js/city.js
++++ b/js/city.js
+@@ -2352,7 +2352,7 @@ function lampGeos() {
+   const lantern = mergeGeoms([{ geo: lp, part: 2, keepNormals: true }, { geo: bowl, part: 2 }, { geo: glass, part: 1 }, ...bars, { geo: hood, part: 2 }, { geo: fin, part: 2, keepNormals: true }]);
+   return { near, far, lantern };
+ }
+-export function buildLamps(L, U) {
++export function buildLamps(L, U, meta = null) {      // meta (citydata.js): per lamp its height in m (0 = the usual) and kind (0 modern, 1 lantern, 2 by place)
+   const G = lampGeos();
+   const mat = new THREE.MeshStandardMaterial({ color: 0xa3a7aa, roughness: 0.42, metalness: 0.55 });
+   mat.name = 'lamp';
+@@ -2367,7 +2367,8 @@ export function buildLamps(L, U) {
+     emissive: 'totalEmissiveRadiance += gLamp * uLampOn * vec3(1.0, 0.8, 0.56) * 6.0;',
+   });
+   const isLantern = (x, z) => Math.hypot(x, z) < LANTERN_R;
+-  let nL = 0; for (let i = 0; i < L.length / 3; i++) if (isLantern(L[3 * i] / 10, L[3 * i + 1] / 10)) nL++;
++  const lantern = (i, x, z) => (meta && meta.kind[i] !== 2 ? meta.kind[i] === 1 : isLantern(x, z));
++  let nL = 0; for (let i = 0; i < L.length / 3; i++) if (lantern(i, L[3 * i] / 10, L[3 * i + 1] / 10)) nL++;
+   const n = L.length / 3, nA = n - nL;
+   const mesh = new THREE.InstancedMesh(G.near, mat, Math.max(1, nA)), lo = new THREE.InstancedMesh(G.far, mat, Math.max(1, nA)), lan = new THREE.InstancedMesh(G.lantern, mat, Math.max(1, nL));
+   mesh.count = lo.count = nA; lan.count = nL;
+@@ -2386,11 +2387,13 @@ export function buildLamps(L, U) {
+       float d = length(vUv - 0.5) * 2.; float a = pow(max(1. - d, 0.), 2.2); gl_FragColor = vec4(vec3(1.0, 0.7, 0.42) * a * uLampOn * (0.22 + 0.25 * uWet + 0.2 * uSnow), 1.); }`,
+   });
+   const pools = new THREE.InstancedMesh(poolGeo, poolMat, n);
+-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), s2 = new THREE.Vector3(22, 1, 22), s3 = new THREE.Vector3(15, 1, 15), y = new THREE.Vector3(0, 1, 0);
++  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), sTall = new THREE.Vector3(1, 1, 1), s2 = new THREE.Vector3(22, 1, 22), s3 = new THREE.Vector3(15, 1, 15), y = new THREE.Vector3(0, 1, 0);
+   const heads = []; let ia = 0, il = 0;
+   for (let i = 0; i < n; i++) {
+-    const x = L[3 * i] / 10, z = L[3 * i + 1] / 10, a = L[3 * i + 2] / 100, lant = isLantern(x, z);
+-    q.setFromAxisAngle(y, a); p.set(x, 0, z); m4.compose(p, q, s1);
++    const x = L[3 * i] / 10, z = L[3 * i + 1] / 10, a = L[3 * i + 2] / 100, lant = lantern(i, x, z);
++    q.setFromAxisAngle(y, a); p.set(x, 0, z);
++    sTall.y = !lant && meta && meta.h[i] > 0 ? Math.max(0.45, Math.min(1.8, meta.h[i] / 7.6)) : 1;      // the pole's real height (the model is 7.6 m)
++    m4.compose(p, q, sTall);
+     if (lant) lan.setMatrixAt(il++, m4); else { mesh.setMatrixAt(ia, m4); lo.setMatrixAt(ia, m4); ia++; }
+     const hx = lant ? x : x + Math.sin(a) * 1.3, hz = lant ? z : z + Math.cos(a) * 1.3;
+     p.set(hx, 0.12, hz); m4.compose(p, new THREE.Quaternion(), lant ? s3 : s2); pools.setMatrixAt(i, m4);
+diff --git a/js/citydata.js b/js/citydata.js
+new file mode 100644
+index 0000000..d6e7b04
+--- /dev/null
++++ b/js/citydata.js
+@@ -0,0 +1,46 @@
++// Data from the city's own map portal (gis.karvina.cz), read from data/city/ (made by gis-city.mjs of the karvina.dev site;
++// see data/city/SOURCES.md). Every file is optional: without one the model is exactly what it was before.
++//   lamps.json       the real street-light poles       -> replace the generated lamps near them, with their heights
++//   parking.json     parking places the model had none of -> appended to furniture "parked"
++//   containers.json  where waste containers stand and how many of which kind -> furniture.js builds those instead of guessed ones
++//   signs.json       the traffic signs on their posts -> signs.js builds them (F.citySigns); furniture.js leaves out its guessed priority signs near them
++
++import { priorityPoints } from './signs.js';
++
++const POLE_COVERS = 40;      // m: a generated lamp this close to a real pole stands for it and is dropped
++
++export function loadCityData() {
++  const get = (n) => fetch('data/city/' + n + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
++  return Promise.all(['lamps', 'parking', 'containers', 'signs'].map(get)).then(([lamps, parking, containers, signs]) => ({ lamps, parking, containers, signs }));
++}
++
++const okList = (a, stride) => Array.isArray(a) && a.length >= stride && a.length % stride === 0;
++
++// N.lamps is [x dm, z dm, yaw rad*100] per lamp; the poles are [x, z, yaw, height dm, heads (+8 = historic)].
++// Afterwards N.lampMeta tells per lamp its height in m (0 = the usual one) and its kind (0 modern, 1 lantern, 2 as before).
++function mergeLamps(N, poles) {
++  const P = poles.lamps, np = P.length / 5, own = N.lamps, nOwn = own.length / 3, C = POLE_COVERS, cells = new Map();
++  for (let i = 0; i < np; i++) { const k = Math.floor(P[5 * i] / 10 / C) + ',' + Math.floor(P[5 * i + 1] / 10 / C); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(P[5 * i] / 10, P[5 * i + 1] / 10); }
++  const covered = (x, z) => {
++    const cx = Math.floor(x / C), cz = Math.floor(z / C);
++    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = cells.get((cx + a) + ',' + (cz + b)); if (l) for (let j = 0; j < l.length; j += 2) if (Math.hypot(l[j] - x, l[j + 1] - z) < C) return true; }
++    return false;
++  };
++  const L = [], keep = [];
++  for (let i = 0; i < nOwn; i++) if (!covered(own[3 * i] / 10, own[3 * i + 1] / 10)) { L.push(own[3 * i], own[3 * i + 1], own[3 * i + 2]); keep.push(i); }
++  const n = keep.length + np, h = new Float32Array(n), kind = new Uint8Array(n).fill(2);
++  for (let i = 0; i < np; i++) { L.push(P[5 * i], P[5 * i + 1], P[5 * i + 2]); h[keep.length + i] = P[5 * i + 3] / 10; kind[keep.length + i] = P[5 * i + 4] >= 8 ? 1 : 0; }
++  N.lamps = L; N.lampMeta = { h, kind };
++  return { poles: np, generatedKept: keep.length, generatedDropped: nOwn - keep.length };
++}
++
++// Returns what was applied (for the console), or null.
++export function applyCityData(city, N, F) {
++  if (!city) return null;
++  const done = {};
++  try { if (city.lamps && okList(city.lamps.lamps, 5) && city.lamps.lamps.length >= 5 * 500 && N && okList(N.lamps, 3)) done.lamps = mergeLamps(N, city.lamps); } catch (e) { console.warn('city lamps skipped', e); }
++  try { if (city.parking && okList(city.parking.bays, 4) && F && okList(F.parked, 4)) { F.parked = F.parked.concat(city.parking.bays); done.parking = { added: city.parking.bays.length / 4, total: F.parked.length / 4 }; } } catch (e) { console.warn('city parking skipped', e); }
++  try { const c = city.containers; if (c && okList(c.bins, 4) && okList(c.pads, 4) && F) { F.cityBins = c; done.containers = { bins: c.bins.length / 4, pads: c.pads.length / 4 }; } } catch (e) { console.warn('city containers skipped', e); }
++  try { const s = city.signs; if (s && Array.isArray(s.codes) && okList(s.posts, 4) && okList(s.signs, 4) && F) { F.citySigns = s; F.cityPriority = priorityPoints(s); done.signs = { plates: s.signs.length / 4, posts: s.posts.length / 4, codes: s.codes.length }; } } catch (e) { console.warn('city signs skipped', e); }
++  return Object.keys(done).length ? done : null;
++}
+diff --git a/js/closures.js b/js/closures.js
+new file mode 100644
+index 0000000..d975814
+--- /dev/null
++++ b/js/closures.js
+@@ -0,0 +1,186 @@
++// Road closures and restrictions in Karviná. They come from the national traffic information centre (NDIC, ŘSD), as the city's
++// map portal shows them, through live/closures (a small JSON made by the karvina.dev site, web/app/3d/live/closures/route.ts).
++// A missing or failing answer simply means "no closures": the page never depends on it.
++//
++// Shown: a striped tape along the closed street, barriers with a "no entry" sign at the ends of a closure (a restriction gets only
++// the tape, in orange), a label above, and a list in the corner (click: fly there). A closure counts at the simulated time
++// (the clock of the page), so that the time machine shows what was or will be closed. Texts from the feed are put in with
++// textContent only.
++import * as THREE from 'three';
++import { ORDER } from './city.js';
++
++const LAT0 = 49.85415, LON0 = 18.5414, RE = 6378137, KZ = RE * Math.PI / 180, KX = KZ * Math.cos(LAT0 * Math.PI / 180);
++const RED = '#d62a24', ORANGE = '#f08a00', TAPE_STEP = 2.5, LABEL_RANGE = 1200, UPCOMING_DAYS = 30;
++const STATE_TEXT = { closed: 'Uzavřeno', works: 'Omezení' };
++const fmt = (ms, withYear) => new Date(ms).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'Europe/Prague' });
++const range = (a, b) => fmt(a, false) + ' – ' + fmt(b, true);
++
++function tex(draw, size = 64) {
++  const cv = document.createElement('canvas'); cv.width = cv.height = size; draw(cv.getContext('2d'), size);
++  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
++}
++const stripes = (color) => tex((g, s) => {            // diagonal tape, 2 bands to the tile
++  g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, s, s); g.fillStyle = color;
++  for (let k = -1; k < 3; k++) { g.beginPath(); g.moveTo(k * s / 2, 0); g.lineTo(k * s / 2 + s / 4, 0); g.lineTo(k * s / 2 + s / 4 + s, s); g.lineTo(k * s / 2 + s, s); g.closePath(); g.fill(); }
++});
++const noEntry = () => tex((g, s) => {                  // B 1, "zákaz vjezdu"
++  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 1, 0, 7); g.fill();
++  g.fillStyle = '#c8201c'; g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 5, 0, 7); g.fill();
++  g.fillStyle = '#ffffff'; g.fillRect(s * 0.2, s * 0.43, s * 0.6, s * 0.14);
++}, 128);
++
++export class Closures {
++  // scene, ground(x, z) = height of the ground in the scene, now() = the page's clock (ms), labelsEl, box = { chip, list } (elements), onFly(item)
++  constructor({ scene, ground, now, labelsEl, box, onFly }) {
++    Object.assign(this, { scene, ground, now, labelsEl, box, onFly });
++    this.group = new THREE.Group(); this.group.name = 'closures'; scene.add(this.group);
++    this.items = []; this.enabled = true; this.t = 0; this.ok = null; this.v = new THREE.Vector3(); this.graph = null; this.marked = []; this.stats = { closedEdges: 0 };
++    this.mat = {
++      tape: { closed: this.tapeMat(RED, 4.0), works: this.tapeMat(ORANGE, 2.4) },
++      board: new THREE.MeshStandardMaterial({ map: stripes(RED), roughness: 0.6 }), leg: new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.5, metalness: 0.4 }),
++      sign: new THREE.MeshStandardMaterial({ map: noEntry(), roughness: 0.45 }),
++    };
++    this.mat.board.map.repeat.set(3, 1);
++    this.geo = { board: new THREE.BoxGeometry(3.2, 0.28, 0.05), leg: new THREE.BoxGeometry(0.07, 1.0, 0.07), pole: new THREE.BoxGeometry(0.06, 2.3, 0.06), disc: new THREE.CircleGeometry(0.34, 20) };
++    if (box && box.chip) box.chip.onclick = () => { const open = box.list.hidden; box.list.hidden = !open; box.chip.classList.toggle('open', open); };
++    this.timer = setInterval(() => { if (!document.hidden) this.load(this.url); }, 15 * 60 * 1000);
++  }
++  tapeMat(color, width) {
++    const m = new THREE.MeshStandardMaterial({ map: stripes(color), roughness: 0.9, metalness: 0, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
++    m.defines = { GROUND_LAYER: 1 }; m.userData.width = width; return m;       // (a flat ground layer, as the markings: terrain.js)
++  }
++
++  async load(url = 'live/closures') {
++    this.url = url;
++    try {
++      const r = await fetch(url); if (!r.ok) throw new Error('answered ' + r.status);
++      const d = await r.json(); if (!d || !Array.isArray(d.closures)) throw new Error('no list');
++      this.ok = d.ok !== false; this.build(d.closures);
++    } catch (e) { this.ok = false; this.err = String(e.message || e); if (!this.items.length) this.render(); }
++    return this.ok;
++  }
++
++  clear() {
++    for (const it of this.items) { it.group.traverse((o) => { if (o.geometry && !Object.values(this.geo).includes(o.geometry)) o.geometry.dispose(); }); this.group.remove(it.group); it.label.remove(); }
++    this.items = [];
++  }
++
++  build(list) {
++    this.clear();
++    for (const c of list) {
++      const from = Date.parse(c.from), to = Date.parse(c.to); if (!Number.isFinite(from) || !Number.isFinite(to) || !Array.isArray(c.lines)) continue;
++      const lines = c.lines.map((l) => l.map(([lon, lat]) => [(lon - LON0) * KX, -(lat - LAT0) * KZ])).filter((l) => l.length >= 2 && l.every(([x, z]) => Number.isFinite(x) && Number.isFinite(z)));
++      if (!lines.length) continue;
++      const state = c.state === 'closed' ? 'closed' : 'works', it = { c, state, from, to, lines, group: new THREE.Group(), on: false };
++      it.group.add(this.tape(lines, this.mat.tape[state]));
++      if (state === 'closed') for (const l of lines) { it.group.add(this.barrier(l, true)); it.group.add(this.barrier(l, false)); }
++      // the label sits on the longest line's middle
++      let best = lines[0], bl = 0; for (const l of lines) { let s = 0; for (let i = 1; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (s > bl) { bl = s; best = l; } }
++      const m = best[best.length >> 1]; it.x = m[0]; it.z = m[1];
++      it.label = document.createElement('div'); it.label.className = 'lbl closure ' + state; it.label.textContent = STATE_TEXT[state] + ' · ' + String(c.title || 'komunikace'); it.label.style.display = 'none';
++      this.labelsEl.appendChild(it.label);
++      it.group.visible = false; this.group.add(it.group); this.items.push(it);
++    }
++    this.t = 0; this.activity(); this.render();
++  }
++
++  // a strip along the line, a vertex every 2.5 m so that it follows the relief (the ground layers are lifted onto it in the shader)
++  tape(lines, mat) {
++    const P = [], U = [], I = []; const hw = mat.userData.width / 2; let s = 0;
++    for (const l of lines) {
++      const pts = [l[0]]; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], [bx, bz] = l[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / TAPE_STEP)); for (let k = 1; k <= n; k++) pts.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
++      const base = P.length / 3;
++      for (let i = 0; i < pts.length; i++) {
++        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
++        if (i) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
++        P.push(pts[i][0] - tz * hw, 0.03, pts[i][1] + tx * hw, pts[i][0] + tz * hw, 0.03, pts[i][1] - tx * hw); U.push(s / 4, 0, s / 4, 1);
++        if (i) { const q = base + (i - 1) * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
++      }
++      s += 8;
++    }
++    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
++    const nrm = g.attributes.normal.array; for (let k = 0; k < nrm.length; k += 3) { nrm[k] = 0; nrm[k + 1] = 1; nrm[k + 2] = 0; }
++    const m = new THREE.Mesh(g, mat); m.renderOrder = ORDER.roads + 0.8; m.frustumCulled = false; return m;
++  }
++
++  // a barrier across the street at one end of a line, a "no entry" sign beside it facing the traffic that comes up to it
++  barrier(l, atStart) {
++    const [p, q] = atStart ? [l[0], l[1]] : [l[l.length - 1], l[l.length - 2]];
++    let tx = p[0] - q[0], tz = p[1] - q[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;      // pointing away from the closure
++    const g = new THREE.Group(); g.position.set(p[0], 0, p[1]); g.rotation.y = Math.atan2(tx, tz);
++    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.renderOrder = ORDER.world; g.add(m); return m; };
++    add(this.geo.board, this.mat.board, 0, 0.95, 0); add(this.geo.leg, this.mat.leg, -1.4, 0.5, 0); add(this.geo.leg, this.mat.leg, 1.4, 0.5, 0);
++    add(this.geo.pole, this.mat.leg, 2.1, 1.15, 0); add(this.geo.disc, this.mat.sign, 2.1, 2.1, 0.04);
++    return g;
++  }
++
++  setEnabled(on) { this.enabled = !!on; this.group.visible = this.enabled; this.markEdges(); if (!on) for (const it of this.items) it.label.style.display = 'none'; if (this.box && this.box.root) this.box.root.style.display = on && this.items.length ? '' : 'none'; }
++
++  // which closures hold at the page's time (a closure of the future is not shown yet)
++  activity() {
++    const t = this.now(); let changed = false;
++    for (const it of this.items) { const on = t >= it.from && t <= it.to; if (on !== it.on) { it.on = on; it.group.visible = on; changed = true; } }
++    if (changed) this.markEdges();
++    return changed;
++  }
++
++  // The traffic simulation avoids the streets of the closures that are on (sim.js: e.closed). A street of the road graph counts as
++  // closed when at least half of it lies within 7 m of a closed line, so that a closure of a part of a long street, or a cycle path
++  // beside a road, does not shut that road. Nothing is touched while the graph is not attached or the closures are switched off.
++  attachGraph(g) { this.graph = g; this.markEdges(); }
++  markEdges() {
++    for (const e of this.marked) e.closed = false; this.marked = [];
++    const g = this.graph; if (!g || !this.enabled) { this.stats.closedEdges = 0; return; }
++    const near = (x, z, l) => { let best = 1e9; for (let i = 1; i < l.length; i++) { const ax = l[i - 1][0], az = l[i - 1][1], bx = l[i][0] - ax, bz = l[i][1] - az, l2 = bx * bx + bz * bz || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / l2)); best = Math.min(best, Math.hypot(x - ax - bx * t, z - az - bz * t)); } return best; };
++    for (const it of this.items) {
++      if (!it.on || it.state !== 'closed') continue;
++      for (const l of it.lines) {
++        const cand = new Set(); for (const [x, z] of l) for (const e of g.edgesNear(x, z, 25)) cand.add(e);
++        for (const e of cand) {
++          if (e.closed) continue;
++          const n = Math.max(2, Math.ceil(e.L / 4)); let hit = 0;
++          for (let k = 0; k <= n; k++) { const s = e.L * k / n; let i = 1; while (i < e.cum.length - 1 && e.cum[i] < s) i++; const a = e.cum[i] - e.cum[i - 1] || 1, f = (s - e.cum[i - 1]) / a, x = e.pts[2 * i - 2] + (e.pts[2 * i] - e.pts[2 * i - 2]) * f, z = e.pts[2 * i - 1] + (e.pts[2 * i + 1] - e.pts[2 * i - 1]) * f; if (near(x, z, l) < 7) hit++; }
++          if (hit / (n + 1) >= 0.5) { e.closed = true; this.marked.push(e); }
++        }
++      }
++    }
++    this.stats.closedEdges = this.marked.length;
++  }
++
++  render() {
++    const b = this.box; if (!b) return;
++    const t = this.now(), act = this.items.filter((i) => i.on), soon = this.items.filter((i) => !i.on && i.from > t && i.from < t + UPCOMING_DAYS * 864e5);
++    if (b.root) b.root.style.display = this.enabled && (this.items.length) ? '' : 'none';
++    b.chip.textContent = act.length ? `Uzavírky komunikací: ${act.length}` : 'Uzavírky komunikací: žádné';
++    b.chip.classList.toggle('on', act.length > 0);
++    b.list.replaceChildren();
++    const row = (it, upcoming) => {
++      const r = document.createElement('button'); r.className = 'crow ' + it.state + (upcoming ? ' soon' : ''); r.type = 'button'; r.title = it.c.text || '';
++      const a = document.createElement('b'); a.textContent = (upcoming ? 'Chystá se · ' : STATE_TEXT[it.state] + ' · ') + String(it.c.title || 'komunikace');
++      const d = document.createElement('span'); d.textContent = range(it.from, it.to) + (it.c.why ? ' · ' + it.c.why : '');
++      r.append(a, d); r.onclick = () => this.onFly && this.onFly(it); return r;
++    };
++    for (const it of act) b.list.appendChild(row(it, false));
++    for (const it of soon) b.list.appendChild(row(it, true));
++    if (!act.length && !soon.length) { const e = document.createElement('div'); e.className = 'cnone'; e.textContent = this.ok === false ? 'Uzavírky se nepodařilo načíst.' : 'V tuto dobu nejsou v Karviné hlášené žádné uzavírky.'; b.list.appendChild(e); }
++    const src = document.createElement('div'); src.className = 'cnone'; src.textContent = 'Zdroj: NDIC (ŘSD) podle mapového portálu města Karviné'; b.list.appendChild(src);
++  }
++
++  // every frame: the labels; once a second: which closures hold
++  update(camera, dt, width, height) {
++    this.t -= dt;
++    if (this.t <= 0) { this.t = 1; if (this.activity()) this.render(); }
++    if (!this.enabled) return;
++    for (const it of this.items) {
++      let show = false;
++      if (it.on) {
++        const d = Math.hypot(camera.position.x - it.x, camera.position.z - it.z);
++        if (d < LABEL_RANGE) {
++          this.v.set(it.x, this.ground(it.x, it.z) + 9, it.z); this.v.project(camera);
++          if (this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1) { show = true; it.label.style.transform = `translate(${(this.v.x * 0.5 + 0.5) * width}px, ${(-this.v.y * 0.5 + 0.5) * height}px) translate(-50%, -100%)`; }
++        }
++      }
++      const disp = show ? '' : 'none'; if (it.label.style.display !== disp) it.label.style.display = disp;
++    }
++  }
++}
+diff --git a/js/containermarks.js b/js/containermarks.js
+new file mode 100644
+index 0000000..da3da8d
+--- /dev/null
++++ b/js/containermarks.js
+@@ -0,0 +1,57 @@
++// A mark on every waste-container stand of the city (data/city/containers.json, see citydata.js), to find them from above, where
++// the containers themselves are less than a pixel: a green dot of the same size on the screen at any distance, and for the few
++// stands nearest to the camera a label with the address and how many containers of which kind stand there.
++// Off until the "Kontejnery" chip is pressed.
++import * as THREE from 'three';
++import { ORDER } from './city.js';
++
++const KIND = ['komunál', 'plast', 'papír', 'sklo', 'bio', 'textil', 'kov', 'elektro', 'olej'];     // as the fractions of containers.json
++const NEAR = 280, MAX_LABELS = 5;
++
++export class ContainerMarks {
++  // data: F.cityBins; ground(x, z): the height of the ground in the scene; labelsEl: the container of the labels; renderer: for the pixel ratio
++  constructor({ scene, data, ground, labelsEl, renderer }) {
++    this.ground = ground; this.labelsEl = labelsEl; this.renderer = renderer; this.v = new THREE.Vector3();
++    const P = data.pads, n = P.length / 4; this.n = n; this.names = data.names || []; this.counts = data.counts || null; this.x = new Float32Array(n); this.z = new Float32Array(n);
++    const pos = new Float32Array(n * 3);
++    for (let i = 0; i < n; i++) { this.x[i] = P[4 * i] / 10; this.z[i] = P[4 * i + 1] / 10; pos[3 * i] = this.x[i]; pos[3 * i + 1] = 5; pos[3 * i + 2] = this.z[i]; }    // (the terrain is added in the shader: terrain.js)
++    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
++    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d');
++    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(32, 32, 30, 0, 7); c.fill(); c.fillStyle = '#22b36b'; c.beginPath(); c.arc(32, 32, 23, 0, 7); c.fill();
++    c.fillStyle = '#ffffff'; c.fillRect(24, 24, 16, 16); c.fillStyle = '#22b36b'; c.fillRect(27, 27, 10, 10);                              // a little container
++    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
++    this.mat = new THREE.PointsMaterial({ map: tex, size: 14, sizeAttenuation: false, transparent: true, alphaTest: 0.3, depthWrite: false });
++    this.points = new THREE.Points(g, this.mat); this.points.renderOrder = ORDER.world + 3; this.points.frustumCulled = false; this.points.visible = false; this.points.name = 'containerMarks';
++    scene.add(this.points);
++    this.labels = []; this.enabled = false;
++  }
++  setEnabled(on) {
++    this.enabled = !!on; this.points.visible = this.enabled;
++    if (!on) for (const l of this.labels) l.el.style.display = 'none';
++  }
++  text(i) {
++    const c = this.counts, name = this.names[i] || 'kontejnerové stání'; if (!c) return name;
++    const parts = []; for (let k = 0; k < KIND.length; k++) if (c[9 * i + k] > 0) parts.push(KIND[k] + ' ' + c[9 * i + k]);
++    return name + ' · ' + parts.join(', ');
++  }
++  update(camera, width, height) {
++    if (!this.enabled) return;
++    this.mat.size = 14 * this.renderer.getPixelRatio();
++    // the stands nearest to the camera (within NEAR m) get a label
++    const cx = camera.position.x, cz = camera.position.z, near = [];
++    for (let i = 0; i < this.n; i++) { const d = Math.hypot(this.x[i] - cx, this.z[i] - cz); if (d < NEAR) near.push([d, i]); }
++    near.sort((a, b) => a[0] - b[0]); near.length = Math.min(near.length, MAX_LABELS);
++    for (let k = 0; k < MAX_LABELS; k++) {
++      let l = this.labels[k]; if (!l) { const el = document.createElement('div'); el.className = 'lbl bin'; el.style.display = 'none'; this.labelsEl.appendChild(el); this.labels[k] = l = { el, i: -1 }; }
++      const e = near[k]; let show = false;
++      if (e) {
++        const i = e[1]; this.v.set(this.x[i], this.ground(this.x[i], this.z[i]) + 3.2, this.z[i]); this.v.project(camera);
++        if (this.v.z < 1 && Math.abs(this.v.x) < 1.05 && Math.abs(this.v.y) < 1.05) {
++          show = true; if (l.i !== i) { l.i = i; l.el.textContent = this.text(i); }
++          l.el.style.transform = `translate(${((this.v.x * 0.5 + 0.5) * width).toFixed(1)}px,${((-this.v.y * 0.5 + 0.5) * height).toFixed(1)}px) translate(-50%,-100%)`;
++        }
++      }
++      const disp = show ? '' : 'none'; if (l.el.style.display !== disp) l.el.style.display = disp;
++    }
++  }
++}
+diff --git a/js/furniture.js b/js/furniture.js
+index 14d726f..65bff8e 100644
+--- a/js/furniture.js
++++ b/js/furniture.js
+@@ -164,18 +164,25 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
+     const wheelie = coloredMerge([{ g: B(0.56, 0.86, 0.62, 0, 0.53, 0), color: '#ffffff' }, { g: B(0.6, 0.07, 0.7, 0, 0.99, 0.02), color: '#d8d8d8' }, { g: B(0.08, 0.2, 0.2, -0.24, 0.1, -0.26), color: '#111111' }, { g: B(0.08, 0.2, 0.2, 0.24, 0.1, -0.26), color: '#111111' }, { g: B(0.5, 0.05, 0.06, 0, 1.02, -0.36), color: '#bbbbbb' }]);
+     const big = coloredMerge([{ g: B(1.3, 0.98, 1.02, 0, 0.72, 0), color: '#ffffff' }, { g: B(1.36, 0.1, 1.08, 0, 1.26, 0), color: '#e2e2e2' }, { g: B(1.1, 0.12, 0.9, 0, 1.36, 0), color: '#e2e2e2' }, ...[[-0.5, -0.38], [0.5, -0.38], [-0.5, 0.38], [0.5, 0.38]].map(([x, z]) => ({ g: B(0.1, 0.22, 0.14, x, 0.11, z), color: '#111111' }))]);
+     const wl = [], wc = [], bl = [], bc = [], WC = ['#2a2c2e', '#2a2c2e', '#2a2c2e', '#5a4030', '#d6ae1a', '#2a5ea6'], BC = ['#dfb300', '#1f5fae', '#2f7d3a', '#3a3d40'];
++    // the city's own container stands (citydata.js, data/city/containers.json): the containers stand where they really do, of the kinds that
++    // are really there; the guessed rows by blocks of flats are made only where the city has no stand within 55 m
++    const cb = F.cityBins && F.cityBins.bins && F.cityBins.bins.length ? F.cityBins : null, padCells = new Map();
++    if (cb) for (let i = 0; i < cb.pads.length; i += 4) { const x = cb.pads[i] / 10, z = cb.pads[i + 1] / 10, k = Math.floor(x / 60) + ',' + Math.floor(z / 60); let l = padCells.get(k); if (!l) padCells.set(k, l = []); l.push(x, z); }
++    const realStand = (x, z) => { if (!cb) return false; const cx = Math.floor(x / 60), cz = Math.floor(z / 60); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = padCells.get((cx + a) + ',' + (cz + b)); if (l) for (let j = 0; j < l.length; j += 2) if (Math.hypot(l[j] - x, l[j + 1] - z) < 55) return true; } return false; };
++    const FRACTION_COLOR = ['#3a3d40', '#dfb300', '#1f5fae', '#2f7d3a', '#6b4a2b', '#d9d4c8', '#8a8f94', '#b3261e', '#d97a1a'];      // komunál, plast, papír, sklo, bio, textil, kov, elektro, olej
+     for (let i = 0; i < Bd.kind.length; i++) {
+       const o = Bd.obb[i], cx = o[0] / 10, cz = o[1] / 10;
+       if (Bd.kind[i] === 0 && hsh(i, 11) < 0.3) {
+         const k = kerb(cx, cz, 34); if (!k || k.d < k.hw + 2.5) continue; const n = hsh(i, 12) < 0.35 ? 2 : 1, s0 = (hsh(i, 13) - 0.5) * 5;
+         for (let j = 0; j < n; j++) { const x = k.px + k.nx * (k.hw + 0.75) + k.tx * (s0 + j * 0.72), z = k.pz + k.nz * (k.hw + 0.75) + k.tz * (s0 + j * 0.72); if ((inside && inside(x, z)) || onRoad(x, z, 0.25)) continue; wl.push(Math.round(x * 10), Math.round(z * 10), Math.round((Math.atan2(k.nx, k.nz) + Math.PI + (hsh(i, 14 + j) - 0.5) * 0.4) * 1000)); wc.push(WC[Math.floor(hsh(i, 16 + j) * WC.length)]); }
+       } else if (Bd.kind[i] === 1 && Bd.h[i] >= 105 && hsh(i, 21) < 0.42) {
+-        const k = kerb(cx, cz, 48); if (!k || k.d < k.hw + 4) continue; const row = [];
++        const k = kerb(cx, cz, 48); if (!k || k.d < k.hw + 4 || realStand(k.px, k.pz)) continue; const row = [];
+         for (let j = 0; j < 4; j++) { const x = k.px + k.nx * (k.hw + 1.35) + k.tx * (j - 1.5) * 1.5, z = k.pz + k.nz * (k.hw + 1.35) + k.tz * (j - 1.5) * 1.5; if ((inside && inside(x, z)) || onRoad(x, z, 0.5)) break; row.push(x, z); }
+         if (row.length < 8) continue; const yaw = Math.atan2(k.nx, k.nz) + Math.PI;
+         for (let j = 0; j < 4; j++) { bl.push(Math.round(row[2 * j] * 10), Math.round(row[2 * j + 1] * 10), Math.round((yaw + (hsh(i, 23 + j) - 0.5) * 0.12) * 1000)); bc.push(BC[j]); }
+       }
+     }
++    if (cb) for (let i = 0; i < cb.bins.length; i += 4) { bl.push(cb.bins[i], cb.bins[i + 1], cb.bins[i + 2]); bc.push(FRACTION_COLOR[cb.bins[i + 3]] || FRACTION_COLOR[0]); }
+     const binMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.05 }); binMat.name = 'bins';
+     const tint = (mesh, cols) => { if (!mesh) return; cols.forEach((c, i) => mesh.setColorAt(i, col.set(c))); mesh.instanceColor.needsUpdate = true; group.add(mesh); };
+     // (one mesh per square of 600 m: a mesh for the whole town would be drawn whole, and into the shadow map too, in every frame)
+@@ -211,8 +218,10 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
+         cand.push({ main: e.type === best, px, pz, yaw: Math.atan2(-tx, -tz) });
+       }
+     }
++    // (the city's own priority signs, signs.js, stand where the register puts them: no guessed one within 14 m of a real one)
++    const pri = F.cityPriority || [], nearPriority = (x, z) => { for (let i = 0; i < pri.length; i += 2) if (Math.hypot(pri[i] - x, pri[i + 1] - z) < 14) return true; return false; };
+     { const kept = []; cand.sort((p, q) => (p.main ? 1 : 0) - (q.main ? 1 : 0));
+-      for (const c of cand) { if (kept.some((o) => Math.hypot(o.px - c.px, o.pz - c.pz) < 7)) continue; kept.push(c); (c.main ? main : give).push(Math.round(c.px * 10), Math.round(c.pz * 10), Math.round(c.yaw * 1000)); } }
++      for (const c of cand) { if (kept.some((o) => Math.hypot(o.px - c.px, o.pz - c.pz) < 7) || nearPriority(c.px, c.pz)) continue; kept.push(c); (c.main ? main : give).push(Math.round(c.px * 10), Math.round(c.pz * 10), Math.round(c.yaw * 1000)); } }
+     const gm = instanced(giveGeo, furnMat, give, 3, placeYaw); if (gm) group.add(gm);
+     const mm = instanced(mainGeo, furnMat, main, 3, placeYaw); if (mm) group.add(mm);
+     reg(gm, give, 0.14, 20, 'pole'); reg(mm, main, 0.14, 20, 'pole');
+diff --git a/js/main.js b/js/main.js
+index 3b05a23..30fb62c 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -25,6 +25,10 @@ const GradeShader = {
+ };
+ import { AOPass } from './ao.js';
+ import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
++import { loadCityData, applyCityData } from './citydata.js';
++import { Closures } from './closures.js';
++import { ContainerMarks } from './containermarks.js';
++import { buildSigns } from './signs.js';
+ import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
+ import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
+ import { Graph, Birds, Trains } from './life.js';
+@@ -117,7 +121,7 @@ const S = {
+   weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
+   cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
+   trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
+-  cityLine: store.get('cityLine', true), parts: store.get('parts', false), vlabels: store.get('vlabels', false), stats: false, live: store.get('live', true), realtime: true,
++  cityLine: store.get('cityLine', true), closures: store.get('closures', true), binMarks: store.get('binMarks', false), parts: store.get('parts', false), vlabels: store.get('vlabels', false), stats: false, live: store.get('live', true), realtime: true,
+ };
+ 
+ let composer, bloomPass, aoPass, gradePass;
+@@ -275,10 +279,12 @@ async function init() {
+   const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+   const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+   const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
++  const cityReady = loadCityData();                 // the city's own data (lamps, parking places, container stands): optional
+   const carsReady = loadCarPack(S.quality === 'low' || touchDevice());          // (the imported cars: before any traffic or parked car is made)
+   try { const r = await fetch('data/terrain.png'); initTerrain(r.ok ? await unwrapPng(await r.arrayBuffer()) : null); } catch { initTerrain(null); }
+   const [m, B, R, A, N, G, F] = await Promise.all(Object.keys(files).map(f => loadJSON(f, onBytes)));
+   meta = m; const places = await placesReady;
++  const cityInfo = applyCityData(await cityReady, N, F); if (cityInfo) { console.info('city data', cityInfo); $('cityCredit').hidden = false; }
+   step('Načítám letecké snímky', 0.46);
+   orthoOK = await orthoReady;
+   step('Připravuji textury povrchů', 0.465);
+@@ -309,7 +315,7 @@ async function init() {
+   city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
+   scene.add(city.trees.group);
+   step('Rozsvěcuji pouliční lampy', 0.84); await frame();
+-  city.lamps = buildLamps(N.lamps, U);
++  city.lamps = buildLamps(N.lamps, U, N.lampMeta);
+   scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
+   // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
+   try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
+@@ -319,12 +325,21 @@ async function init() {
+   shared.plan = signalPlan(gDrive, F);
+   const gWalk = new Graph(G.walk, 'walk');
+   city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
++  // the city's traffic signs on their posts (data/city/signs.json)
++  if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }
+   for (const o of city.furniture.children) if (o.userData.farD && o.userData.box) { const b = o.userData.box; farParts.push({ mesh: o, x0: b.center.x - b.radius, z0: b.center.z - b.radius, x1: b.center.x + b.radius, z1: b.center.z + b.radius, d: o.userData.farD }); }
+   // what the driven car can run into: tree trunks (they stop it), signs, lights and bins (they fall)
+   try { shared.trees = treeGrid(N.trees); shared.props = new Props(); for (const k of city.furniture.userData.knock || []) shared.props.add(k); } catch (err) { console.error('props failed', err); }
+   // flat layers (roads, markings, rail beds) get enough vertices to lie on the relief
+   scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry.index && o.material && !o.material.isShaderMaterial && o.material.defines && o.material.defines.GROUND_LAYER && !(o.parent && o.parent.name === 'ground') && o !== city.areas.landMesh) o.geometry = tessellate(o.geometry, 7); });
+   // the exact boundary of the city (shown) and the borders of its parts (hidden until asked for)
++  // a mark on every container stand of the city (chip "Kontejnery"; data/city/containers.json)
++  try { if (F.cityBins) { binMarks = new ContainerMarks({ scene, data: F.cityBins, ground: GY, labelsEl: $('binLabels'), renderer }); binMarks.setEnabled(S.binMarks); } } catch (err) { console.error('container marks failed', err); }
++  // road closures (NDIC, as the city's map portal shows them): tape, barriers, labels and a list; the page does not depend on them
++  try {
++    closures = new Closures({ scene, ground: GY, now: () => S.simUtc, labelsEl: $('closureLabels'), box: { root: $('closureBox'), chip: $('closureChip'), list: $('closureList') }, onFly: (it) => flyToPlace({ x: it.x, z: it.z, d: 90 }) });
++    closures.setEnabled(S.closures); closures.load('live/closures');
++  } catch (err) { console.error('closures failed', err); }
+   { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
+   if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
+   // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
+@@ -336,6 +351,7 @@ async function init() {
+   traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
+   try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
+   traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
++  if (closures) closures.attachGraph(traffic.sim.g);               // ... and round the streets that are closed
+   try { chute = new Chute(); scene.add(chute.group); } catch (err) { console.error('parachute failed', err); }
+   try { nitroFx = new NitroFX(scene); } catch (err) { console.error('nitro failed', err); }
+   try { skid = new SkidMarks(); scene.add(skid.mesh); if (traffic) traffic.sim.shared.skid = skid; } catch (err) { console.error('skid marks failed', err); }
+@@ -377,7 +393,7 @@ async function init() {
+   setupUI(B, R, N);
+   setupLabels();
+   setupLive();
+-  window.__k = { get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
++  window.__k = { get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
+   step('Hotovo', 1);
+   // opening shot: glide in towards Masarykovo náměstí from high above
+   camera.position.set(-1800, 1900, 2600);
+@@ -485,6 +501,8 @@ function setupUI(B, R, N) {
+   const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
+   toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
+   toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
++  toggleChip('bClosures', 'closures', () => { if (closures) closures.setEnabled(S.closures); });
++  if (binMarks) toggleChip('bBins', 'binMarks', () => binMarks.setEnabled(S.binMarks)); else $('bBins').style.display = 'none';      // (no city data: no chip)
+   toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
+   toggleChip('bVLabels', 'vlabels', () => {});
+   toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
+@@ -713,7 +731,7 @@ function updateLive() {
+ }
+ 
+ // ---------------------------------------------------------------- labels
+-let labelEls = [];
++let labelEls = [], closures = null, binMarks = null;
+ function setupLabels() {
+   const box = $('labels');
+   const bnd = dec(meta.boundary);
+@@ -995,6 +1013,8 @@ function loop(now) {
+   if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
+   if (bounds) bounds.update(window.innerHeight);
+   updateLabels();
++  if (closures) closures.update(camera, dt, window.innerWidth, window.innerHeight);
++  if (binMarks) binMarks.update(camera, window.innerWidth, window.innerHeight);
+   // HUD (4x per second)
+   hudT -= dt; fpsAcc += dt; fpsN++;
+   if (hudT <= 0) {
+diff --git a/js/signs.js b/js/signs.js
+new file mode 100644
+index 0000000..4e7f495
+--- /dev/null
++++ b/js/signs.js
+@@ -0,0 +1,223 @@
++// The traffic signs of the city's road passport (data/city/signs.json, see citydata.js): every sign on its post, in the order the
++// register gives (the lowest plate first), facing the traffic it speaks to. Posts stand where the city has them; a post that the
++// register puts on a lamp pole is the lamp pole, and one on a wall gets a pole all the same. The faces are drawn here, not the
++// official pictures (which the portal does not publish): shape and colours by the kind of sign, a pictogram where the register's
++// name of the sign confirms it (give way, priority road, stop, no entry, no stopping / no waiting, speed limit, parking, pedestrian
++// crossing, one-way street, dead end, paths for pedestrians and cyclists, mandatory directions), the code otherwise. Additional
++// plates, direction boards and zone signs carry the register's own wording.
++import * as THREE from 'three';
++
++const PX = 128;                                                     // pixels to a metre on the atlas
++const RED = '#c8201c', BLUE = '#1b4fa0', YELLOW = '#f2c40c', WHITE = '#f6f6f1', BLACK = '#15171a', GREY = '#9a9ea2';
++const FONT = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
++
++// ---------------------------------------------------------------- what a code is: size in metres and shape
++// (warning triangles 0.9, prohibition and mandatory discs 0.7, information squares 0.6: the reduced sizes used in towns)
++const wrap = (t, per) => { const lines = []; let cur = ''; for (const w of t.split(' ')) { if (cur && (cur + ' ' + w).length > per) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } if (cur) lines.push(cur); return lines.slice(0, 3); };
++function plateOf(code, text = '') {
++  const n = parseInt((/^[A-Z]+(\d+)/.exec(code) || [])[1], 10);
++  if (text && /^E/.test(code)) { const L = wrap(text, 15).length; return { w: 0.7, h: 0.08 + 0.12 * L, shape: 'extra', text }; }       // an additional plate with its wording: 0.7 m wide, a line is 0.12 m
++  if (text && /^IS/.test(code)) return { w: 1.1, h: 0.36, shape: 'board', text };
++  if (text && /^IZ/.test(code)) return { w: 0.7, h: 0.85, shape: 'zone', text };
++  if (text && /^B20/.test(code)) return { w: 0.7, h: 0.7, shape: 'disc', text };
++  if (code === 'P4') return { w: 0.9, h: 0.8, shape: 'tridown' };
++  if (code === 'P6') return { w: 0.75, h: 0.75, shape: 'octagon' };
++  if (code === 'P2' || code === 'P3') return { w: 0.8, h: 0.8, shape: 'diamond' };
++  if (/^P[78]$/.test(code)) return { w: 0.6, h: 0.6, shape: 'info' };
++  if (/^A/.test(code) || /^P/.test(code)) return { w: 0.9, h: 0.8, shape: 'tri' };
++  if (/^[BC]\d/.test(code)) return { w: 0.7, h: 0.7, shape: 'disc' };
++  if (/^IP/.test(code)) return { w: 0.6, h: 0.6, shape: 'info' };
++  if (/^IZ/.test(code)) return { w: 0.7, h: 0.85, shape: 'zone' };
++  if (/^IS/.test(code)) return { w: n === 3 ? 1.1 : 0.9, h: n === 3 ? 0.32 : 0.4, shape: 'board' };
++  if (/^IJ/.test(code)) return { w: 0.6, h: 0.6, shape: 'info' };
++  if (/^E(2|9)/.test(code)) return { w: 0.6, h: 0.6, shape: 'extra' };
++  if (/^E/.test(code)) return { w: 0.6, h: 0.25, shape: 'extra' };
++  return { w: 0.6, h: 0.6, shape: 'extra' };
++}
++
++// ---------------------------------------------------------------- drawing (the context is scaled to metres; (0, 0) is the plate's top left corner)
++function fillPoly(g, pts, fill, stroke, sw) {
++  g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
++  if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineJoin = 'round'; g.lineWidth = sw; g.strokeStyle = stroke; g.stroke(); }
++}
++function disc(g, cx, cy, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
++function txt(g, s, x, y, size, color = BLACK, maxW = 0) {          // maxW: the text is made smaller until it fits that width (metres)
++  g.fillStyle = color; g.font = `700 ${size}px ${FONT}`;
++  if (maxW) { const wd = g.measureText(s).width; if (wd > maxW) { size *= maxW / wd; g.font = `700 ${size}px ${FONT}`; } }
++  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y);
++}
++function roundRect(g, x, y, w, h, r, fill, stroke, sw) {
++  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
++  if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = sw; g.strokeStyle = stroke; g.stroke(); }
++}
++function arrow(g, cx, cy, s, color, turn = 0) {                      // an arrow up, turned by `turn` quarter turns clockwise
++  g.save(); g.translate(cx, cy); g.rotate(turn * Math.PI / 2);
++  fillPoly(g, [[0, -s * 0.5], [s * 0.32, -s * 0.05], [s * 0.12, -s * 0.05], [s * 0.12, s * 0.5], [-s * 0.12, s * 0.5], [-s * 0.12, -s * 0.05], [-s * 0.32, -s * 0.05]], color); g.restore();
++}
++function walker(g, cx, cy, s, color) {                               // a pedestrian
++  disc(g, cx, cy - 0.3 * s, 0.09 * s, color); g.fillStyle = color; g.fillRect(cx - 0.07 * s, cy - 0.19 * s, 0.14 * s, 0.3 * s);
++  g.strokeStyle = color; g.lineCap = 'round'; g.lineWidth = 0.065 * s; g.beginPath(); g.moveTo(cx - 0.03 * s, cy + 0.1 * s); g.lineTo(cx - 0.12 * s, cy + 0.38 * s); g.moveTo(cx + 0.03 * s, cy + 0.1 * s); g.lineTo(cx + 0.12 * s, cy + 0.38 * s);
++  g.moveTo(cx - 0.07 * s, cy - 0.15 * s); g.lineTo(cx - 0.17 * s, cy + 0.05 * s); g.moveTo(cx + 0.07 * s, cy - 0.15 * s); g.lineTo(cx + 0.17 * s, cy + 0.05 * s); g.stroke();
++}
++function bike(g, cx, cy, s, color) {                                 // a bicycle
++  g.strokeStyle = color; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 0.045 * s;
++  for (const dx of [-0.24, 0.24]) { g.beginPath(); g.arc(cx + dx * s, cy + 0.1 * s, 0.16 * s, 0, 7); g.stroke(); }
++  g.beginPath(); g.moveTo(cx - 0.24 * s, cy + 0.1 * s); g.lineTo(cx - 0.04 * s, cy - 0.12 * s); g.lineTo(cx + 0.14 * s, cy - 0.12 * s); g.lineTo(cx + 0.24 * s, cy + 0.1 * s);
++  g.moveTo(cx - 0.04 * s, cy - 0.12 * s); g.lineTo(cx, cy + 0.1 * s); g.lineTo(cx - 0.24 * s, cy + 0.1 * s); g.moveTo(cx + 0.14 * s, cy - 0.12 * s); g.lineTo(cx + 0.1 * s, cy - 0.22 * s); g.stroke();
++}
++const ZONE = { IZ4: 'OBEC', IZ5a: 'OBYTNÁ ZÓNA', IZ5b: 'KONEC OBYTNÉ ZÓNY', IZ6a: 'PĚŠÍ ZÓNA', IZ6b: 'KONEC PĚŠÍ ZÓNY', IZ8a: 'ZÓNA', IZ8b: 'KONEC ZÓNY' };
++
++// the outline of a plate as a path: the face and its grey back share it
++function outline(P) {
++  const { w, h, shape } = P, cx = w / 2, cy = h / 2;
++  if (shape === 'tri') return [[cx, 0.03], [w - 0.03, h - 0.04], [0.03, h - 0.04]];
++  if (shape === 'tridown') return [[0.03, 0.04], [w - 0.03, 0.04], [cx, h - 0.03]];
++  if (shape === 'octagon') { const r = w / 2 - 0.02; return Array.from({ length: 8 }, (_, i) => [cx + Math.cos(Math.PI / 8 + i * Math.PI / 4) * r, cy + Math.sin(Math.PI / 8 + i * Math.PI / 4) * r]); }
++  if (shape === 'diamond') { const r = w / 2 - 0.01; return [[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]]; }
++  return null;
++}
++function drawBack(g, P) {                                            // a plain grey plate of the same shape
++  const pts = outline(P);
++  if (pts) fillPoly(g, pts, GREY, GREY, 0.12); else if (P.shape === 'disc') disc(g, P.w / 2, P.h / 2, P.w / 2 - 0.01, GREY); else roundRect(g, 0.01, 0.01, P.w - 0.02, P.h - 0.02, 0.04, GREY);
++}
++
++function drawFace(g, code, P) {                                      // (P.text: the wording of the plate, if it has one)
++  const { w, h, shape } = P, cx = w / 2, cy = h / 2;
++  if (shape === 'tri' || shape === 'tridown') {
++    const up = shape === 'tri';
++    fillPoly(g, outline(P), WHITE, RED, 0.12);
++    if (!up) return;
++    if (/^A1[12]/.test(code)) walker(g, cx, h * 0.62, 0.75, BLACK);                                           // pedestrians, children, the crossing
++    else if (code === 'A22') txt(g, '!', cx, h * 0.62, 0.42);
++    else txt(g, code, cx, h * 0.66, 0.2);
++  } else if (shape === 'octagon') {
++    const pts = outline(P); fillPoly(g, pts, WHITE); fillPoly(g, pts.map(([x, y]) => [cx + (x - cx) * 0.93, cy + (y - cy) * 0.93]), RED); txt(g, 'STOP', cx, cy, 0.22, WHITE);
++  } else if (shape === 'diamond') {
++    const r = w / 2 - 0.01; fillPoly(g, outline(P), BLACK);
++    fillPoly(g, [[cx, cy - r * 0.97], [cx + r * 0.97, cy], [cx, cy + r * 0.97], [cx - r * 0.97, cy]], WHITE);
++    fillPoly(g, [[cx, cy - r * 0.78], [cx + r * 0.78, cy], [cx, cy + r * 0.78], [cx - r * 0.78, cy]], code === 'P3' ? WHITE : YELLOW);
++    if (code === 'P3') { g.strokeStyle = BLACK; g.lineWidth = 0.025; g.beginPath(); g.moveTo(cx - r * 0.55, cy + r * 0.55); g.lineTo(cx + r * 0.55, cy - r * 0.55); g.stroke(); }
++  } else if (shape === 'disc') {
++    const r = w / 2 - 0.01;
++    if (/^C/.test(code)) {                                           // mandatory: a blue disc
++      disc(g, cx, cy, r, WHITE); disc(g, cx, cy, r * 0.94, BLUE);
++      const dir = { C2a: 0, C2b: 1, C2c: 3, C3a: 1, C3b: 3, C4a: 1, C4b: 3 }[code];                             // arrows: straight on, right, left (C 2, C 3 and C 4 as the register names them)
++      if (code === 'C7a') walker(g, cx, cy + 0.02, 1.15, WHITE);                                                 // path for pedestrians
++      else if (code === 'C8a') bike(g, cx, cy, 1.15, WHITE);                                                     // path for cyclists
++      else if (code === 'C9a') { walker(g, cx - 0.11, cy, 0.8, WHITE); bike(g, cx + 0.11, cy + 0.02, 0.62, WHITE); }       // shared path
++      else if (code === 'C10a') { walker(g, cx - 0.14, cy, 0.8, WHITE); bike(g, cx + 0.14, cy + 0.02, 0.62, WHITE); g.fillStyle = WHITE; g.fillRect(cx - 0.012, cy - 0.22, 0.024, 0.44); }      // divided path
++      else if (dir !== undefined) arrow(g, cx, cy, r * 1.15, WHITE, dir);
++      else txt(g, code, cx, cy, 0.17, WHITE, w * 0.6);
++      return;
++    }
++    const blue = code === 'B28' || code === 'B29', speed = /^B20a(\d*)$/.exec(code);
++    disc(g, cx, cy, r, RED);
++    if (code === 'B2') { g.fillStyle = WHITE; g.fillRect(cx - r * 0.7, cy - r * 0.13, r * 1.4, r * 0.26); return; }          // no entry
++    disc(g, cx, cy, r * 0.8, blue ? BLUE : WHITE);
++    if (speed) {                                                       // the limit is in the wording (the register's code only says B 20a); none: 80
++      const m = P.text && /\d{1,3}/.exec(P.text), num = m ? String(Math.min(130, Math.max(5, +m[0]))) : speed[1] || '80';
++      txt(g, num, cx, cy + 0.01, num.length > 2 ? 0.3 : 0.38);
++    } else if (code === 'B28') { g.strokeStyle = RED; g.lineWidth = r * 0.17; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - r * 0.5, cy - r * 0.5); g.lineTo(cx + r * 0.5, cy + r * 0.5); g.moveTo(cx + r * 0.5, cy - r * 0.5); g.lineTo(cx - r * 0.5, cy + r * 0.5); g.stroke(); }      // no stopping: a cross
++    else if (code === 'B29') { g.strokeStyle = RED; g.lineWidth = r * 0.17; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - r * 0.5, cy + r * 0.5); g.lineTo(cx + r * 0.5, cy - r * 0.5); g.stroke(); }                                                                   // no waiting: one slash
++    else if (code !== 'B1') txt(g, code, cx, cy, 0.17, BLACK, w * 0.6);
++  } else if (shape === 'info') {
++    roundRect(g, 0.01, 0.01, w - 0.02, h - 0.02, 0.05, BLUE, WHITE, 0.03);
++    if (/^IP1[123]/.test(code)) txt(g, 'P', cx, cy + 0.02, 0.46, WHITE);                                         // parking (and reserved parking)
++    else if (/^IP4/.test(code)) arrow(g, cx, cy, h * 0.7, WHITE, /L$/.test(code) ? 3 : /^IP4a/.test(code) ? 1 : 0);    // one-way street
++    else if (code === 'IP6') { fillPoly(g, [[cx, h * 0.16], [w * 0.8, h * 0.8], [w * 0.2, h * 0.8]], WHITE); walker(g, cx, h * 0.55, 0.55, BLUE); }   // pedestrian crossing
++    else if (/^IP10a/.test(code)) { g.fillStyle = WHITE; g.fillRect(w * 0.2, h * 0.25, w * 0.6, h * 0.12); g.fillRect(cx - w * 0.06, h * 0.25, w * 0.12, h * 0.5); }   // dead end
++    else txt(g, code.replace(/^I[PJ]/, ''), cx, cy, 0.22, WHITE, w * 0.8);
++  } else if (shape === 'zone') {
++    roundRect(g, 0.01, 0.01, w - 0.02, h - 0.02, 0.04, WHITE, BLUE, 0.05);
++    const key = (/^IZ\d+[a-z]?/.exec(code) || [''])[0], head = ZONE[key] || ZONE[(/^IZ\d+/.exec(code) || [''])[0]] || 'ZÓNA', hl = wrap(head, 9);
++    hl.forEach((l, i) => txt(g, l, cx, h * 0.14 + i * 0.14, 0.14, BLUE, w - 0.1));
++    if (P.text) wrap(P.text, 11).forEach((l, i) => txt(g, l, cx, h * 0.14 + hl.length * 0.14 + 0.1 + i * 0.16, 0.14, BLUE, w - 0.1));
++  } else if (shape === 'board') {
++    roundRect(g, 0.01, 0.01, w - 0.02, h - 0.02, 0.03, WHITE, BLUE, 0.03);
++    if (P.text) { const lines = wrap(P.text, 28), sz = Math.min(0.14, (h - 0.06) / lines.length * 0.9); lines.forEach((l, i) => txt(g, l, cx, h / 2 + (i - (lines.length - 1) / 2) * sz * 1.05, sz, BLUE, w - 0.08)); }
++    else { g.fillStyle = '#c9ced3'; for (let i = 0; i < 2; i++) g.fillRect(w * 0.08, h * (0.25 + i * 0.28), w * (i ? 0.55 : 0.8), h * 0.14); }
++  } else {
++    roundRect(g, 0.01, 0.01, w - 0.02, h - 0.02, 0.025, WHITE, BLACK, 0.02);       // additional plates (E) and the rest: white with a black rim
++    if (P.text) { const lines = wrap(P.text, 15); lines.forEach((l, i) => txt(g, l, cx, h / 2 + (i - (lines.length - 1) / 2) * 0.12, 0.1, BLACK, w - 0.06)); }
++    else txt(g, code, cx, cy, Math.min(0.2, h * 0.5));
++  }
++}
++
++// ---------------------------------------------------------------- the atlas: one canvas with every face (and the grey backs), packed in rows
++function makeAtlas(faces) {                                         // faces: [{ code, text }]
++  const cells = faces.map((f) => { const P = plateOf(f.code, f.text); return { code: f.code, P, pw: Math.ceil(P.w * PX), ph: Math.ceil(P.h * PX) }; });
++  // a grey back for each shape and size that occurs (so that a round sign is not a grey square from behind)
++  const backIx = new Map();
++  for (const c of [...cells]) { const k = c.P.shape + ':' + c.P.w + 'x' + c.P.h; if (!backIx.has(k)) { backIx.set(k, cells.length); cells.push({ back: true, P: { w: c.P.w, h: c.P.h, shape: c.P.shape }, pw: c.pw, ph: c.ph }); } }
++  const gap = 4; let W = 1024;
++  const order = cells.map((c, i) => i).sort((a, b) => cells[b].ph - cells[a].ph);
++  const pack = () => { let x = gap, y = gap, rowH = 0; for (const i of order) { const c = cells[i]; if (x + c.pw + gap > W) { x = gap; y += rowH + gap; rowH = 0; } c.x = x; c.y = y; x += c.pw + gap; rowH = Math.max(rowH, c.ph); } return y + rowH + gap; };
++  let H = pack(); while (H > W && W < 2048) { W *= 2; H = pack(); }
++  const hh = Math.max(16, Math.ceil((H + 12) / 4) * 4);                  // (not a power of two: WebGL 2 takes any size)
++  const cv = document.createElement('canvas'); cv.width = W; cv.height = hh; const g = cv.getContext('2d');
++  for (const c of cells) { g.save(); g.translate(c.x, c.y); g.scale(PX, PX); g.beginPath(); g.rect(0, 0, c.P.w, c.P.h); g.clip(); try { if (c.back) drawBack(g, c.P); else drawFace(g, c.code, c.P); } catch { /* a face that fails is left empty */ } g.restore(); }
++  const grey = { x: W - 10, y: hh - 10 }; g.fillStyle = GREY; g.fillRect(grey.x, grey.y, 8, 8);        // for the posts
++  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
++  return { tex, W, H: hh, cells, grey, backIx, faceCount: faces.length };
++}
++
++// ---------------------------------------------------------------- the geometry: per 300 m square one mesh with every plate and post in it
++const SQUARE = 300, BOTTOM = 2.1, GAP = 0.03, FRONT = 0.05, BACK = 0.038, POST_R = 0.035, POST_SIDES = 6;
++export function buildSigns(data, { texts: withTexts = true } = {}) {            // withTexts false: no wording on the plates (a smaller atlas, for phones; the speed limits keep theirs)
++  const { posts, signs } = data, allTexts = data.texts || [], cells = new Map();
++  const textOf = (code, ti) => (ti >= 0 && (withTexts || /^B20/.test(code)) ? allTexts[ti] || '' : '');
++  // one face for each (code, wording) that occurs
++  const faceIx = new Map(), faces = [];
++  for (let i = 0; i < signs.length; i += 4) {
++    const code = data.codes[signs[i + 1]], text = textOf(code, signs[i + 3]), k = code + '\u0001' + text;
++    if (!faceIx.has(k)) { faceIx.set(k, faces.length); faces.push({ code, text }); }
++  }
++  const A = makeAtlas(faces);
++  const cellOf = (x, z) => { const k = Math.floor(x / SQUARE) + ',' + Math.floor(z / SQUARE); let c = cells.get(k); if (!c) cells.set(k, c = { P: [], N: [], U: [], I: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }); return c; };
++  const byPost = new Map(); for (let i = 0; i < signs.length; i += 4) { let l = byPost.get(signs[i]); if (!l) byPost.set(signs[i], l = []); const code = data.codes[signs[i + 1]]; l.push(faceIx.get(code + '\u0001' + textOf(code, signs[i + 3]))); }          // (already in order from the bottom)
++  const greyUV = [(A.grey.x + 4) / A.W, 1 - (A.grey.y + 4) / A.H];
++  let nPlates = 0, nPosts = 0;
++  for (const [pi, list] of byPost) {
++    const x = posts[4 * pi] / 10, z = posts[4 * pi + 1] / 10, yaw = posts[4 * pi + 2] / 1000, mount = posts[4 * pi + 3];
++    const nx = Math.sin(yaw), nz = Math.cos(yaw), rx = nz, rz = -nx, C = cellOf(x, z);
++    C.x0 = Math.min(C.x0, x - 3); C.x1 = Math.max(C.x1, x + 3); C.z0 = Math.min(C.z0, z - 3); C.z1 = Math.max(C.z1, z + 3);
++    let y = BOTTOM;
++    for (const fi of list) {
++      const c = A.cells[fi], hw = c.P.w / 2, hh2 = c.P.h / 2, cy = y + hh2, ox = x + nx * FRONT, oz = z + nz * FRONT;
++      const u0 = c.x / A.W, u1 = (c.x + c.pw) / A.W, vt = 1 - c.y / A.H, vb = 1 - (c.y + c.ph) / A.H;
++      let b = C.P.length / 3;                                          // the front: corners bottom-left, bottom-right, top-right, top-left as seen from the front
++      for (const [a, bb] of [[-hw, -hh2], [hw, -hh2], [hw, hh2], [-hw, hh2]]) C.P.push(ox + rx * a, cy + bb, oz + rz * a), C.N.push(nx, 0, nz);
++      C.U.push(u0, vb, u1, vb, u1, vt, u0, vt); C.I.push(b, b + 1, b + 2, b, b + 2, b + 3);
++      const bc = A.cells[A.backIx.get(c.P.shape + ':' + c.P.w + 'x' + c.P.h)];                            // the back: the plate's grey silhouette, a hair behind
++      const bx = x + nx * BACK, bz = z + nz * BACK, bu0 = bc.x / A.W, bu1 = (bc.x + bc.pw) / A.W, bvt = 1 - bc.y / A.H, bvb = 1 - (bc.y + bc.ph) / A.H;
++      b = C.P.length / 3;
++      for (const [a, bb] of [[-hw, -hh2], [hw, -hh2], [hw, hh2], [-hw, hh2]]) C.P.push(bx + rx * a, cy + bb, bz + rz * a), C.N.push(-nx, 0, -nz);
++      C.U.push(bu1, bvb, bu0, bvb, bu0, bvt, bu1, bvt); C.I.push(b, b + 2, b + 1, b, b + 3, b + 2);
++      y += c.P.h + GAP; nPlates++;
++    }
++    if (mount !== 1) {                                                 // a thin six-sided pole up to just above the top plate (a lamp pole carries the plates itself)
++      const top = y + 0.04, b = C.P.length / 3;
++      for (let k = 0; k < POST_SIDES; k++) { const a = k / POST_SIDES * Math.PI * 2, ax = Math.cos(a), az = Math.sin(a); for (const yy of [0, top]) { C.P.push(x + ax * POST_R, yy, z + az * POST_R); C.N.push(ax, 0, az); C.U.push(greyUV[0], greyUV[1]); } }
++      for (let k = 0; k < POST_SIDES; k++) { const a = b + k * 2, c2 = b + ((k + 1) % POST_SIDES) * 2; C.I.push(a, c2, a + 1, a + 1, c2, c2 + 1); }
++      nPosts++;
++    }
++  }
++  const mat = new THREE.MeshStandardMaterial({ map: A.tex, alphaTest: 0.5, roughness: 0.5, metalness: 0.15 }); mat.name = 'signs';
++  const group = new THREE.Group(); group.name = 'signs'; const parts = [];
++  for (const C of cells.values()) {
++    const g = new THREE.BufferGeometry();
++    g.setAttribute('position', new THREE.Float32BufferAttribute(C.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(C.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(C.U, 2));
++    g.setIndex(C.I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3((C.x0 + C.x1) / 2, 4, (C.z0 + C.z1) / 2), Math.hypot(C.x1 - C.x0, C.z1 - C.z0) / 2 + 130);
++    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = false; mesh.receiveShadow = false; group.add(mesh); parts.push({ mesh, x0: C.x0, z0: C.z0, x1: C.x1, z1: C.z1, d: 380 });
++  }
++  group.userData.parts = parts; group.userData.counts = { plates: nPlates, posts: nPosts, faces: A.faceCount, atlas: [A.W, A.H] };
++  return group;
++}
++
++// the places of the priority signs (P 2, P 4, P 6): where the model's own guessed ones are not put (furniture.js)
++export function priorityPoints(data) {
++  const want = new Set(['P2', 'P4', 'P6']), ok = new Set(); data.codes.forEach((c, i) => { if (want.has(c)) ok.add(i); });
++  const out = [], seen = new Set();
++  for (let i = 0; i < data.signs.length; i += 4) if (ok.has(data.signs[i + 1]) && !seen.has(data.signs[i])) { seen.add(data.signs[i]); const p = data.signs[i]; out.push(data.posts[4 * p] / 10, data.posts[4 * p + 1] / 10); }
++  return out;
++}
+diff --git a/js/sim.js b/js/sim.js
+index f7ac516..559d58e 100644
+--- a/js/sim.js
++++ b/js/sim.js
+@@ -287,8 +287,9 @@ export function signalPlan(g, F) {
+ export class TrafficSim {
+   constructor(g, models, max, F, shared, extraBus = 0, extraPark = 0) {
+     this.g = g; this.models = models; this.max = max; this.shared = shared; shared.gDrive = g; this.active = 0; this.o = {}; this.rr = 0; this.time = 0; this.tt = null;
+-    this.router = new Router(g, (e) => e.L / Math.max(2.5, e.speed * (e.type >= 7 ? 0.6 : 1)));
+-    this.heavy = new Router(g, (e) => e.L / Math.max(2.5, e.speed) * (e.type >= 6 ? 5 : 1));
++    // a street closed by a road closure (closures.js sets e.closed) costs 60 times as much: the cars drive round it where there is a way round
++    this.router = new Router(g, (e) => (e.closed ? 60 : 1) * e.L / Math.max(2.5, e.speed * (e.type >= 7 ? 0.6 : 1)));
++    this.heavy = new Router(g, (e) => (e.closed ? 60 : 1) * e.L / Math.max(2.5, e.speed) * (e.type >= 6 ? 5 : 1));
+     for (const e of g.edges) { e.cross = []; e.sig = []; e.stops = []; }
+     // pedestrian crossings, traffic lights and bus stops along the edges
+     shared.cross = []; const C = F.crossings || [];
+@@ -471,7 +472,7 @@ export class TrafficSim {
+       if (Math.hypot(px - cam.x, pz - cam.z) < minDist) continue;
+       const es = g.edgesNear(px, pz, 160); if (!es.length) continue;
+       const heavy = c.cls === 'bus' || c.cls === 'truck';
+-      const no = (q) => (semi ? q.type > 2 : heavy && q.type > 5);            // an articulated lorry sets out on a trunk or primary road only
++      const no = (q) => q.closed || (semi ? q.type > 2 : heavy && q.type > 5);            // an articulated lorry sets out on a trunk or primary road only; nobody sets out in a closed street
+       let tw = 0; for (const e of es) tw += (no(e) ? 0 : TYPE_W[e.type] || 0) * e.L; if (tw <= 0) continue;
+       let x = R() * tw, e = null; for (const q of es) { x -= (no(q) ? 0 : TYPE_W[q.type] || 0) * q.L; if (x <= 0) { e = q; break; } } if (!e) continue;
+       const dir = e.oneway ? 1 : (R() < 0.5 ? 1 : -1), s = R() * e.L * 0.8;

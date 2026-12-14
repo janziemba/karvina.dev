@@ -218,8 +218,10 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
         cand.push({ main: e.type === best, px, pz, yaw: Math.atan2(-tx, -tz) });
       }
     }
+    // (the city's own priority signs, signs.js, stand where the register puts them: no guessed one within 14 m of a real one)
+    const pri = F.cityPriority || [], nearPriority = (x, z) => { for (let i = 0; i < pri.length; i += 2) if (Math.hypot(pri[i] - x, pri[i + 1] - z) < 14) return true; return false; };
     { const kept = []; cand.sort((p, q) => (p.main ? 1 : 0) - (q.main ? 1 : 0));
-      for (const c of cand) { if (kept.some((o) => Math.hypot(o.px - c.px, o.pz - c.pz) < 7)) continue; kept.push(c); (c.main ? main : give).push(Math.round(c.px * 10), Math.round(c.pz * 10), Math.round(c.yaw * 1000)); } }
+      for (const c of cand) { if (kept.some((o) => Math.hypot(o.px - c.px, o.pz - c.pz) < 7) || nearPriority(c.px, c.pz)) continue; kept.push(c); (c.main ? main : give).push(Math.round(c.px * 10), Math.round(c.pz * 10), Math.round(c.yaw * 1000)); } }
     const gm = instanced(giveGeo, furnMat, give, 3, placeYaw); if (gm) group.add(gm);
     const mm = instanced(mainGeo, furnMat, main, 3, placeYaw); if (mm) group.add(mm);
     reg(gm, give, 0.14, 20, 'pole'); reg(mm, main, 0.14, 20, 'pole');

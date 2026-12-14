@@ -33,16 +33,16 @@ Projekt na rozcestníku karvina.dev (viz `../../README.md`). Složka obsahuje: `
 ## Data města Karviné (kontejnery, parkování, osvětlení, uzavírky)
 
 Stránka čte data z veřejného mapového portálu města (gis.karvina.cz). **Podmínky jejich dalšího použití nejsou vyřešené**: portál u vrstev
-žádnou licenci neuvádí. Dokud město písemně nepotvrdí, že je smí reprodukovat třetí strana (portál má formulář „Žádost o výdej dat“), **tato data
-nezveřejňovat** (nemergovat do `main`, nenasazovat). Proto jsou v samostatných souborech `data/city/*` a ne v datech z OpenStreetMapu (ODbL), a stránka
+žádnou licenci neuvádí a město nepotvrdilo, že je smí reprodukovat třetí strana (portál má formulář „Žádost o výdej dat“). Majitel projektu je 2026-12-14 přesto
+zveřejnil (`main`); písemné svolení města je stále potřeba získat. Proto jsou v samostatných souborech `data/city/*` a ne v datech z OpenStreetMapu (ODbL), a stránka
 uvádí zdroj (O modelu → „mapový portál Statutárního města Karviná“).
 
 - **`gis-city.mjs`** (`node app/3d/gis-city.mjs [--src …] [--out …] [--refresh] [--force] [--dry]`) stáhne tři vrstvy a zapíše do
   `<Karvina-3D>/data/city/`: `containers.json` (251 kontejnerových stání, 1 575 nádob podle druhu z poznámky města), `parking.json` (parkovací místa v plochách,
-  ve kterých model žádná neměl; 720 ploch, asi 6 160 míst) a `lamps.json` (5 657 stožárů i s výškou). Odpovědi cachuje 12 hodin v tmp (město nezatěžovat
+  ve kterých model žádná neměl; 720 ploch, asi 6 160 míst) a `lamps.json` (5 657 stožárů i s výškou) a `signs.json` (4 161 dopravních značek na 3 143 sloupcích). Odpovědi cachuje 12 hodin v tmp (město nezatěžovat
   opakovaným stahováním), neúplnou odpověď (timeout, špatný JSON, příliš málo prvků) nepřijme a výrazně menší výsledek proti stávajícímu souboru odmítne (`--force`).
   Postup: `node app/3d/gis-city.mjs` → `python3 vytvor-web.py` (v `Karvina-3D`) → `node app/3d/update.mjs` → commit. Obnova stačí třeba jednou za čtvrt roku.
-- **Změny v kódu stránky se dělají ve zdrojové složce `~/Downloads/Karvina-3D/js`**, ne v `public/3d` (to přepíše `update.mjs`). Nové jsou `js/citydata.js` (načte
+- **Změny v kódu stránky se dělají ve zdrojové složce `~/Downloads/Karvina-3D/js`**, ne v `public/3d` (to přepíše `update.mjs`). Zdrojová složka není v gitu a aktualizace tarem (viz její NOTES.md) by úpravy potichu zahodila: **`karvina-3d-source.patch`** je rozdíl všech úprav z 2026-12-14 proti původním `js/` a `index.html` (`cd ~/Downloads/Karvina-3D && git apply -p1 <cesta>/karvina-3d-source.patch` je znovu použije na čistou složku; nové moduly jsou v něm celé). Po další změně v `Karvina-3D` patch obnovit. Nové jsou `js/citydata.js` (načte
   `data/city/*` a sloučí je s daty modelu; chybějící soubor = chování jako dřív), `js/containermarks.js` (tečky na stáních, chip „Kontejnery“) a `js/closures.js`
   (uzavírky). Hák je v `main.js`, drobné úpravy v `city.js` (`buildLamps` s výškou a druhem lampy), `furniture.js` (skutečné kontejnery místo odhadnutých
   řad u paneláků, tam kde město stání eviduje) a `sim.js` (zavřená ulice je pro auta 60× dražší a nespawnuje se na ní).
@@ -57,3 +57,13 @@ uvádí zdroj (O modelu → „mapový portál Statutárního města Karviná“
   Až město změní poskytovatele certifikátu, spojení selže (skript hlásí chybu, uzavírky se nezobrazí); pak CA v `city-https.mjs` vyměnit.
 - **Neověřeno:** na Vercelu (route a hlavičky; `/3d/live/` je z pravidla `no-cache` vyňato v `project.ts`), na skutečném telefonu (parkování zhruba zdvojnásobilo počet
   stání, 6 827 → asi 13 000), objížďky autobusů a zácpy po zavření ulice (otestováno jen směrování mezi koncovými uzly zavřených úseků).
+- **Dopravní značky** (`pk-dzs-z-i` + `pk-dzs-s-i`; `js/signs.js`): 4 161 značek na 3 143 sloupcích (28 „dopravních zařízení“ se nekreslí). Vlastní sloupek má 2 674, 469 značek visí na lampě
+  (desky se přichytí na lampu, ne k bodu vedle ní). Desky stojí na sloupku odspodu podle `poradi` a mají zadní stranu ve tvaru desky. **Směr:** `rotace` je úhel proti směru hodin
+  a je to směr jízdy, který značka oslovuje (deska hledí proti němu); ověřeno na 1 415 sloupcích podél silnice, z nichž 88 % pak stojí vpravo od oslovené jízdy (pravostranný provoz), 12 % (169)
+  stojí vlevo a nechává se tak, jak je v registru. Bez `rotace` (třetina sloupků) hledí podél nejbližší silnice proti jízdě, sloupek vpravo. Naměřeno: 210 sloupků leží v jízdním pruhu
+  (podle šířky silnice z grafu), 24 v obrysu budovy (z toho 22 na zdi, ty mají sloupek jako ostatní); stání (10) a nádoby (6) uvnitř budov se zahodily.
+  Vzhled je **kreslený v prohlížeči**, ne oficiální obrázky (portál je nezveřejňuje a Wikimedia Commons má SVG jen pro 34 ze 168 označení): tvar a barva podle druhu, piktogram jen tam, kde ho
+  potvrzuje název značky v registru (přednost, stop, zákaz vjezdu, zákaz zastavení/stání, rychlost, parkoviště, přechod, jednosměrka, slepá ulice, stezky, směry C 2–4), jinak kód. Rychlost se čte
+  z textu (kód v registru je u všech `B20a80`). Dodatkové tabulky (E), směrové tabule (IS) a zóny (IZ) mají skutečný text z GIS (346 různých); na dotykových zařízeních se text vynechává
+  (atlas 2048×~720 místo 2048×~1700), rychlosti ho mají vždy. Odhadnuté značky přednosti z `furniture.js` se do 14 m od skutečné P 2/P 4/P 6 nedělají (219 ustoupilo; 992 odhadnutých zůstává tam, kde
+  registr žádnou nemá).

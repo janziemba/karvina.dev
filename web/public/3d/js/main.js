@@ -28,6 +28,7 @@ import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, 
 import { loadCityData, applyCityData } from './citydata.js';
 import { Closures } from './closures.js';
 import { ContainerMarks } from './containermarks.js';
+import { buildSigns } from './signs.js';
 import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
 import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
 import { Graph, Birds, Trains } from './life.js';
@@ -324,6 +325,8 @@ async function init() {
   shared.plan = signalPlan(gDrive, F);
   const gWalk = new Graph(G.walk, 'walk');
   city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
+  // the city's traffic signs on their posts (data/city/signs.json)
+  if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }
   for (const o of city.furniture.children) if (o.userData.farD && o.userData.box) { const b = o.userData.box; farParts.push({ mesh: o, x0: b.center.x - b.radius, z0: b.center.z - b.radius, x1: b.center.x + b.radius, z1: b.center.z + b.radius, d: o.userData.farD }); }
   // what the driven car can run into: tree trunks (they stop it), signs, lights and bins (they fall)
   try { shared.trees = treeGrid(N.trees); shared.props = new Props(); for (const k of city.furniture.userData.knock || []) shared.props.add(k); } catch (err) { console.error('props failed', err); }
