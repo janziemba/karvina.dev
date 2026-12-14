@@ -164,18 +164,25 @@ export function buildFurniture(F, U, plan, places, inside, graph, axes, Bd = nul
     const wheelie = coloredMerge([{ g: B(0.56, 0.86, 0.62, 0, 0.53, 0), color: '#ffffff' }, { g: B(0.6, 0.07, 0.7, 0, 0.99, 0.02), color: '#d8d8d8' }, { g: B(0.08, 0.2, 0.2, -0.24, 0.1, -0.26), color: '#111111' }, { g: B(0.08, 0.2, 0.2, 0.24, 0.1, -0.26), color: '#111111' }, { g: B(0.5, 0.05, 0.06, 0, 1.02, -0.36), color: '#bbbbbb' }]);
     const big = coloredMerge([{ g: B(1.3, 0.98, 1.02, 0, 0.72, 0), color: '#ffffff' }, { g: B(1.36, 0.1, 1.08, 0, 1.26, 0), color: '#e2e2e2' }, { g: B(1.1, 0.12, 0.9, 0, 1.36, 0), color: '#e2e2e2' }, ...[[-0.5, -0.38], [0.5, -0.38], [-0.5, 0.38], [0.5, 0.38]].map(([x, z]) => ({ g: B(0.1, 0.22, 0.14, x, 0.11, z), color: '#111111' }))]);
     const wl = [], wc = [], bl = [], bc = [], WC = ['#2a2c2e', '#2a2c2e', '#2a2c2e', '#5a4030', '#d6ae1a', '#2a5ea6'], BC = ['#dfb300', '#1f5fae', '#2f7d3a', '#3a3d40'];
+    // the city's own container stands (citydata.js, data/city/containers.json): the containers stand where they really do, of the kinds that
+    // are really there; the guessed rows by blocks of flats are made only where the city has no stand within 55 m
+    const cb = F.cityBins && F.cityBins.bins && F.cityBins.bins.length ? F.cityBins : null, padCells = new Map();
+    if (cb) for (let i = 0; i < cb.pads.length; i += 4) { const x = cb.pads[i] / 10, z = cb.pads[i + 1] / 10, k = Math.floor(x / 60) + ',' + Math.floor(z / 60); let l = padCells.get(k); if (!l) padCells.set(k, l = []); l.push(x, z); }
+    const realStand = (x, z) => { if (!cb) return false; const cx = Math.floor(x / 60), cz = Math.floor(z / 60); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = padCells.get((cx + a) + ',' + (cz + b)); if (l) for (let j = 0; j < l.length; j += 2) if (Math.hypot(l[j] - x, l[j + 1] - z) < 55) return true; } return false; };
+    const FRACTION_COLOR = ['#3a3d40', '#dfb300', '#1f5fae', '#2f7d3a', '#6b4a2b', '#d9d4c8', '#8a8f94', '#b3261e', '#d97a1a'];      // komunál, plast, papír, sklo, bio, textil, kov, elektro, olej
     for (let i = 0; i < Bd.kind.length; i++) {
       const o = Bd.obb[i], cx = o[0] / 10, cz = o[1] / 10;
       if (Bd.kind[i] === 0 && hsh(i, 11) < 0.3) {
         const k = kerb(cx, cz, 34); if (!k || k.d < k.hw + 2.5) continue; const n = hsh(i, 12) < 0.35 ? 2 : 1, s0 = (hsh(i, 13) - 0.5) * 5;
         for (let j = 0; j < n; j++) { const x = k.px + k.nx * (k.hw + 0.75) + k.tx * (s0 + j * 0.72), z = k.pz + k.nz * (k.hw + 0.75) + k.tz * (s0 + j * 0.72); if ((inside && inside(x, z)) || onRoad(x, z, 0.25)) continue; wl.push(Math.round(x * 10), Math.round(z * 10), Math.round((Math.atan2(k.nx, k.nz) + Math.PI + (hsh(i, 14 + j) - 0.5) * 0.4) * 1000)); wc.push(WC[Math.floor(hsh(i, 16 + j) * WC.length)]); }
       } else if (Bd.kind[i] === 1 && Bd.h[i] >= 105 && hsh(i, 21) < 0.42) {
-        const k = kerb(cx, cz, 48); if (!k || k.d < k.hw + 4) continue; const row = [];
+        const k = kerb(cx, cz, 48); if (!k || k.d < k.hw + 4 || realStand(k.px, k.pz)) continue; const row = [];
         for (let j = 0; j < 4; j++) { const x = k.px + k.nx * (k.hw + 1.35) + k.tx * (j - 1.5) * 1.5, z = k.pz + k.nz * (k.hw + 1.35) + k.tz * (j - 1.5) * 1.5; if ((inside && inside(x, z)) || onRoad(x, z, 0.5)) break; row.push(x, z); }
         if (row.length < 8) continue; const yaw = Math.atan2(k.nx, k.nz) + Math.PI;
         for (let j = 0; j < 4; j++) { bl.push(Math.round(row[2 * j] * 10), Math.round(row[2 * j + 1] * 10), Math.round((yaw + (hsh(i, 23 + j) - 0.5) * 0.12) * 1000)); bc.push(BC[j]); }
       }
     }
+    if (cb) for (let i = 0; i < cb.bins.length; i += 4) { bl.push(cb.bins[i], cb.bins[i + 1], cb.bins[i + 2]); bc.push(FRACTION_COLOR[cb.bins[i + 3]] || FRACTION_COLOR[0]); }
     const binMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.05 }); binMat.name = 'bins';
     const tint = (mesh, cols) => { if (!mesh) return; cols.forEach((c, i) => mesh.setColorAt(i, col.set(c))); mesh.instanceColor.needsUpdate = true; group.add(mesh); };
     // (one mesh per square of 600 m: a mesh for the whole town would be drawn whole, and into the shadow map too, in every frame)

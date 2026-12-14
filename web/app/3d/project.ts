@@ -33,7 +33,8 @@ const karvina3d: Project = {
     // the same URL answers differently for phones, so a shared cache must not mix the two
     { source: '/3d/tex/facade/:file', headers: [{ key: 'Vary', value: 'User-Agent' }] },
     { source: '/3d', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
-    { source: '/3d/:path((?!humans/).*)', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+    // (not live/: those are API answers with their own Cache-Control, see live/closures/route.ts)
+    { source: '/3d/:path((?!humans/|live/).*)', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
     { source: '/3d/humans/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
   ],
 };

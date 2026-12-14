@@ -287,8 +287,9 @@ export function signalPlan(g, F) {
 export class TrafficSim {
   constructor(g, models, max, F, shared, extraBus = 0, extraPark = 0) {
     this.g = g; this.models = models; this.max = max; this.shared = shared; shared.gDrive = g; this.active = 0; this.o = {}; this.rr = 0; this.time = 0; this.tt = null;
-    this.router = new Router(g, (e) => e.L / Math.max(2.5, e.speed * (e.type >= 7 ? 0.6 : 1)));
-    this.heavy = new Router(g, (e) => e.L / Math.max(2.5, e.speed) * (e.type >= 6 ? 5 : 1));
+    // a street closed by a road closure (closures.js sets e.closed) costs 60 times as much: the cars drive round it where there is a way round
+    this.router = new Router(g, (e) => (e.closed ? 60 : 1) * e.L / Math.max(2.5, e.speed * (e.type >= 7 ? 0.6 : 1)));
+    this.heavy = new Router(g, (e) => (e.closed ? 60 : 1) * e.L / Math.max(2.5, e.speed) * (e.type >= 6 ? 5 : 1));
     for (const e of g.edges) { e.cross = []; e.sig = []; e.stops = []; }
     // pedestrian crossings, traffic lights and bus stops along the edges
     shared.cross = []; const C = F.crossings || [];
@@ -471,7 +472,7 @@ export class TrafficSim {
       if (Math.hypot(px - cam.x, pz - cam.z) < minDist) continue;
       const es = g.edgesNear(px, pz, 160); if (!es.length) continue;
       const heavy = c.cls === 'bus' || c.cls === 'truck';
-      const no = (q) => (semi ? q.type > 2 : heavy && q.type > 5);            // an articulated lorry sets out on a trunk or primary road only
+      const no = (q) => q.closed || (semi ? q.type > 2 : heavy && q.type > 5);            // an articulated lorry sets out on a trunk or primary road only; nobody sets out in a closed street
       let tw = 0; for (const e of es) tw += (no(e) ? 0 : TYPE_W[e.type] || 0) * e.L; if (tw <= 0) continue;
       let x = R() * tw, e = null; for (const q of es) { x -= (no(q) ? 0 : TYPE_W[q.type] || 0) * q.L; if (x <= 0) { e = q; break; } } if (!e) continue;
       const dir = e.oneway ? 1 : (R() < 0.5 ? 1 : -1), s = R() * e.L * 0.8;

@@ -25,6 +25,9 @@ const GradeShader = {
 };
 import { AOPass } from './ao.js';
 import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
+import { loadCityData, applyCityData } from './citydata.js';
+import { Closures } from './closures.js';
+import { ContainerMarks } from './containermarks.js';
 import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
 import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
 import { Graph, Birds, Trains } from './life.js';
@@ -117,7 +120,7 @@ const S = {
   weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
   cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
   trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
-  cityLine: store.get('cityLine', true), parts: store.get('parts', false), vlabels: store.get('vlabels', false), stats: false, live: store.get('live', true), realtime: true,
+  cityLine: store.get('cityLine', true), closures: store.get('closures', true), binMarks: store.get('binMarks', false), parts: store.get('parts', false), vlabels: store.get('vlabels', false), stats: false, live: store.get('live', true), realtime: true,
 };
 
 let composer, bloomPass, aoPass, gradePass;
@@ -275,10 +278,12 @@ async function init() {
   const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const cityReady = loadCityData();                 // the city's own data (lamps, parking places, container stands): optional
   const carsReady = loadCarPack(S.quality === 'low' || touchDevice());          // (the imported cars: before any traffic or parked car is made)
   try { const r = await fetch('data/terrain.png'); initTerrain(r.ok ? await unwrapPng(await r.arrayBuffer()) : null); } catch { initTerrain(null); }
   const [m, B, R, A, N, G, F] = await Promise.all(Object.keys(files).map(f => loadJSON(f, onBytes)));
   meta = m; const places = await placesReady;
+  const cityInfo = applyCityData(await cityReady, N, F); if (cityInfo) { console.info('city data', cityInfo); $('cityCredit').hidden = false; }
   step('Načítám letecké snímky', 0.46);
   orthoOK = await orthoReady;
   step('Připravuji textury povrchů', 0.465);
@@ -309,7 +314,7 @@ async function init() {
   city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
   scene.add(city.trees.group);
   step('Rozsvěcuji pouliční lampy', 0.84); await frame();
-  city.lamps = buildLamps(N.lamps, U);
+  city.lamps = buildLamps(N.lamps, U, N.lampMeta);
   scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
   // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
   try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
@@ -325,6 +330,13 @@ async function init() {
   // flat layers (roads, markings, rail beds) get enough vertices to lie on the relief
   scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry.index && o.material && !o.material.isShaderMaterial && o.material.defines && o.material.defines.GROUND_LAYER && !(o.parent && o.parent.name === 'ground') && o !== city.areas.landMesh) o.geometry = tessellate(o.geometry, 7); });
   // the exact boundary of the city (shown) and the borders of its parts (hidden until asked for)
+  // a mark on every container stand of the city (chip "Kontejnery"; data/city/containers.json)
+  try { if (F.cityBins) { binMarks = new ContainerMarks({ scene, data: F.cityBins, ground: GY, labelsEl: $('binLabels'), renderer }); binMarks.setEnabled(S.binMarks); } } catch (err) { console.error('container marks failed', err); }
+  // road closures (NDIC, as the city's map portal shows them): tape, barriers, labels and a list; the page does not depend on them
+  try {
+    closures = new Closures({ scene, ground: GY, now: () => S.simUtc, labelsEl: $('closureLabels'), box: { root: $('closureBox'), chip: $('closureChip'), list: $('closureList') }, onFly: (it) => flyToPlace({ x: it.x, z: it.z, d: 90 }) });
+    closures.setEnabled(S.closures); closures.load('live/closures');
+  } catch (err) { console.error('closures failed', err); }
   { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
   if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
   // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
@@ -336,6 +348,7 @@ async function init() {
   traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
   try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
   traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
+  if (closures) closures.attachGraph(traffic.sim.g);               // ... and round the streets that are closed
   try { chute = new Chute(); scene.add(chute.group); } catch (err) { console.error('parachute failed', err); }
   try { nitroFx = new NitroFX(scene); } catch (err) { console.error('nitro failed', err); }
   try { skid = new SkidMarks(); scene.add(skid.mesh); if (traffic) traffic.sim.shared.skid = skid; } catch (err) { console.error('skid marks failed', err); }
@@ -377,7 +390,7 @@ async function init() {
   setupUI(B, R, N);
   setupLabels();
   setupLive();
-  window.__k = { get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
+  window.__k = { get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
   step('Hotovo', 1);
   // opening shot: glide in towards Masarykovo náměstí from high above
   camera.position.set(-1800, 1900, 2600);
@@ -485,6 +498,8 @@ function setupUI(B, R, N) {
   const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
   toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
   toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
+  toggleChip('bClosures', 'closures', () => { if (closures) closures.setEnabled(S.closures); });
+  if (binMarks) toggleChip('bBins', 'binMarks', () => binMarks.setEnabled(S.binMarks)); else $('bBins').style.display = 'none';      // (no city data: no chip)
   toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
   toggleChip('bVLabels', 'vlabels', () => {});
   toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
@@ -713,7 +728,7 @@ function updateLive() {
 }
 
 // ---------------------------------------------------------------- labels
-let labelEls = [];
+let labelEls = [], closures = null, binMarks = null;
 function setupLabels() {
   const box = $('labels');
   const bnd = dec(meta.boundary);
@@ -995,6 +1010,8 @@ function loop(now) {
   if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
   if (bounds) bounds.update(window.innerHeight);
   updateLabels();
+  if (closures) closures.update(camera, dt, window.innerWidth, window.innerHeight);
+  if (binMarks) binMarks.update(camera, window.innerWidth, window.innerHeight);
   // HUD (4x per second)
   hudT -= dt; fpsAcc += dt; fpsN++;
   if (hudT <= 0) {

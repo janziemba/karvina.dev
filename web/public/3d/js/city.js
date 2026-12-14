@@ -2352,7 +2352,7 @@ function lampGeos() {
   const lantern = mergeGeoms([{ geo: lp, part: 2, keepNormals: true }, { geo: bowl, part: 2 }, { geo: glass, part: 1 }, ...bars, { geo: hood, part: 2 }, { geo: fin, part: 2, keepNormals: true }]);
   return { near, far, lantern };
 }
-export function buildLamps(L, U) {
+export function buildLamps(L, U, meta = null) {      // meta (citydata.js): per lamp its height in m (0 = the usual) and kind (0 modern, 1 lantern, 2 by place)
   const G = lampGeos();
   const mat = new THREE.MeshStandardMaterial({ color: 0xa3a7aa, roughness: 0.42, metalness: 0.55 });
   mat.name = 'lamp';
@@ -2367,7 +2367,8 @@ export function buildLamps(L, U) {
     emissive: 'totalEmissiveRadiance += gLamp * uLampOn * vec3(1.0, 0.8, 0.56) * 6.0;',
   });
   const isLantern = (x, z) => Math.hypot(x, z) < LANTERN_R;
-  let nL = 0; for (let i = 0; i < L.length / 3; i++) if (isLantern(L[3 * i] / 10, L[3 * i + 1] / 10)) nL++;
+  const lantern = (i, x, z) => (meta && meta.kind[i] !== 2 ? meta.kind[i] === 1 : isLantern(x, z));
+  let nL = 0; for (let i = 0; i < L.length / 3; i++) if (lantern(i, L[3 * i] / 10, L[3 * i + 1] / 10)) nL++;
   const n = L.length / 3, nA = n - nL;
   const mesh = new THREE.InstancedMesh(G.near, mat, Math.max(1, nA)), lo = new THREE.InstancedMesh(G.far, mat, Math.max(1, nA)), lan = new THREE.InstancedMesh(G.lantern, mat, Math.max(1, nL));
   mesh.count = lo.count = nA; lan.count = nL;
@@ -2386,11 +2387,13 @@ export function buildLamps(L, U) {
       float d = length(vUv - 0.5) * 2.; float a = pow(max(1. - d, 0.), 2.2); gl_FragColor = vec4(vec3(1.0, 0.7, 0.42) * a * uLampOn * (0.22 + 0.25 * uWet + 0.2 * uSnow), 1.); }`,
   });
   const pools = new THREE.InstancedMesh(poolGeo, poolMat, n);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), s2 = new THREE.Vector3(22, 1, 22), s3 = new THREE.Vector3(15, 1, 15), y = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), sTall = new THREE.Vector3(1, 1, 1), s2 = new THREE.Vector3(22, 1, 22), s3 = new THREE.Vector3(15, 1, 15), y = new THREE.Vector3(0, 1, 0);
   const heads = []; let ia = 0, il = 0;
   for (let i = 0; i < n; i++) {
-    const x = L[3 * i] / 10, z = L[3 * i + 1] / 10, a = L[3 * i + 2] / 100, lant = isLantern(x, z);
-    q.setFromAxisAngle(y, a); p.set(x, 0, z); m4.compose(p, q, s1);
+    const x = L[3 * i] / 10, z = L[3 * i + 1] / 10, a = L[3 * i + 2] / 100, lant = lantern(i, x, z);
+    q.setFromAxisAngle(y, a); p.set(x, 0, z);
+    sTall.y = !lant && meta && meta.h[i] > 0 ? Math.max(0.45, Math.min(1.8, meta.h[i] / 7.6)) : 1;      // the pole's real height (the model is 7.6 m)
+    m4.compose(p, q, sTall);
     if (lant) lan.setMatrixAt(il++, m4); else { mesh.setMatrixAt(ia, m4); lo.setMatrixAt(ia, m4); ia++; }
     const hx = lant ? x : x + Math.sin(a) * 1.3, hz = lant ? z : z + Math.cos(a) * 1.3;
     p.set(hx, 0.12, hz); m4.compose(p, new THREE.Quaternion(), lant ? s3 : s2); pools.setMatrixAt(i, m4);
