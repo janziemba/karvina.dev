@@ -14,7 +14,7 @@ export type HeaderRule = Awaited<ReturnType<NonNullable<NextConfig['headers']>>>
 export type Redirect = Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>[number];
 
 /** Icons the front page can draw; the picture for each name is in `app/_components/ProjectCard.tsx`. */
-export type ProjectIcon = 'calendar' | 'cube' | 'trash';
+export type ProjectIcon = 'calendar' | 'newspaper' | 'weather' | 'cube' | 'trash';
 
 export type Project = {
   /** The project's address, karvina.dev/<slug>, and the name of its folder in `app/` (and in `public/`, for static ones). */
@@ -30,7 +30,7 @@ export type Project = {
   icon: ProjectIcon;
   /**
    * Addresses that need the site password (see lib/siteGate.ts); everything else of the project is public. Matched as the
-   * beginning of the address, so `/karvinok/zpravy` also covers whatever is below it. Leave it out for a fully public project.
+   * beginning of the address, so `/zpravy` also covers whatever is below it. Leave it out for a fully public project.
    */
   passwordPaths?: string[];
   /** Old addresses of this project's pages, for links that were shared before it got its own folder. */

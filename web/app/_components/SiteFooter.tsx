@@ -5,7 +5,7 @@ const GITHUB_URL = 'https://github.com/janziemba/karvina.dev';
 const linkClass = 'font-sans-medium text-blue-600 underline';
 
 /**
- * The footer of the public pages (the front page and Karviňok): what the site is for, where it was made, who made it,
+ * The footer of the public pages (the front page and the project pages): what the site is for, where it was made, who made it,
  * and where to contribute (the project is open source on GitHub).
  * Not on the login page (a centered card that would scroll for no reason) nor on `/3d` (a finished static website that
  * is not rendered by this app).

@@ -2,7 +2,7 @@ import { PROJECTS } from '../projects';
 
 /**
  * The password gate. It covers only the pages listed as `passwordPaths` in the projects' `project.ts` (today: the news
- * page of Karviňok); the rest of the site is public. It is enforced on the server by `proxy.ts`, before the page is
+ * project, `/zpravy`); the rest of the site is public. It is enforced on the server by `proxy.ts`, before the page is
  * rendered or served from the cache, so nothing (HTML, data, link previews) is sent to someone without the cookie.
  * That is the difference from the Expo app's `SiteLock`, which only hid the screen in the browser. It protects the
  * page, not the data behind it: the database is readable with the public key (see README).
@@ -30,7 +30,7 @@ export const PASSWORD_PATHS: string[] = PROJECTS.flatMap((p) => p.passwordPaths 
 /**
  * Does this address need the password? The address is compared the way Next.js reads it, not the way it was typed:
  * percent-encoding decoded (repeatedly), `\` read as `/`, doubled slashes and `.`/`..` collapsed, case ignored. It is
- * compared as a beginning, so `/karvinok/zpravy.rsc` and the like are covered too. When in doubt it says yes: an address
+ * compared as a beginning, so `/zpravy.rsc` and the like are covered too. When in doubt it says yes: an address
  * that cannot be decoded needs the password.
  */
 export function needsPassword(pathname: string): boolean {

@@ -4,7 +4,7 @@ Projekt na rozcestníku karvina.dev (viz `../../README.md`). Složka obsahuje: `
 `next.config.ts`), `update.mjs` (zkopíruje novou verzi projektu do `public/3d`), `make-lite.mjs` (zmenšené fasády pro telefony do
 `public/3d-lite`) a tento popis. Samotné soubory webu **musí** ležet v `public/3d` (Next servíruje soubory jen z `public/`), ne tady.
 
-3D model a hra Karviné je statická stránka (Three.js, bez Reactu) v `public/3d`, na adrese `/3d`. Do Nextu se nezapojuje, web ho jen servíruje: `next.config.ts` z registru projektů (`../../projects.ts`) vezme přepis `/3d` na `/3d/index.html` a pravidla z `project.ts` v této složce (cache, zmenšené fasády pro telefony). Je veřejné (za heslem je jen stránka Zprávy v Karviňoku).
+3D model a hra Karviné je statická stránka (Three.js, bez Reactu) v `public/3d`, na adrese `/3d`. Do Nextu se nezapojuje, web ho jen servíruje: `next.config.ts` z registru projektů (`../../projects.ts`) vezme přepis `/3d` na `/3d/index.html` a pravidla z `project.ts` v této složce (cache, zmenšené fasády pro telefony). Je veřejné (za heslem je jen stránka Zprávy).
 
 - **Aktualizace:** po nové verzi projektu (`Karvina-3D/vytvor-web.py` vytvoří `~/Downloads/Karvina-3D-web`) spustit ve `web/`
   `node app/3d/update.mjs` (případně s cestou ke složce jako argumentem), **potom `node app/3d/make-lite.mjs`** (zmenšené

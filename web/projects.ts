@@ -1,5 +1,7 @@
 import type { Project } from './lib/project';
-import karvinok from './app/karvinok/project';
+import kam from './app/kam/project';
+import zpravy from './app/zpravy/project';
+import pocasi from './app/pocasi/project';
 import karvina3d from './app/3d/project';
 import odpad from './app/odpad/project';
 
@@ -9,4 +11,4 @@ import odpad from './app/odpad/project';
  *
  * Relative imports only: `next.config.ts` imports this file, and it runs outside the bundler.
  */
-export const PROJECTS: Project[] = [karvinok, karvina3d, odpad];
+export const PROJECTS: Project[] = [kam, zpravy, pocasi, karvina3d, odpad];
