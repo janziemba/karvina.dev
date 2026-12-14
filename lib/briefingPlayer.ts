@@ -52,6 +52,16 @@ function element(): HTMLAudioElement {
   return el;
 }
 
+/**
+ * Pauses whatever is playing and forgets which file it was. For a page whose play button is going away: the sound must
+ * not go on with nothing left to stop it.
+ */
+export function stopPlayback(): void {
+  if (!audio) return;
+  audio.pause();
+  update({ status: 'idle', src: null });
+}
+
 /** Plays `src`, or pauses it when it is the one playing; a finished or failed file starts again from the top. */
 export function togglePlayback(src: string): void {
   const el = element();

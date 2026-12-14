@@ -9,6 +9,10 @@ const karvinok: Project = {
   tags: ['Akce', 'Zprávy', 'Počasí', 'Ranní přehled'],
   icon: 'calendar',
 
+  // The news page is the only part behind the password: its sources allow personal, non-commercial use only. Events and
+  // weather are public. (The morning briefing is made from the news, so its button is on this page only.)
+  passwordPaths: ['/karvinok/zpravy'],
+
   // Until the projects got their own folders, Karviňok was the whole site: these were its addresses. Temporary
   // redirects (not permanent), so that browsers do not hold on to them if the address changes again. Query values
   // (filters, month) are passed on by Next. `/` with a filter is a shared link to a filtered list; `/` alone is the

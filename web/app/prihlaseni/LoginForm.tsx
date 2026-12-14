@@ -13,7 +13,7 @@ export default function LoginForm({ next, configured }: { next: string; configur
       <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-7">
         <h1 className="font-sans-bold text-2xl tracking-tight text-ink">karvina.dev</h1>
         <p className="mt-1 mb-5 font-sans text-base text-ink-2">
-          {configured ? 'Web je zatím soukromý. Zadejte heslo.' : 'Web není nastaven (chybí WEBSITE_PASSWORD).'}
+          {configured ? 'Tato stránka je chráněná heslem. Zadejte ho.' : 'Heslo není nastaveno (chybí WEBSITE_PASSWORD).'}
         </p>
 
         {configured ? (

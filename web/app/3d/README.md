@@ -4,7 +4,7 @@ Projekt na rozcestníku karvina.dev (viz `../../README.md`). Složka obsahuje: `
 `next.config.ts`), `update.mjs` (zkopíruje novou verzi projektu do `public/3d`), `make-lite.mjs` (zmenšené fasády pro telefony do
 `public/3d-lite`) a tento popis. Samotné soubory webu **musí** ležet v `public/3d` (Next servíruje soubory jen z `public/`), ne tady.
 
-3D model a hra Karviné je statická stránka (Three.js, bez Reactu) v `public/3d`, na adrese `/3d`. Do Nextu se nezapojuje, web ho jen servíruje: `next.config.ts` z registru projektů (`../../projects.ts`) vezme přepis `/3d` na `/3d/index.html` a pravidla z `project.ts` v této složce (cache, zmenšené fasády pro telefony). Je za heslem jako zbytek webu (`proxy.ts`).
+3D model a hra Karviné je statická stránka (Three.js, bez Reactu) v `public/3d`, na adrese `/3d`. Do Nextu se nezapojuje, web ho jen servíruje: `next.config.ts` z registru projektů (`../../projects.ts`) vezme přepis `/3d` na `/3d/index.html` a pravidla z `project.ts` v této složce (cache, zmenšené fasády pro telefony). Je veřejné (za heslem je jen stránka Zprávy v Karviňoku).
 
 - **Aktualizace:** po nové verzi projektu (`Karvina-3D/vytvor-web.py` vytvoří `~/Downloads/Karvina-3D-web`) spustit ve `web/`
   `node app/3d/update.mjs` (případně s cestou ke složce jako argumentem), **potom `node app/3d/make-lite.mjs`** (zmenšené
@@ -15,7 +15,7 @@ Projekt na rozcestníku karvina.dev (viz `../../README.md`). Složka obsahuje: `
   skripty se starými daty; postavy (`humans/`, 240 MB, nemění se) se drží týden.
 - **Velikost:** asi 270 MB ve 216 souborech, největší soubor má 10 MB (GitHub odmítá nad 100 MB). Návštěvník na počítači stáhne
   postupně až asi 280 MB, na telefonu asi 140 MB. Hobby má 100 GB Fast Data Transfer za měsíc a po překročení Vercel pozastaví
-  celý účet, tedy i ostatní stránky. Za heslem to nehrozí; před zveřejněním webu (`SITE_ACCESS=public`) postavy zmenšit nebo je
+  celý účet, tedy i ostatní stránky. `/3d` je **veřejné**, takže to hrozí: asi 360 návštěv na počítači za měsíc stačí na celý limit. Před větším provozem postavy zmenšit nebo je
   dát na jiný hosting.
 - **iPhone a další telefony:** stránka načte všech 50 fotografií fasád (`tex/facade`, 2048 px široké, až 4520 px vysoké) jako
   nekomprimované textury s mipmapami, dohromady asi 0,9 GB paměti GPU. Safari na iPhonu takovou kartu ukončí bez jakékoli chyby
@@ -27,5 +27,5 @@ Projekt na rozcestníku karvina.dev (viz `../../README.md`). Složka obsahuje: `
   (`MAX_WIDTH` v `make-lite.mjs`), poslat telefonům menší `humans/index.json` (postavy jsou KTX2/ASTC, asi 0,3 GB) nebo zmenšit základ scény
   přímo v projektu Karvina-3D; to je změna v jejich kódu.
 - **Živé autobusy z ODIS** a skutečný pohled Google tu nejsou (stránka je zapíná jen na `localhost`).
-- Ověřeno produkčním buildem (`next build` + `next start`, Playwright): bez cookie přesměrování na přihlášení, s cookie se stránka
-  i hra načtou, typy souborů (i `.wasm`) a hlavičky cache sedí, `/3d/` přesměruje na `/3d`. Na Vercelu neověřeno.
+- Ověřeno produkčním buildem (`next build` + `next start`, Playwright), bez cookie (`/3d` je veřejné): stránka i hra se načtou, typy souborů
+  (i `.wasm`) a hlavičky cache sedí, `/3d/` přesměruje na `/3d`, telefon dostane zmenšené fasády. Na Vercelu neověřeno.

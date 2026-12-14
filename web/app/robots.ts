@@ -1,7 +1,12 @@
 import type { MetadataRoute } from 'next';
-import { siteIsPublic } from '@/lib/siteGate';
+import { LOGIN_PATH, PASSWORD_PATHS, gateIsOff } from '@/lib/siteGate';
 
-/** Read when the site is built: switching `SITE_ACCESS` needs a new deployment. */
+/**
+ * Everything may be crawled except the pages behind the password and the login. Read when the site is built: switching
+ * `DISABLE_PASSWORD_GATE` needs a new deployment.
+ */
 export default function robots(): MetadataRoute.Robots {
-  return siteIsPublic() ? { rules: { userAgent: '*', allow: '/' } } : { rules: { userAgent: '*', disallow: '/' } };
+  return gateIsOff()
+    ? { rules: { userAgent: '*', allow: '/' } }
+    : { rules: { userAgent: '*', allow: '/', disallow: [...PASSWORD_PATHS, LOGIN_PATH] } };
 }

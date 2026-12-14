@@ -54,14 +54,15 @@ export default function PageHeader(props: Props) {
   return (
     <div className="w-full border-b border-line bg-surface">
       <div className="mx-auto w-full max-w-5xl px-4 pt-6 pb-4">
-        {/* The briefing's play button sits opposite the title; its text panel wraps onto a line of its own. */}
+        {/* The briefing's play button sits opposite the title; its text panel wraps onto a line of its own. It is made from the news, so it is
+            on the news page only (the one behind the password); the events and the weather are public. */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
           <h1 className="font-sans-bold text-[32px] leading-9 tracking-tight text-ink">
             <Link href={PATHS.home} aria-label="Kam v Karviné, domů">
               Karviňok
             </Link>
           </h1>
-          <BriefingPlayer />
+          {section === 'zpravy' ? <BriefingPlayer /> : null}
         </div>
         <p className="mt-1.5 font-sans text-base text-ink-2">{TAGLINES[section]}</p>
         {lastUpdated ? (

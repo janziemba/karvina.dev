@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { FileText, Loader2, Pause, Play } from 'lucide-react';
 import { briefingAudioUrl, briefingForToday, formatDuration, useBriefing } from '@lib/briefing';
-import { getServerState, getState, subscribe, togglePlayback } from '@lib/briefingPlayer';
+import { getServerState, getState, stopPlayback, subscribe, togglePlayback } from '@lib/briefingPlayer';
 import { BLUE, INK_3 } from '@lib/theme';
 
 /**
- * The play button for today's morning briefing, shown in the header on every page. It renders nothing (not a dead
+ * The play button for today's morning briefing, shown in the header of the news page only: the briefing is made from the
+ * news, which are behind the password, and the other pages are public. It renders nothing (not a dead
  * button) unless there is a briefing made today. A second button opens the text of the briefing, so the audio has a
  * text alternative. The text panel is a sibling of the controls, not a child: it sits in the header's wrapping title row
  * and takes a line of its own when open.
@@ -19,6 +20,10 @@ export default function BriefingPlayer() {
   const { data } = useBriefing();
   const player = useSyncExternalStore(subscribe, getState, getServerState);
   const [showScript, setShowScript] = useState(false);
+
+  // The sound is shared by the whole site and outlives the page (see lib/briefingPlayer.ts). This button is on one page
+  // only, so leaving it has to stop the sound: elsewhere there is nothing to pause it with.
+  useEffect(() => stopPlayback, []);
 
   const briefing = data ? briefingForToday(data) : null;
   if (!briefing) return null;

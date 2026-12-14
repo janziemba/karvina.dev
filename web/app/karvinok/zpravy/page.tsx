@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   title: 'Zprávy z Karviné – Kam v Karviné',
   description:
     'Aktuální zprávy z Karviné a okolí z Karvinského a havířovského deníku a z webu města. Odkazy vedou na původní články.',
+  // Behind the password (project.ts); belt and braces next to the gate's X-Robots-Tag header.
+  robots: { index: false, follow: false },
 };
 
 // The news are scraped hourly: the page is rendered at most every five minutes.

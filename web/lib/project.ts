@@ -28,6 +28,11 @@ export type Project = {
   /** Short labels at the bottom of the card. */
   tags: string[];
   icon: ProjectIcon;
+  /**
+   * Addresses that need the site password (see lib/siteGate.ts); everything else of the project is public. Matched as the
+   * beginning of the address, so `/karvinok/zpravy` also covers whatever is below it. Leave it out for a fully public project.
+   */
+  passwordPaths?: string[];
   /** Old addresses of this project's pages, for links that were shared before it got its own folder. */
   redirects?: Redirect[];
   /**

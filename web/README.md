@@ -1,11 +1,11 @@
 # karvina.dev: rozcestník a projekty
 
 Web na adrese karvina.dev: úvodní stránka (`/`) je **rozcestník**, ze kterého se jde do jednotlivých projektů. Je to jedna aplikace v
-Next.js 16 (Vercel, Root Directory `web`) za jedním heslem; každý projekt má v ní svou složku.
+Next.js 16 (Vercel, Root Directory `web`); každý projekt má v ní svou složku. Web je veřejný, za heslem je jen stránka Zprávy v Karviňoku (viz „Heslo“).
 
 | Projekt | Adresa | Složka | Co to je |
 | --- | --- | --- | --- |
-| Karviňok (Kam v Karviné) | `/karvinok` | `app/karvinok/` | akce, zprávy a počasí; stránky napsané v Next ([README](app/karvinok/README.md)) |
+| Karviňok (Kam v Karviné) | `/karvinok` | `app/karvinok/` | akce, zprávy (za heslem) a počasí; stránky napsané v Next ([README](app/karvinok/README.md)) |
 | Karviná 3D | `/3d` | `app/3d/` + `public/3d/` | hotový statický web, 3D mapa a hra ([README](app/3d/README.md)) |
 
 ## Jak je to uspořádané
@@ -15,14 +15,14 @@ web/
   app/
     page.tsx              rozcestník: karta pro každý projekt z projects.ts
     layout.tsx            společný základ (písmo, barvy, „přeskočit na obsah“); nic z projektů
-    prihlaseni/           přihlášení (společné pro celý web)
+    prihlaseni/           přihlášení k chráněným stránkám
     _components/          to, co používá rozcestník (ProjectCard)
     karvinok/             projekt: stránky + _components + _lib + project.ts + README.md
     3d/                   projekt: project.ts + skripty + README.md (soubory webu jsou v public/3d)
   public/3d, public/3d-lite   soubory statického projektu (Next servíruje jen public/)
   projects.ts             seznam projektů (pořadí karet); jediný soubor, který se při přidání projektu upravuje mimo jeho složku
-  lib/project.ts          typ `Project`; lib/siteGate.ts  heslová brána
-  proxy.ts                heslová brána na serveru (platí pro všechno, i pro /3d)
+  lib/project.ts          typ `Project`; lib/siteGate.ts  heslová brána (které adresy chrání a jak se poznají)
+  proxy.ts                heslová brána na serveru (jen pro adresy z `passwordPaths`; ostatní nechá projít)
   next.config.ts          z projects.ts skládá přepisy, hlavičky a přesměrování
 ```
 
@@ -38,12 +38,12 @@ rozcestníku ani ve 3D), vlastní `_components/` a `_lib/` (složky s podtržít
    - *Hotový statický web:* soubory dát do `public/<slug>/` (s `index.html`; jestli používá relativní cesty, přidat do `index.html`
      `<base href="/<slug>/">`, viz `app/3d/update.mjs`). Adresa `/<slug>` se na `index.html` přepíše sama.
 2. **`app/<slug>/project.ts`** podle `app/karvinok/project.ts` nebo `app/3d/project.ts`: `slug`, `kind` (`'app'` nebo `'static'`), `name`,
-   `description`, `tags`, `icon`. Volitelně `redirects`, u statického webu `headers` a `rewritesBeforeFiles` (cache, soubory pro telefony).
+   `description`, `tags`, `icon`. Volitelně `passwordPaths` (adresy za heslem), `redirects`, u statického webu `headers` a `rewritesBeforeFiles` (cache, soubory pro telefony).
    Soubor smí importovat jen **relativními** cestami (žádné `@/…`) a bez Reactu, protože ho čte `next.config.ts` mimo bundler.
 3. **Řádek v `projects.ts`**: `import novy from './app/<slug>/project'` a přidat ho do pole `PROJECTS` (pořadí = pořadí karet).
 4. **Ikona karty** je jedna z `ProjectIcon` v `lib/project.ts`; chcete-li novou, přidejte jméno tam a obrázek (z `lucide-react`) do `ICONS` v
    `app/_components/ProjectCard.tsx`.
-5. Brána (`proxy.ts`) platí pro nový projekt hned; nic dalšího se nenastavuje.
+5. Nový projekt je **veřejný**, dokud v `project.ts` nevyjmenujete `passwordPaths`; brána (`proxy.ts`) si je z manifestu vezme sama.
 6. `yarn typecheck && yarn build`, spustit a projít rozcestník i projekt (viz „Spuštění“).
 
 Statický projekt je odkaz `<a>` (celé načtení stránky), projekt v Next je `Link`; to rozhodne `kind`.
@@ -56,7 +56,7 @@ yarn install
 # .env.local: jen dvě veřejné hodnoty z kořenového .env (Next kořenový .env nečte, tajné klíče sem nepatří)
 grep '^EXPO_PUBLIC_SUPABASE' ../.env > .env.local
 echo 'WEBSITE_PASSWORD=zvolte-heslo' >> .env.local   # bez něj je web zamčený a nedá se přihlásit
-# (pro vývoj bez hesla místo toho: echo 'SITE_ACCESS=public' >> .env.local)
+# (pro vývoj bez hesla místo toho: echo 'DISABLE_PASSWORD_GATE=1' >> .env.local)
 yarn build && yarn start -p 3100    # nebo `yarn dev`
 ```
 
@@ -64,23 +64,30 @@ Adresy: `http://localhost:3100/` (rozcestník), `/karvinok`, `/3d`. Heslo se zad
 
 ## Heslo
 
-Web je soukromý. Hlídá ho `proxy.ts` (dříve `middleware`) na serveru, **dřív než se vykreslí stránka nebo se vrátí cachovaná
-kopie**, takže bez cookie nedostane návštěvník nic: ani HTML, ani data, ani náhled odkazu (crawler Facebooku nebo iMessage dostane
-přesměrování na přihlášení). Na rozdíl od `SiteLock` v Expo, který jen schoval obrazovku v prohlížeči.
+Web je veřejný. **Za heslem je jen stránka Zprávy v Karviňoku (`/karvinok/zpravy`)**: její zdroje (deníky, ČTK, HN a další) povolují jen
+osobní a nekomerční použití. Veřejné je všechno ostatní: rozcestník, akce, kalendář, stránka události, počasí a `/3d`.
 
+- **Které adresy jsou chráněné** se určuje v manifestech projektů, v poli `passwordPaths` (`app/karvinok/project.ts`). Porovnává se začátek
+  adresy, takže `/karvinok/zpravy` kryje i `/karvinok/zpravy.rsc` a podobné zápisy. `needsPassword()` v `lib/siteGate.ts` adresu
+  nejdřív přečte stejně jako Next (dekóduje `%79`, sloučí `//` a `..`, ignoruje velikost písmen) a v pochybnosti říká „ano“.
+- Hlídá to `proxy.ts` (dříve `middleware`) na serveru, **dřív než se vykreslí stránka nebo se vrátí cachovaná kopie**: bez cookie
+  nedostane návštěvník nic, ani HTML, ani data, ani náhled odkazu. Ostatní adresy projdou bez zásahu.
 - Přihlašovací stránka `/prihlaseni` (server action), po přihlášení návrat na původní adresu i s dotazem. Cookie `kvk_gate` je
   `httpOnly`, `SameSite=Lax`, 30 dní a obsahuje HMAC hesla, ne heslo. Změna `WEBSITE_PASSWORD` odhlásí všechny.
-- **`WEBSITE_PASSWORD`** (běhová proměnná, nesmí být `NEXT_PUBLIC_*` ani v `env:`) je heslo. Bez ní je web zamčený úplně
-  (nezamyká se „na otevřeno“). `SITE_ACCESS=public` bránu vypne a web otevře; mění se při buildu (`robots.txt` a `noindex` v
-  metadatech), takže po přepnutí je potřeba nové nasazení.
-- Dokud je soukromý: hlavička `X-Robots-Tag: noindex, nofollow` na každé odpovědi, `robots.txt` s `Disallow: /` a `noindex` v metadatech.
-- **Čeho se to netýká:** data jsou v Supabase čitelná veřejným klíčem (jako dosud, klíč je v balíčku záměrně), brána chrání web, ne
-  databázi. **Chybí omezení počtu pokusů**: server action jen zdržuje chybné pokusy o 0,4 s; sdílené počítadlo v serverless prostředí
-  není. Jedno sdílené heslo, žádní jednotliví uživatelé.
+- **`WEBSITE_PASSWORD`** (běhová proměnná, nesmí být `NEXT_PUBLIC_*` ani v `env:`) je heslo. Bez ní je chráněná stránka zamčená úplně
+  (nezamyká se „na otevřeno“) a zbytek webu běží. `DISABLE_PASSWORD_GATE=1` bránu vypne i pro chráněné stránky (jen pro vývoj bez hesla; web je veřejný i bez něj, proto to jméno; starý `SITE_ACCESS=public` už nic nedělá); čte se
+  za běhu, ale `robots.txt` se skládá při buildu, takže po přepnutí je potřeba nové nasazení.
+- **Vyhledávače:** veřejné stránky se smí indexovat (`robots.txt`: `Allow: /`). Chráněná stránka a přihlášení mají `Disallow` v `robots.txt`,
+  hlavičku `X-Robots-Tag: noindex, nofollow` a `noindex` v metadatech. Odkazy na veřejné stránky mají náhled (`og:` tagy jsou v HTML).
+- **Ranní přehled** (přehrávač v hlavičce) se skládá ze zpráv, a proto je jen na stránce Zprávy. Na ostatních stránkách se nezobrazuje a
+  při odchodu ze Zpráv se přehrávání zastaví (`stopPlayback` v `../lib/briefingPlayer.ts`).
+- **Čeho se brána netýká:** chrání stránku, ne data. Tabulka `news` i soubor `latest.json` s textem přehledu jsou v Supabase čitelné veřejným
+  klíčem (ten je v balíčku záměrně, stejně jako u akcí), takže kdo ví, kam se dívat, je přečte i bez hesla. Skutečné omezení by chtělo
+  zpřísnit RLS a číst zprávy ze serveru po kontrole cookie. **Chybí omezení počtu pokusů**: server action jen zdržuje chybné pokusy o
+  0,4 s; sdílené počítadlo v serverless prostředí není. Jedno sdílené heslo, žádní jednotliví uživatelé.
+- **Odkaz „Zprávy“** v záložkách vidí i nepřihlášený; vede na přihlášení a po něm na zprávy.
 - Na Vercelu **Hobby neexistuje Password Protection** ([placené rozšíření Pro](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/password-protection)),
-  proto je brána v aplikaci. Vercel Authentication (přihlášení účtem Vercelu) je zdarma na všech plánech, ale vstoupí jen členové týmu.
-- Brána platí pro **všechno**: rozcestník, Karviňok i `/3d` (`proxy.ts` hlídá každou adresu kromě `/_next/static`, `/_next/image`,
-  `favicon.ico` a `robots.txt`). Po přihlášení vás web vrátí na adresu, kam jste mířili, nebo na rozcestník.
+  proto je brána v aplikaci.
 - Přesměrování starých adres (`next.config.ts` → `redirects`) běží **před** bránou, takže prozradí jen to, že `/zpravy` se jmenuje
   `/karvinok/zpravy`; potom už platí brána.
 
@@ -91,9 +98,10 @@ Vercel MCP v tomhle prostředí nebyl k dispozici, kroky jsou proto ručně. Pos
 1. **Projekt:** Import z GitHubu, **Root Directory `web`**, Framework Preset Next.js, Node 22 (z `engines`), volba „Include source files
    outside of the Root Directory“ zapnutá (u nových projektů je výchozí; `web/` čte `../lib`). Install a build příkazy nechat výchozí.
 2. **Proměnné** (Production i Preview): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (potřebuje už build) a
-   `WEBSITE_PASSWORD` (stejné heslo jako dosud). `SITE_ACCESS` nenastavovat.
+   `WEBSITE_PASSWORD` (stejné heslo jako dosud). `DISABLE_PASSWORD_GATE` nenastavovat.
 3. **Region funkcí** nastavit blízko Supabase projektu (server volá databázi při každém sestavení a obnovení cache).
-4. **Ověřit na adrese `*.vercel.app`:** bez cookie přesměrování na `/prihlaseni`, po přihlášení všechny stránky.
+4. **Ověřit na adrese `*.vercel.app`:** `/karvinok/zpravy` bez cookie vrací 307 na `/prihlaseni` (to je jediné, na čem teď ochrana zpráv stojí, a
+   že `proxy` běží před cache CDN, jsem na Vercelu neověřil), po přihlášení se zprávy zobrazí; ostatní stránky se otevřou bez hesla.
 5. **Doména:** v projektu přidat `karvina.dev`, u registrátora nastavit záznamy přesně podle hodnot, které Vercel u domény ukáže (A pro
    apex, CNAME pro `www`), odstranit staré AAAA, u Cloudflare vypnout proxy. `.dev` je (podle mých znalostí) jen HTTPS, takže chyba v DNS
    vypadá jako web, který se nenačítá.

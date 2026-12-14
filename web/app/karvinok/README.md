@@ -3,7 +3,8 @@
 Projekt na rozcestníku karvina.dev (viz `../../README.md`). Obsah: seznam akcí (`/karvinok`), kalendář (`/karvinok/kalendar`), zprávy
 (`/karvinok/zpravy`), počasí (`/karvinok/pocasi`), stránka události (`/karvinok/udalost/[slug]`), hlavička, záložky, filtry a přehrávač
 ranního přehledu. Je to přepis původní Expo appky (kořen repa) na Next.js 16. Heslo, přihlášení a nasazení jsou společné pro celý web,
-popsané v `../../README.md`.
+popsané v `../../README.md`. **Za heslem je jen stránka Zprávy** (`passwordPaths` v `project.ts`); akce, kalendář, stránka události a počasí
+sou veřejné. Ranní přehled se skládá ze zpráv, proto se přehrávač zobrazuje jen na stránce Zprávy.
 
 Kde co leží: stránky jsou v této složce (`page.tsx`, `kalendar/`, `zpravy/`, `pocasi/`, `udalost/[slug]/`), komponenty v `_components/`,
 logika bez Reactu v `_lib/` (`paths.ts` je jediné místo, kde se jmenuje předpona `/karvinok`; složka `app/karvinok` a `slug` v `project.ts`
@@ -62,10 +63,10 @@ v repu nejsou.
 - **Cachovaná stránka z „včerejška“** (hodiny prohlížeče posunuté o den): po načtení správné „Dnes“, včerejší události pryč,
   tečka čerstvosti zčervená, žádná chyba hydratace; u zpráv se stáří řídí hodinami prohlížeče.
 - **Počasí:** hodiny 12→24, přehrávání radaru, odkazy, legenda podle šířky, výpadek Open-Meteo a „Zkusit znovu“.
-- **Heslová brána** (produkční build, testovací heslo): bez cookie 307 na `/prihlaseni` s `noindex` pro každou stránku včetně stránky
+- **Heslová brána** (produkční build, testovací heslo; **historické:** tehdy chránila celý web, dnes jen `/karvinok/zpravy`, viz `../../README.md`): bez cookie 307 na `/prihlaseni` s `noindex` pro každou stránku včetně stránky
   události a včetně předrenderovaných; chybné heslo = hláška a žádná cookie, správné = návrat na původní adresu s dotazem; cookie je
   `httpOnly`/`Lax`/30 dní a není to heslo; vymyšlená cookie neprojde; přesměrování mimo web (`//evil`, `https://evil`, `/\evil`) se
-  zablokuje; po zahřátí cache stejná adresa bez cookie pořád přesměruje; bez `WEBSITE_PASSWORD` je zamčeno vše; se `SITE_ACCESS=public`
+  zablokuje; po zahřátí cache stejná adresa bez cookie pořád přesměruje; bez `WEBSITE_PASSWORD` je zamčeno vše; se `SITE_ACCESS=public` (dnes `DISABLE_PASSWORD_GATE=1`)
   se nic neptá; statické soubory a `robots.txt` zůstávají otevřené. Celý web po přihlášení bez chyby v konzoli.
 - **Výpadek databáze** u stránky události: HTTP 500, chyba se necachuje, `retry()` po zotavení načte data.
 - **Prahy šířky:** výška stránek a polohy nadpisů se srovnaly s Expo o jeden pixel pod i nad každým odvozeným prahem (451/452,
@@ -74,7 +75,7 @@ v repu nejsou.
 - **Stavy mimo výchozí zobrazení** (390 a 1280 px, výšky shodné): filtry v URL u seznamu, kalendáře i zpráv, otevřený Zpravodaj
   s A4 obálkami, otevřené dlouhodobé akce, „Dalších 12 hodin“, hledání bez výsledků, vybraný den v kalendáři.
 - **Přehrávač ranního přehledu** (s namockovaným dnešním `latest.json`): tlačítka mají shodné rozměry a titulek na 390, 519, 520 a
-  1280 px (přepnutí na „Ranní přehled“ přesně na 520), shodný přepis, přehrání a pauza, zvuk přežije přepnutí Akce → Zprávy.
+  1280 px (přepnutí na „Ranní přehled“ přesně na 520), shodný přepis, přehrání a pauza, zvuk přežil přepnutí Akce → Zprávy (**historické:** přehrávač je dnes jen na stránce Zprávy a při odchodu z ní se zvuk zastaví).
 - **Výstrahy ČHMÚ a výhled deště** (mock souboru výstrah: platná výstraha + předběžné varování, zastaralý soubor, chybějící
   soubor; mock srážek v odpovědi Open-Meteo): shodné výšky bloků a shodný text.
 - **Regrese stránky události** po všech změnách (lightbox, `.ics`, odkazy, zpět, související termíny): beze změny, stejné rozdíly pixelů.
@@ -137,8 +138,8 @@ v repu nejsou.
 - Přehrávání briefingu proběhlo s vyrobeným tichým souborem (WAV pod názvem `.mp3`), ne se skutečným MP3 od ElevenLabs.
 - Výstrahy a výhled deště jsou ověřené jen přes mock (skutečná výstraha dnes neplatí).
 - Čtečka obrazovky a klávesnice jen v lightboxu (Esc, fokus).
-- **Náhledy odkazů nefungují, dokud je web za heslem** (rozhodnuto: web je soukromý). `og:` tagy jsou připravené a v HTML se objeví,
-  jakmile se nastaví `SITE_ACCESS=public`. Vzhled stránky 404 je dnes výchozí stránka Next.
+- **Náhledy odkazů** fungují u veřejných stránek (`og:` tagy jsou v HTML); u Zpráv ne, ty jsou za heslem. Vzhled stránky 404 je dnes
+  výchozí stránka Next.
 - Brána je zkoušená lokálně (produkční build, Playwright), ne na Vercelu; chování `proxy` před cachí CDN na Vercelu jsem neověřil, jen
   podle dokumentace Next, že běží před vykreslením.
 - Zastaralý slug se vykreslí pod starou adresou; lepší by bylo přesměrování (301) a `canonical`.
