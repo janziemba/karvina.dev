@@ -5,7 +5,11 @@
 // name of the sign confirms it (give way, priority road, stop, no entry, no stopping / no waiting, speed limit, parking, pedestrian
 // crossing, one-way street, dead end, paths for pedestrians and cyclists, mandatory directions), the code otherwise. Additional
 // plates, direction boards and zone signs carry the register's own wording.
+// A car knocks a sign over (sim.js Props: group.userData.knock): the pole holds against a slow push and breaks off at speed. The signs of all
+// posts are one mesh per square, so a post that falls is turned about its foot in the vertex shader, from a small texture that says for each
+// post how far over it is and which way (uSignFall); only the poles of their own can fall (not the plates on a lamp pole).
 import * as THREE from 'three';
+import { patch } from './city.js';
 
 const PX = 128;                                                     // pixels to a metre on the atlas
 const RED = '#c8201c', BLUE = '#1b4fa0', YELLOW = '#f2c40c', WHITE = '#f6f6f1', BLACK = '#15171a', GREY = '#9a9ea2';
@@ -173,14 +177,17 @@ export function buildSigns(data, { texts: withTexts = true } = {}) {            
     if (!faceIx.has(k)) { faceIx.set(k, faces.length); faces.push({ code, text }); }
   }
   const A = makeAtlas(faces);
-  const cellOf = (x, z) => { const k = Math.floor(x / SQUARE) + ',' + Math.floor(z / SQUARE); let c = cells.get(k); if (!c) cells.set(k, c = { P: [], N: [], U: [], I: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }); return c; };
+  const cellOf = (x, z) => { const k = Math.floor(x / SQUARE) + ',' + Math.floor(z / SQUARE); let c = cells.get(k); if (!c) cells.set(k, c = { P: [], N: [], U: [], I: [], PI: [], BX: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }); return c; };
   const byPost = new Map(); for (let i = 0; i < signs.length; i += 4) { let l = byPost.get(signs[i]); if (!l) byPost.set(signs[i], l = []); const code = data.codes[signs[i + 1]]; l.push(faceIx.get(code + '\u0001' + textOf(code, signs[i + 3]))); }          // (already in order from the bottom)
   const greyUV = [(A.grey.x + 4) / A.W, 1 - (A.grey.y + 4) / A.H];
-  let nPlates = 0, nPosts = 0;
+  let nPlates = 0, nPosts = 0, nKnock = 0;
+  const fall = [];                                                      // [post state index, x, z] of the poles that can fall
   for (const [pi, list] of byPost) {
     const x = posts[4 * pi] / 10, z = posts[4 * pi + 1] / 10, yaw = posts[4 * pi + 2] / 1000, mount = posts[4 * pi + 3];
     const nx = Math.sin(yaw), nz = Math.cos(yaw), rx = nz, rz = -nx, C = cellOf(x, z);
     C.x0 = Math.min(C.x0, x - 3); C.x1 = Math.max(C.x1, x + 3); C.z0 = Math.min(C.z0, z - 3); C.z1 = Math.max(C.z1, z + 3);
+    const v0 = C.P.length / 3, si = posts[4 * pi + 3] !== 1 ? nKnock++ : -1;
+    if (si >= 0) fall.push(si, x, z);
     let y = BOTTOM;
     for (const fi of list) {
       const c = A.cells[fi], hw = c.P.w / 2, hh2 = c.P.h / 2, cy = y + hh2, ox = x + nx * FRONT, oz = z + nz * FRONT;
@@ -201,16 +208,38 @@ export function buildSigns(data, { texts: withTexts = true } = {}) {            
       for (let k = 0; k < POST_SIDES; k++) { const a = b + k * 2, c2 = b + ((k + 1) % POST_SIDES) * 2; C.I.push(a, c2, a + 1, a + 1, c2, c2 + 1); }
       nPosts++;
     }
+    for (let v = v0, nv = C.P.length / 3; v < nv; v++) C.PI.push(si), C.BX.push(x, z);          // every vertex of this post: which state it follows, and the foot it turns about
   }
+  // how far each fallable post is over (x), and which way (y, z: sine and cosine of the direction): one texel a post
+  const TW = 512, TH = Math.max(1, Math.ceil(nKnock / TW)), fdata = new Float32Array(TW * TH * 4), ftex = new THREE.DataTexture(fdata, TW, TH, THREE.RGBAFormat, THREE.FloatType);
+  ftex.minFilter = ftex.magFilter = THREE.NearestFilter; ftex.needsUpdate = true;
   const mat = new THREE.MeshStandardMaterial({ map: A.tex, alphaTest: 0.5, roughness: 0.5, metalness: 0.15 }); mat.name = 'signs';
+  patch(mat, { uSignFall: { value: ftex } }, {
+    vertHead: 'attribute float aPost; attribute vec2 aBase;',
+    beginVertex: `if (aPost >= 0.0) {
+      vec4 st = texelFetch(uSignFall, ivec2(int(aPost) % 512, int(aPost) / 512), 0);
+      if (st.x > 0.0) {                                   // turned about its foot, towards (sin, cos) of the direction, lying flat at tilt 1
+        vec3 B = vec3(aBase.x, 0.0, aBase.y), v = transformed - B, ax = vec3(st.z, 0.0, -st.y);
+        float th = st.x * 1.5708 * 0.985, c = cos(th), s = sin(th);
+        transformed = B + v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c) + vec3(0.0, 0.04 * st.x, 0.0);
+      }
+    }`,
+  });
   const group = new THREE.Group(); group.name = 'signs'; const parts = [];
   for (const C of cells.values()) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(C.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(C.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(C.U, 2));
+    g.setAttribute('aPost', new THREE.Float32BufferAttribute(C.PI, 1)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(C.BX, 2));
     g.setIndex(C.I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3((C.x0 + C.x1) / 2, 4, (C.z0 + C.z1) / 2), Math.hypot(C.x1 - C.x0, C.z1 - C.z0) / 2 + 130);
     const mesh = new THREE.Mesh(g, mat); mesh.castShadow = false; mesh.receiveShadow = false; group.add(mesh); parts.push({ mesh, x0: C.x0, z0: C.z0, x1: C.x1, z1: C.z1, d: 380 });
   }
-  group.userData.parts = parts; group.userData.counts = { plates: nPlates, posts: nPosts, faces: A.faceCount, atlas: [A.W, A.H] };
+  const knock = [];
+  for (let k = 0; k < fall.length; k += 3) {
+    const si = fall[k], o = 4 * si;
+    knock.push({ x: fall[k + 1], z: fall[k + 2], yaw: 0, r: 0.13, m: 22, kind: 'pole', down: false, tilt: 0, dir: 0,
+      place() { fdata[o] = this.tilt; fdata[o + 1] = Math.sin(this.dir); fdata[o + 2] = Math.cos(this.dir); ftex.needsUpdate = true; } });
+  }
+  group.userData.parts = parts; group.userData.knock = knock; group.userData.counts = { plates: nPlates, posts: nPosts, faces: A.faceCount, atlas: [A.W, A.H], knockable: knock.length };
   return group;
 }
 

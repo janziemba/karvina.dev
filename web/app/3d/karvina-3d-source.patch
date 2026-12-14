@@ -55,7 +55,7 @@ index 4591a2d..b85652e 100644
    <div id="liveBox" style="display:none"><button id="liveChip" title="Živé polohy autobusů a vlaků z veřejné mapy vozidel ODIS">Živá doprava</button><div id="liveNote"></div><div id="liveList"></div></div>
    <div id="speedo" class="hud glass" hidden aria-live="off"><b id="spV">0</b><i>km/h</i><span id="spX"></span></div>
 diff --git a/js/city.js b/js/city.js
-index 0714c20..c7e3ec7 100644
+index 0714c20..ac4d9d9 100644
 --- a/js/city.js
 +++ b/js/city.js
 @@ -2352,7 +2352,7 @@ function lampGeos() {
@@ -77,13 +77,14 @@ index 0714c20..c7e3ec7 100644
    const n = L.length / 3, nA = n - nL;
    const mesh = new THREE.InstancedMesh(G.near, mat, Math.max(1, nA)), lo = new THREE.InstancedMesh(G.far, mat, Math.max(1, nA)), lan = new THREE.InstancedMesh(G.lantern, mat, Math.max(1, nL));
    mesh.count = lo.count = nA; lan.count = nL;
-@@ -2386,11 +2387,13 @@ export function buildLamps(L, U) {
+@@ -2386,11 +2387,15 @@ export function buildLamps(L, U) {
        float d = length(vUv - 0.5) * 2.; float a = pow(max(1. - d, 0.), 2.2); gl_FragColor = vec4(vec3(1.0, 0.7, 0.42) * a * uLampOn * (0.22 + 0.25 * uWet + 0.2 * uSnow), 1.); }`,
    });
    const pools = new THREE.InstancedMesh(poolGeo, poolMat, n);
 -  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), s2 = new THREE.Vector3(22, 1, 22), s3 = new THREE.Vector3(15, 1, 15), y = new THREE.Vector3(0, 1, 0);
 +  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), sTall = new THREE.Vector3(1, 1, 1), s2 = new THREE.Vector3(22, 1, 22), s3 = new THREE.Vector3(15, 1, 15), y = new THREE.Vector3(0, 1, 0);
    const heads = []; let ia = 0, il = 0;
++  const idx = new Int32Array(n), isLant = new Uint8Array(n), hs = new Float32Array(n);      // for each lamp: its instance in the near/far (or lantern) mesh, whether it is a lantern, its height scale
    for (let i = 0; i < n; i++) {
 -    const x = L[3 * i] / 10, z = L[3 * i + 1] / 10, a = L[3 * i + 2] / 100, lant = isLantern(x, z);
 -    q.setFromAxisAngle(y, a); p.set(x, 0, z); m4.compose(p, q, s1);
@@ -91,9 +92,19 @@ index 0714c20..c7e3ec7 100644
 +    q.setFromAxisAngle(y, a); p.set(x, 0, z);
 +    sTall.y = !lant && meta && meta.h[i] > 0 ? Math.max(0.45, Math.min(1.8, meta.h[i] / 7.6)) : 1;      // the pole's real height (the model is 7.6 m)
 +    m4.compose(p, q, sTall);
++    idx[i] = lant ? il : ia; isLant[i] = lant ? 1 : 0; hs[i] = sTall.y;
      if (lant) lan.setMatrixAt(il++, m4); else { mesh.setMatrixAt(ia, m4); lo.setMatrixAt(ia, m4); ia++; }
      const hx = lant ? x : x + Math.sin(a) * 1.3, hz = lant ? z : z + Math.cos(a) * 1.3;
      p.set(hx, 0.12, hz); m4.compose(p, new THREE.Quaternion(), lant ? s3 : s2); pools.setMatrixAt(i, m4);
+@@ -2399,7 +2404,7 @@ export function buildLamps(L, U) {
+   for (const m of [mesh, lo, lan]) { m.castShadow = true; m.receiveShadow = false; m.renderOrder = ORDER.world; m.computeBoundingSphere(); }
+   lo.castShadow = false;
+   pools.renderOrder = ORDER.pools; pools.frustumCulled = false;
+-  return { mesh, lo, lantern: lan, pools, heads };
++  return { mesh, lo, lantern: lan, pools, heads, idx, isLant, hs };
+ }
+ 
+ // ------------------------------------------------------------------ STRUCTURES (chimneys, masts, pylons) + POWER LINES
 diff --git a/js/citydata.js b/js/citydata.js
 new file mode 100644
 index 0000000..d6e7b04
@@ -444,11 +455,55 @@ index 14d726f..65bff8e 100644
      const gm = instanced(giveGeo, furnMat, give, 3, placeYaw); if (gm) group.add(gm);
      const mm = instanced(mainGeo, furnMat, main, 3, placeYaw); if (mm) group.add(mm);
      reg(gm, give, 0.14, 20, 'pole'); reg(mm, main, 0.14, 20, 'pole');
+diff --git a/js/lampprops.js b/js/lampprops.js
+new file mode 100644
+index 0000000..8a2a578
+--- /dev/null
++++ b/js/lampprops.js
+@@ -0,0 +1,38 @@
++// What a car does to a street lamp. A tall lamp (a steel or concrete pole, 6 m and more) is a wall to it, like a tree trunk: it
++// stops the car (sim.js: shared.solid). A light one (the garden and park lamps up to 5 m, the cast-iron lanterns of the old town)
++// holds against a slow push and breaks off at speed: it falls over the way it was hit, and its pool of light goes out. Like the
++// signs and bins, it is a sim.js Props object ({ x, z, r, m, kind: 'pole', down, tilt, dir, place() }).
++import * as THREE from 'three';
++
++const SMALL_H = 5;          // m: up to this height a lamp is light enough to be knocked over
++const SOLID_R = 0.2;        // m: the radius of the foot of a tall lamp
++const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
++
++// L: what buildLamps made (city.lamps); N: the lamp data (N.lamps, N.lampMeta)
++export function buildLampProps(L, N) {
++  const lamps = N.lamps, meta = N.lampMeta, n = lamps.length / 3, solid = new Map(), knock = [];
++  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), m4 = new THREE.Matrix4(), p = new THREE.Vector3(), s = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
++  // the lamps were cut into squares (main.js chunkInstanced): change the instance where it now is
++  const setAt = (mesh, i, m) => {
++    const part = mesh.userData.part && mesh.userData.part[i];
++    if (part) { part.setMatrixAt(mesh.userData.at[i], m); part.instanceMatrix.needsUpdate = true; } else { mesh.setMatrixAt(i, m); mesh.instanceMatrix.needsUpdate = true; }
++  };
++  let tall = 0;
++  for (let i = 0; i < n; i++) {
++    const x = lamps[3 * i] / 10, z = lamps[3 * i + 1] / 10, yaw = lamps[3 * i + 2] / 100, lantern = L.isLant[i] === 1, h = meta ? meta.h[i] : 0;
++    if (!lantern && !(h > 0 && h <= SMALL_H)) {                          // a tall one (no height given: the usual 7.5 m pole of the model)
++      const k = Math.floor(x / 8) * 8192 + Math.floor(z / 8); let l = solid.get(k); if (!l) solid.set(k, l = []); l.push(x, z, SOLID_R); tall++; continue;
++    }
++    const idx = L.idx[i], hs = L.hs[i];
++    knock.push({
++      x, z, yaw, r: 0.14, m: 45, kind: 'pole', down: false, tilt: 0, dir: 0, dark: false,
++      place() {                                                           // where it is now: upright, or tipped over towards dir (tilt 0 ... 1)
++        if (this.tilt > 0) qa.setFromAxisAngle(Y, this.dir).multiply(qb.setFromAxisAngle(X, this.tilt * Math.PI / 2 * 0.985)).multiply(qb.setFromAxisAngle(Y, this.yaw - this.dir)); else qa.setFromAxisAngle(Y, this.yaw);
++        p.set(this.x, 0.08 * this.tilt, this.z); s.set(1, hs, 1); m4.compose(p, qa, s);
++        if (lantern) setAt(L.lantern, idx, m4); else { setAt(L.mesh, idx, m4); setAt(L.lo, idx, m4); }
++        if (this.tilt > 0.25 && !this.dark) { this.dark = true; setAt(L.pools, i, zero); }       // the light goes out
++      },
++    });
++  }
++  return { solid, knock, counts: { tall, light: knock.length } };
++}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..30fb62c 100644
+index 3b05a23..dd2aebe 100644
 --- a/js/main.js
 +++ b/js/main.js
-@@ -25,6 +25,10 @@ const GradeShader = {
+@@ -25,6 +25,11 @@ const GradeShader = {
  };
  import { AOPass } from './ao.js';
  import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
@@ -456,10 +511,11 @@ index 3b05a23..30fb62c 100644
 +import { Closures } from './closures.js';
 +import { ContainerMarks } from './containermarks.js';
 +import { buildSigns } from './signs.js';
++import { buildLampProps } from './lampprops.js';
  import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
  import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
  import { Graph, Birds, Trains } from './life.js';
-@@ -117,7 +121,7 @@ const S = {
+@@ -117,7 +122,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
    trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
@@ -468,7 +524,21 @@ index 3b05a23..30fb62c 100644
  };
  
  let composer, bloomPass, aoPass, gradePass;
-@@ -275,10 +279,12 @@ async function init() {
+@@ -148,11 +153,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
+ function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
+   if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
+   const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
++  const slotPart = (mesh.userData.part = new Array(n)), slotAt = (mesh.userData.at = new Int32Array(n));        // (original instance -> its square's mesh and place in it: a lamp that is knocked over is changed there)
+   for (let i = 0; i < n; i++) { const k = (Math.floor(M[16 * i + 12] / cell) + 512) * 1024 + Math.floor(M[16 * i + 14] / cell) + 512; let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(i); }
+   const grp = new THREE.Group(); grp.name = (mesh.material && mesh.material.name || 'inst') + '-squares'; grp.renderOrder = mesh.renderOrder;
+   for (const ids of cells.values()) {
+     const part = new THREE.InstancedMesh(mesh.geometry, mesh.material, ids.length); part.renderOrder = mesh.renderOrder; part.castShadow = mesh.castShadow; part.receiveShadow = mesh.receiveShadow;
+-    ids.forEach((i, j) => { part.instanceMatrix.array.set(M.subarray(16 * i, 16 * i + 16), 16 * j); if (mesh.instanceColor) part.instanceColor = part.instanceColor || new THREE.InstancedBufferAttribute(new Float32Array(ids.length * 3), 3); if (mesh.instanceColor) part.instanceColor.array.set(mesh.instanceColor.array.subarray(3 * i, 3 * i + 3), 3 * j); });
++    ids.forEach((i, j) => { slotPart[i] = part; slotAt[i] = j; part.instanceMatrix.array.set(M.subarray(16 * i, 16 * i + 16), 16 * j); if (mesh.instanceColor) part.instanceColor = part.instanceColor || new THREE.InstancedBufferAttribute(new Float32Array(ids.length * 3), 3); if (mesh.instanceColor) part.instanceColor.array.set(mesh.instanceColor.array.subarray(3 * i, 3 * i + 3), 3 * j); });
+     part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
+     part.frustumCulled = true; grp.add(part);
+     if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
+@@ -275,10 +281,12 @@ async function init() {
    const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -481,7 +551,7 @@ index 3b05a23..30fb62c 100644
    step('Načítám letecké snímky', 0.46);
    orthoOK = await orthoReady;
    step('Připravuji textury povrchů', 0.465);
-@@ -309,7 +315,7 @@ async function init() {
+@@ -309,7 +317,7 @@ async function init() {
    city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
    scene.add(city.trees.group);
    step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -490,7 +560,7 @@ index 3b05a23..30fb62c 100644
    scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
    // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
    try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
-@@ -319,12 +325,21 @@ async function init() {
+@@ -319,12 +327,26 @@ async function init() {
    shared.plan = signalPlan(gDrive, F);
    const gWalk = new Graph(G.walk, 'walk');
    city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
@@ -499,6 +569,11 @@ index 3b05a23..30fb62c 100644
    for (const o of city.furniture.children) if (o.userData.farD && o.userData.box) { const b = o.userData.box; farParts.push({ mesh: o, x0: b.center.x - b.radius, z0: b.center.z - b.radius, x1: b.center.x + b.radius, z1: b.center.z + b.radius, d: o.userData.farD }); }
    // what the driven car can run into: tree trunks (they stop it), signs, lights and bins (they fall)
    try { shared.trees = treeGrid(N.trees); shared.props = new Props(); for (const k of city.furniture.userData.knock || []) shared.props.add(k); } catch (err) { console.error('props failed', err); }
++  // what the driven car does to the lamps and the city's signs: tall lamps stop it like trees, light lamps and the signs fall (lampprops.js, signs.js)
++  try {
++    if (city.lamps && shared.props) { city.lampProps = buildLampProps(city.lamps, N); shared.solid = city.lampProps.solid; for (const k of city.lampProps.knock) shared.props.add(k); }
++    if (city.signs && shared.props) for (const k of city.signs.userData.knock || []) shared.props.add(k);
++  } catch (err) { console.error('lamp and sign physics failed', err); }
    // flat layers (roads, markings, rail beds) get enough vertices to lie on the relief
    scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry.index && o.material && !o.material.isShaderMaterial && o.material.defines && o.material.defines.GROUND_LAYER && !(o.parent && o.parent.name === 'ground') && o !== city.areas.landMesh) o.geometry = tessellate(o.geometry, 7); });
    // the exact boundary of the city (shown) and the borders of its parts (hidden until asked for)
@@ -512,7 +587,7 @@ index 3b05a23..30fb62c 100644
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
    if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,6 +351,7 @@ async function init() {
+@@ -336,6 +358,7 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -520,7 +595,7 @@ index 3b05a23..30fb62c 100644
    try { chute = new Chute(); scene.add(chute.group); } catch (err) { console.error('parachute failed', err); }
    try { nitroFx = new NitroFX(scene); } catch (err) { console.error('nitro failed', err); }
    try { skid = new SkidMarks(); scene.add(skid.mesh); if (traffic) traffic.sim.shared.skid = skid; } catch (err) { console.error('skid marks failed', err); }
-@@ -377,7 +393,7 @@ async function init() {
+@@ -377,7 +400,7 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
@@ -529,7 +604,7 @@ index 3b05a23..30fb62c 100644
    step('Hotovo', 1);
    // opening shot: glide in towards Masarykovo náměstí from high above
    camera.position.set(-1800, 1900, 2600);
-@@ -485,6 +501,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +508,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -538,7 +613,7 @@ index 3b05a23..30fb62c 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -713,7 +731,7 @@ function updateLive() {
+@@ -713,7 +738,7 @@ function updateLive() {
  }
  
  // ---------------------------------------------------------------- labels
@@ -547,7 +622,7 @@ index 3b05a23..30fb62c 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -995,6 +1013,8 @@ function loop(now) {
+@@ -995,6 +1020,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -558,10 +633,10 @@ index 3b05a23..30fb62c 100644
    if (hudT <= 0) {
 diff --git a/js/signs.js b/js/signs.js
 new file mode 100644
-index 0000000..4e7f495
+index 0000000..714b399
 --- /dev/null
 +++ b/js/signs.js
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,252 @@
 +// The traffic signs of the city's road passport (data/city/signs.json, see citydata.js): every sign on its post, in the order the
 +// register gives (the lowest plate first), facing the traffic it speaks to. Posts stand where the city has them; a post that the
 +// register puts on a lamp pole is the lamp pole, and one on a wall gets a pole all the same. The faces are drawn here, not the
@@ -569,7 +644,11 @@ index 0000000..4e7f495
 +// name of the sign confirms it (give way, priority road, stop, no entry, no stopping / no waiting, speed limit, parking, pedestrian
 +// crossing, one-way street, dead end, paths for pedestrians and cyclists, mandatory directions), the code otherwise. Additional
 +// plates, direction boards and zone signs carry the register's own wording.
++// A car knocks a sign over (sim.js Props: group.userData.knock): the pole holds against a slow push and breaks off at speed. The signs of all
++// posts are one mesh per square, so a post that falls is turned about its foot in the vertex shader, from a small texture that says for each
++// post how far over it is and which way (uSignFall); only the poles of their own can fall (not the plates on a lamp pole).
 +import * as THREE from 'three';
++import { patch } from './city.js';
 +
 +const PX = 128;                                                     // pixels to a metre on the atlas
 +const RED = '#c8201c', BLUE = '#1b4fa0', YELLOW = '#f2c40c', WHITE = '#f6f6f1', BLACK = '#15171a', GREY = '#9a9ea2';
@@ -737,14 +816,17 @@ index 0000000..4e7f495
 +    if (!faceIx.has(k)) { faceIx.set(k, faces.length); faces.push({ code, text }); }
 +  }
 +  const A = makeAtlas(faces);
-+  const cellOf = (x, z) => { const k = Math.floor(x / SQUARE) + ',' + Math.floor(z / SQUARE); let c = cells.get(k); if (!c) cells.set(k, c = { P: [], N: [], U: [], I: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }); return c; };
++  const cellOf = (x, z) => { const k = Math.floor(x / SQUARE) + ',' + Math.floor(z / SQUARE); let c = cells.get(k); if (!c) cells.set(k, c = { P: [], N: [], U: [], I: [], PI: [], BX: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }); return c; };
 +  const byPost = new Map(); for (let i = 0; i < signs.length; i += 4) { let l = byPost.get(signs[i]); if (!l) byPost.set(signs[i], l = []); const code = data.codes[signs[i + 1]]; l.push(faceIx.get(code + '\u0001' + textOf(code, signs[i + 3]))); }          // (already in order from the bottom)
 +  const greyUV = [(A.grey.x + 4) / A.W, 1 - (A.grey.y + 4) / A.H];
-+  let nPlates = 0, nPosts = 0;
++  let nPlates = 0, nPosts = 0, nKnock = 0;
++  const fall = [];                                                      // [post state index, x, z] of the poles that can fall
 +  for (const [pi, list] of byPost) {
 +    const x = posts[4 * pi] / 10, z = posts[4 * pi + 1] / 10, yaw = posts[4 * pi + 2] / 1000, mount = posts[4 * pi + 3];
 +    const nx = Math.sin(yaw), nz = Math.cos(yaw), rx = nz, rz = -nx, C = cellOf(x, z);
 +    C.x0 = Math.min(C.x0, x - 3); C.x1 = Math.max(C.x1, x + 3); C.z0 = Math.min(C.z0, z - 3); C.z1 = Math.max(C.z1, z + 3);
++    const v0 = C.P.length / 3, si = posts[4 * pi + 3] !== 1 ? nKnock++ : -1;
++    if (si >= 0) fall.push(si, x, z);
 +    let y = BOTTOM;
 +    for (const fi of list) {
 +      const c = A.cells[fi], hw = c.P.w / 2, hh2 = c.P.h / 2, cy = y + hh2, ox = x + nx * FRONT, oz = z + nz * FRONT;
@@ -765,16 +847,38 @@ index 0000000..4e7f495
 +      for (let k = 0; k < POST_SIDES; k++) { const a = b + k * 2, c2 = b + ((k + 1) % POST_SIDES) * 2; C.I.push(a, c2, a + 1, a + 1, c2, c2 + 1); }
 +      nPosts++;
 +    }
++    for (let v = v0, nv = C.P.length / 3; v < nv; v++) C.PI.push(si), C.BX.push(x, z);          // every vertex of this post: which state it follows, and the foot it turns about
 +  }
++  // how far each fallable post is over (x), and which way (y, z: sine and cosine of the direction): one texel a post
++  const TW = 512, TH = Math.max(1, Math.ceil(nKnock / TW)), fdata = new Float32Array(TW * TH * 4), ftex = new THREE.DataTexture(fdata, TW, TH, THREE.RGBAFormat, THREE.FloatType);
++  ftex.minFilter = ftex.magFilter = THREE.NearestFilter; ftex.needsUpdate = true;
 +  const mat = new THREE.MeshStandardMaterial({ map: A.tex, alphaTest: 0.5, roughness: 0.5, metalness: 0.15 }); mat.name = 'signs';
++  patch(mat, { uSignFall: { value: ftex } }, {
++    vertHead: 'attribute float aPost; attribute vec2 aBase;',
++    beginVertex: `if (aPost >= 0.0) {
++      vec4 st = texelFetch(uSignFall, ivec2(int(aPost) % 512, int(aPost) / 512), 0);
++      if (st.x > 0.0) {                                   // turned about its foot, towards (sin, cos) of the direction, lying flat at tilt 1
++        vec3 B = vec3(aBase.x, 0.0, aBase.y), v = transformed - B, ax = vec3(st.z, 0.0, -st.y);
++        float th = st.x * 1.5708 * 0.985, c = cos(th), s = sin(th);
++        transformed = B + v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c) + vec3(0.0, 0.04 * st.x, 0.0);
++      }
++    }`,
++  });
 +  const group = new THREE.Group(); group.name = 'signs'; const parts = [];
 +  for (const C of cells.values()) {
 +    const g = new THREE.BufferGeometry();
 +    g.setAttribute('position', new THREE.Float32BufferAttribute(C.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(C.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(C.U, 2));
++    g.setAttribute('aPost', new THREE.Float32BufferAttribute(C.PI, 1)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(C.BX, 2));
 +    g.setIndex(C.I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3((C.x0 + C.x1) / 2, 4, (C.z0 + C.z1) / 2), Math.hypot(C.x1 - C.x0, C.z1 - C.z0) / 2 + 130);
 +    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = false; mesh.receiveShadow = false; group.add(mesh); parts.push({ mesh, x0: C.x0, z0: C.z0, x1: C.x1, z1: C.z1, d: 380 });
 +  }
-+  group.userData.parts = parts; group.userData.counts = { plates: nPlates, posts: nPosts, faces: A.faceCount, atlas: [A.W, A.H] };
++  const knock = [];
++  for (let k = 0; k < fall.length; k += 3) {
++    const si = fall[k], o = 4 * si;
++    knock.push({ x: fall[k + 1], z: fall[k + 2], yaw: 0, r: 0.13, m: 22, kind: 'pole', down: false, tilt: 0, dir: 0,
++      place() { fdata[o] = this.tilt; fdata[o + 1] = Math.sin(this.dir); fdata[o + 2] = Math.cos(this.dir); ftex.needsUpdate = true; } });
++  }
++  group.userData.parts = parts; group.userData.knock = knock; group.userData.counts = { plates: nPlates, posts: nPosts, faces: A.faceCount, atlas: [A.W, A.H], knockable: knock.length };
 +  return group;
 +}
 +
@@ -786,7 +890,7 @@ index 0000000..4e7f495
 +  return out;
 +}
 diff --git a/js/sim.js b/js/sim.js
-index f7ac516..559d58e 100644
+index f7ac516..9408d82 100644
 --- a/js/sim.js
 +++ b/js/sim.js
 @@ -287,8 +287,9 @@ export function signalPlan(g, F) {
@@ -810,3 +914,23 @@ index f7ac516..559d58e 100644
        let tw = 0; for (const e of es) tw += (no(e) ? 0 : TYPE_W[e.type] || 0) * e.L; if (tw <= 0) continue;
        let x = R() * tw, e = null; for (const q of es) { x -= (no(q) ? 0 : TYPE_W[q.type] || 0) * q.L; if (x <= 0) { e = q; break; } } if (!e) continue;
        const dir = e.oneway ? 1 : (R() < 0.5 ? 1 : -1), s = R() * e.L * 0.8;
+@@ -686,8 +687,9 @@ export class TrafficSim {
+     }
+     // trees stop it like a wall. Signs and traffic lights hold against a slow push and break off at speed; bins and
+     // containers are loose: they take their share of the blow and roll away, the small ones fall over when hit hard
+-    { const TG = this.shared.trees, PG = this.shared.props;
+-      if ((TG || PG) && !high) {
++    // (tall street lamps, shared.solid, are walls too: x, z, radius triples; lampprops.js)
++    { const TG = this.shared.trees, PG = this.shared.props, SG = this.shared.solid;
++      if ((TG || PG || SG) && !high) {
+         const round = (px, pz, r, p) => {
+           if (p && p.down) return;                                              // lying flat: the car goes over it
+           const dx = px - nx, dz = pz - nz, lf = dx * hx + dz * hz, ls = dx * hz - dz * hx, cf = clamp(lf, -hl, hl), cs = clamp(ls, -hw, hw), ef = lf - cf, es = ls - cs, d2 = ef * ef + es * es; if (d2 >= r * r) return;
+@@ -709,6 +711,7 @@ export class TrafficSim {
+         const gx0 = Math.floor((nx - hl - 1) / 8), gx1 = Math.floor((nx + hl + 1) / 8), gz0 = Math.floor((nz - hl - 1) / 8), gz1 = Math.floor((nz + hl + 1) / 8);
+         for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const key = gx * 8192 + gz;
+           const lt = TG && TG.get(key); if (lt) for (let q = 0; q < lt.length; q += 2) round(lt[q], lt[q + 1], 0.32, null);
++          const ls = SG && SG.get(key); if (ls) for (let q = 0; q < ls.length; q += 3) round(ls[q], ls[q + 1], ls[q + 2], null);
+           const lp = PG && PG.g.get(key); if (lp) for (let q = lp.length - 1; q >= 0; q--) round(lp[q].x, lp[q].z, lp[q].r, lp[q]); }
+       } }
+     // other cars on the road

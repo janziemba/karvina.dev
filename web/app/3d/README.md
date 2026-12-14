@@ -67,3 +67,9 @@ uvádí zdroj (O modelu → „mapový portál Statutárního města Karviná“
   z textu (kód v registru je u všech `B20a80`). Dodatkové tabulky (E), směrové tabule (IS) a zóny (IZ) mají skutečný text z GIS (346 různých); na dotykových zařízeních se text vynechává
   (atlas 2048×~720 místo 2048×~1700), rychlosti ho mají vždy. Odhadnuté značky přednosti z `furniture.js` se do 14 m od skutečné P 2/P 4/P 6 nedělají (219 ustoupilo; 992 odhadnutých zůstává tam, kde
   registr žádnou nemá).
+- **Srážky** (`js/lampprops.js`, `js/signs.js`, `sim.js`): řízené auto naráží do kmenů stromů (už dřív; zastaví se jako o zeď), nově i do lamp a značek. **Velká lampa** (ocelový nebo betonový stožár, od 6 m; i každá generovaná bez udané výšky) je pevná
+  překážka jako strom (`shared.solid`, poloměr 0,2 m) a auto zastaví. **Malá lampa** (zahradní a parková do 5 m a litinové lucerny ve Fryštátě) a **každá značka na vlastním sloupku** jsou „padací“ (`Props`, druh `pole`): drží proti pomalému tlaku
+  (do 2,4 m/s) a při rychlosti se zlomí a spadnou ve směru nárazu; u lampy zhasne světelný kužel. Značky jsou jedna geometrie na čtverec 300 m, takže se sloupek převrací ve vertex shaderu podle malé textury (`uSignFall`, jeden texel na sloupek);
+  lampy se přepisují v instancích (`chunkInstanced` si pamatuje, kde která je). Změřeno bezhlavým krokováním simulace (auto 11 m/s přímo na překážku): značky 4 z 5 spadly (pátá cesta byla zablokovaná), malé lampy 3 z 3, velké lampy 3 z 3 auto zastavily
+  (13,5 → 0,4 m/s), stromy u silnice 3 z 3 (12,6–14 → 0,3–0,6 m/s). Neřeší se: značky na lampě (nepadají spolu s ní), kolize ostatních aut a chodců s nimi, zvuk a poškození auta navíc k tomu, co už `blow` dělá, a to, že spadlý sloupek zůstane ležet
+  (po načtení stránky stojí zase všechno).

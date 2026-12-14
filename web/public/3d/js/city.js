@@ -2389,11 +2389,13 @@ export function buildLamps(L, U, meta = null) {      // meta (citydata.js): per 
   const pools = new THREE.InstancedMesh(poolGeo, poolMat, n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1), sTall = new THREE.Vector3(1, 1, 1), s2 = new THREE.Vector3(22, 1, 22), s3 = new THREE.Vector3(15, 1, 15), y = new THREE.Vector3(0, 1, 0);
   const heads = []; let ia = 0, il = 0;
+  const idx = new Int32Array(n), isLant = new Uint8Array(n), hs = new Float32Array(n);      // for each lamp: its instance in the near/far (or lantern) mesh, whether it is a lantern, its height scale
   for (let i = 0; i < n; i++) {
     const x = L[3 * i] / 10, z = L[3 * i + 1] / 10, a = L[3 * i + 2] / 100, lant = lantern(i, x, z);
     q.setFromAxisAngle(y, a); p.set(x, 0, z);
     sTall.y = !lant && meta && meta.h[i] > 0 ? Math.max(0.45, Math.min(1.8, meta.h[i] / 7.6)) : 1;      // the pole's real height (the model is 7.6 m)
     m4.compose(p, q, sTall);
+    idx[i] = lant ? il : ia; isLant[i] = lant ? 1 : 0; hs[i] = sTall.y;
     if (lant) lan.setMatrixAt(il++, m4); else { mesh.setMatrixAt(ia, m4); lo.setMatrixAt(ia, m4); ia++; }
     const hx = lant ? x : x + Math.sin(a) * 1.3, hz = lant ? z : z + Math.cos(a) * 1.3;
     p.set(hx, 0.12, hz); m4.compose(p, new THREE.Quaternion(), lant ? s3 : s2); pools.setMatrixAt(i, m4);
@@ -2402,7 +2404,7 @@ export function buildLamps(L, U, meta = null) {      // meta (citydata.js): per 
   for (const m of [mesh, lo, lan]) { m.castShadow = true; m.receiveShadow = false; m.renderOrder = ORDER.world; m.computeBoundingSphere(); }
   lo.castShadow = false;
   pools.renderOrder = ORDER.pools; pools.frustumCulled = false;
-  return { mesh, lo, lantern: lan, pools, heads };
+  return { mesh, lo, lantern: lan, pools, heads, idx, isLant, hs };
 }
 
 // ------------------------------------------------------------------ STRUCTURES (chimneys, masts, pylons) + POWER LINES

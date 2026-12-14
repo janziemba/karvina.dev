@@ -29,6 +29,7 @@ import { loadCityData, applyCityData } from './citydata.js';
 import { Closures } from './closures.js';
 import { ContainerMarks } from './containermarks.js';
 import { buildSigns } from './signs.js';
+import { buildLampProps } from './lampprops.js';
 import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
 import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
 import { Graph, Birds, Trains } from './life.js';
@@ -152,11 +153,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
 function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
   if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
   const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
+  const slotPart = (mesh.userData.part = new Array(n)), slotAt = (mesh.userData.at = new Int32Array(n));        // (original instance -> its square's mesh and place in it: a lamp that is knocked over is changed there)
   for (let i = 0; i < n; i++) { const k = (Math.floor(M[16 * i + 12] / cell) + 512) * 1024 + Math.floor(M[16 * i + 14] / cell) + 512; let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(i); }
   const grp = new THREE.Group(); grp.name = (mesh.material && mesh.material.name || 'inst') + '-squares'; grp.renderOrder = mesh.renderOrder;
   for (const ids of cells.values()) {
     const part = new THREE.InstancedMesh(mesh.geometry, mesh.material, ids.length); part.renderOrder = mesh.renderOrder; part.castShadow = mesh.castShadow; part.receiveShadow = mesh.receiveShadow;
-    ids.forEach((i, j) => { part.instanceMatrix.array.set(M.subarray(16 * i, 16 * i + 16), 16 * j); if (mesh.instanceColor) part.instanceColor = part.instanceColor || new THREE.InstancedBufferAttribute(new Float32Array(ids.length * 3), 3); if (mesh.instanceColor) part.instanceColor.array.set(mesh.instanceColor.array.subarray(3 * i, 3 * i + 3), 3 * j); });
+    ids.forEach((i, j) => { slotPart[i] = part; slotAt[i] = j; part.instanceMatrix.array.set(M.subarray(16 * i, 16 * i + 16), 16 * j); if (mesh.instanceColor) part.instanceColor = part.instanceColor || new THREE.InstancedBufferAttribute(new Float32Array(ids.length * 3), 3); if (mesh.instanceColor) part.instanceColor.array.set(mesh.instanceColor.array.subarray(3 * i, 3 * i + 3), 3 * j); });
     part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
     part.frustumCulled = true; grp.add(part);
     if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
@@ -330,6 +332,11 @@ async function init() {
   for (const o of city.furniture.children) if (o.userData.farD && o.userData.box) { const b = o.userData.box; farParts.push({ mesh: o, x0: b.center.x - b.radius, z0: b.center.z - b.radius, x1: b.center.x + b.radius, z1: b.center.z + b.radius, d: o.userData.farD }); }
   // what the driven car can run into: tree trunks (they stop it), signs, lights and bins (they fall)
   try { shared.trees = treeGrid(N.trees); shared.props = new Props(); for (const k of city.furniture.userData.knock || []) shared.props.add(k); } catch (err) { console.error('props failed', err); }
+  // what the driven car does to the lamps and the city's signs: tall lamps stop it like trees, light lamps and the signs fall (lampprops.js, signs.js)
+  try {
+    if (city.lamps && shared.props) { city.lampProps = buildLampProps(city.lamps, N); shared.solid = city.lampProps.solid; for (const k of city.lampProps.knock) shared.props.add(k); }
+    if (city.signs && shared.props) for (const k of city.signs.userData.knock || []) shared.props.add(k);
+  } catch (err) { console.error('lamp and sign physics failed', err); }
   // flat layers (roads, markings, rail beds) get enough vertices to lie on the relief
   scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry.index && o.material && !o.material.isShaderMaterial && o.material.defines && o.material.defines.GROUND_LAYER && !(o.parent && o.parent.name === 'ground') && o !== city.areas.landMesh) o.geometry = tessellate(o.geometry, 7); });
   // the exact boundary of the city (shown) and the borders of its parts (hidden until asked for)

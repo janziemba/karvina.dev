@@ -687,8 +687,9 @@ export class TrafficSim {
     }
     // trees stop it like a wall. Signs and traffic lights hold against a slow push and break off at speed; bins and
     // containers are loose: they take their share of the blow and roll away, the small ones fall over when hit hard
-    { const TG = this.shared.trees, PG = this.shared.props;
-      if ((TG || PG) && !high) {
+    // (tall street lamps, shared.solid, are walls too: x, z, radius triples; lampprops.js)
+    { const TG = this.shared.trees, PG = this.shared.props, SG = this.shared.solid;
+      if ((TG || PG || SG) && !high) {
         const round = (px, pz, r, p) => {
           if (p && p.down) return;                                              // lying flat: the car goes over it
           const dx = px - nx, dz = pz - nz, lf = dx * hx + dz * hz, ls = dx * hz - dz * hx, cf = clamp(lf, -hl, hl), cs = clamp(ls, -hw, hw), ef = lf - cf, es = ls - cs, d2 = ef * ef + es * es; if (d2 >= r * r) return;
@@ -710,6 +711,7 @@ export class TrafficSim {
         const gx0 = Math.floor((nx - hl - 1) / 8), gx1 = Math.floor((nx + hl + 1) / 8), gz0 = Math.floor((nz - hl - 1) / 8), gz1 = Math.floor((nz + hl + 1) / 8);
         for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const key = gx * 8192 + gz;
           const lt = TG && TG.get(key); if (lt) for (let q = 0; q < lt.length; q += 2) round(lt[q], lt[q + 1], 0.32, null);
+          const ls = SG && SG.get(key); if (ls) for (let q = 0; q < ls.length; q += 3) round(ls[q], ls[q + 1], ls[q + 2], null);
           const lp = PG && PG.g.get(key); if (lp) for (let q = lp.length - 1; q >= 0; q--) round(lp[q].x, lp[q].z, lp[q].r, lp[q]); }
       } }
     // other cars on the road
