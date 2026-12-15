@@ -1,6 +1,6 @@
 # Karviná 3D (`/3d`)
 
-Projekt na rozcestníku karvina.dev (viz `../../README.md`). Složka obsahuje: `project.ts` (karta na rozcestníku a pravidla pro
+Projekt na rozcestníku karvina.dev (viz `../../../README.md`). Složka obsahuje: `project.ts` (karta na rozcestníku a pravidla pro
 `next.config.ts`), `update.mjs` (zkopíruje novou verzi projektu do `public/3d`), `make-lite.mjs` (zmenšené fasády pro telefony do
 `public/3d-lite`) a tento popis. Samotné soubory webu **musí** ležet v `public/3d` (Next servíruje soubory jen z `public/`), ne tady.
 

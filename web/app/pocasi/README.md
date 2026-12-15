@@ -1,6 +1,6 @@
 # Počasí v Karviné v Next.js: `/pocasi`
 
-Projekt na rozcestníku karvina.dev (viz `../../README.md`). Počasí v Karviné: aktuální teplota, déšť v příštích dvou hodinách,
+Projekt na rozcestníku karvina.dev (viz `../../../README.md`). Počasí v Karviné: aktuální teplota, déšť v příštích dvou hodinách,
 předpověď po hodinách i na týden, radar srážek, kvalita ovzduší a výstrahy ČHMÚ. Je veřejné. Dřív to byla stránka Karviňoku
 (`/karvinok/pocasi`, ta přesměruje na `/pocasi`); o popisu a ověřování z doby přepisu viz `../kam/README.md`.
 

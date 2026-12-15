@@ -1,10 +1,10 @@
 # Kam v Karviné v Next.js: `/kam`
 
-Projekt na rozcestníku karvina.dev (viz `../../README.md`). Jsou v něm **jen akce**: seznam (`/kam`), kalendář (`/kam/kalendar`),
+Projekt na rozcestníku karvina.dev (viz `../../../README.md`). Jsou v něm **jen akce**: seznam (`/kam`), kalendář (`/kam/kalendar`),
 stránka události (`/kam/udalost/[slug]`), hlavička s přepínačem seznam/kalendář a filtry. Projekt se dřív jmenoval Karviňok (`/karvinok`)
 a obsahoval i zprávy a počasí; ty jsou dnes samostatné projekty ([`../zpravy`](../zpravy/README.md), `/zpravy`, za heslem, a
 [`../pocasi`](../pocasi/README.md), `/pocasi`). Heslo, přihlášení a nasazení jsou společné pro celý web, popsané v
-`../../README.md`; akce, kalendář a stránka události jsou veřejné.
+`../../../README.md`; akce, kalendář a stránka události jsou veřejné.
 
 Kde co leží: stránky jsou v této složce (`page.tsx`, `kalendar/`, `udalost/[slug]/`), komponenty v `_components/`, logika bez Reactu v
 `_lib/` (`paths.ts` je jediné místo, kde se jmenuje předpona `/kam`; složka `app/kam` a `slug` v `project.ts` se musí jmenovat stejně).
@@ -64,7 +64,7 @@ adresáři, v repu nejsou. Porovnání s původní aplikací, která už v repu 
 - **Cachovaná stránka z „včerejška“** (hodiny prohlížeče posunuté o den): po načtení správné „Dnes“, včerejší události pryč,
   tečka čerstvosti zčervená, žádná chyba hydratace; u zpráv se stáří řídí hodinami prohlížeče.
 - **Počasí:** hodiny 12→24, přehrávání radaru, odkazy, legenda podle šířky, výpadek Open-Meteo a „Zkusit znovu“.
-- **Heslová brána** (produkční build, testovací heslo; **historické:** tehdy chránila celý web, dnes jen `/zpravy`, viz `../../README.md`): bez cookie 307 na `/prihlaseni` s `noindex` pro každou stránku včetně stránky
+- **Heslová brána** (produkční build, testovací heslo; **historické:** tehdy chránila celý web, dnes jen `/zpravy`, viz `../../../README.md`): bez cookie 307 na `/prihlaseni` s `noindex` pro každou stránku včetně stránky
   události a včetně předrenderovaných; chybné heslo = hláška a žádná cookie, správné = návrat na původní adresu s dotazem; cookie je
   `httpOnly`/`Lax`/30 dní a není to heslo; vymyšlená cookie neprojde; přesměrování mimo web (`//evil`, `https://evil`, `/\evil`) se
   zablokuje; po zahřátí cache stejná adresa bez cookie pořád přesměruje; bez `WEBSITE_PASSWORD` je zamčeno vše; se `SITE_ACCESS=public` (dnes `DISABLE_PASSWORD_GATE=1`)
