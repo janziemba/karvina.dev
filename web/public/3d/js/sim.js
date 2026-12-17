@@ -130,6 +130,22 @@ export class Router {
   }
 }
 
+// The roundabouts of a drive graph: short rings of one-way streets, each as the list of its edges in driving order (each ring once).
+export function roundaboutRings(g) {
+  const out1 = new Map(); for (const e of g.edges) if (e.oneway) { let l = out1.get(e.a); if (!l) out1.set(e.a, l = []); l.push(e); }
+  const rings = [], seen = new Set();
+  for (const e0 of g.edges) {
+    if (!e0.oneway || e0.L > 80) continue; const path = [e0]; let node = e0.b, tot = e0.L;
+    for (let k = 0; k < 8 && node !== e0.a; k++) {
+      const h = endT(path[path.length - 1], 1), nx = (out1.get(node) || []).filter((e) => e.L <= 80 && !path.includes(e)); if (!nx.length) break;
+      let best = nx[0], bc = -2; for (const e of nx) { const t = startT(e, 1), c = h[0] * t[0] + h[1] * t[1]; if (c > bc) { bc = c; best = e; } }
+      path.push(best); tot += best.L; node = best.b;
+    }
+    if (node === e0.a && path.length >= 3 && tot < 260) { const key = path.map((e) => e.i).sort((x, y) => x - y).join(','); if (!seen.has(key)) { seen.add(key); rings.push(path); } }
+  }
+  return rings;
+}
+
 // ---------------------------------------------------------------- traffic
 const TYPE_W = [8, 8, 7, 5, 3.5, 1.6, 1, 0.3, 0.25, 0.05, 0, 0, 0, 0, 0, 1, 1];
 const IDM = { car: [1.9, 2.6, 1.25], van: [1.6, 2.4, 1.35], truck: [0.9, 2.0, 1.7], bus: [1.0, 2.0, 1.6], moto: [2.8, 3.0, 1.0] };
@@ -212,17 +228,8 @@ export function signalPlan(g, F) {
   const deg = (nd) => (inc.get(nd) || []).length;
   const clusters = new Map(); for (let i = 0; i < n; i++) { const r = find(i); let c = clusters.get(r); if (!c) clusters.set(r, c = []); c.push(i); }
   // roundabouts: short rings of one-way streets
-  const out1 = new Map(); for (const e of g.edges) if (e.oneway) { let l = out1.get(e.a); if (!l) out1.set(e.a, l = []); l.push(e); }
   const ring = new Set();
-  for (const e0 of g.edges) {
-    if (!e0.oneway || e0.L > 80) continue; const path = [e0]; let node = e0.b, tot = e0.L;
-    for (let k = 0; k < 8 && node !== e0.a; k++) {
-      const h = endT(path[path.length - 1], 1), nx = (out1.get(node) || []).filter((e) => e.L <= 80 && !path.includes(e)); if (!nx.length) break;
-      let best = nx[0], bc = -2; for (const e of nx) { const t = startT(e, 1), c = h[0] * t[0] + h[1] * t[1]; if (c > bc) { bc = c; best = e; } }
-      path.push(best); tot += best.L; node = best.b;
-    }
-    if (node === e0.a && path.length >= 3 && tot < 260) for (const e of path) { ring.add(e.a); ring.add(e.b); }
-  }
+  for (const path of roundaboutRings(g)) for (const e of path) { ring.add(e.a); ring.add(e.b); }
   const seeds = [];
   for (const pts of clusters.values()) {
     let cx = 0, cz = 0; for (const i of pts) { cx += px(i); cz += pz(i); } cx /= pts.length; cz /= pts.length;

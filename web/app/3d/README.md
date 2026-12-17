@@ -92,3 +92,10 @@ Sníh na mapě (padající i ležící) se v automatickém režimu ukáže **jen
 - **Zdroj:** Open-Meteo.com, CC BY 4.0, jen nekomerční použití (uvedeno v „O modelu“); návštěvník tak posílá dotaz na api.open-meteo.com ze svého prohlížeče (jeho IP adresa jde tomu službě). Stejný limit a licence jako u `/pocasi`.
 - **Ověřeno** bezhlavým Chromiem s Open-Meteo nahrazeným testovací odpovědí (sněží, nic, sníh jen zítra v poledne, jen ležící, selhání, ruční chip) a jednou se skutečnou službou; vykreslování je tam tak pomalé (~2 s na snímek), že se ověřuje směr změny po pár snímcích, ne konečná bělost.
   **Neověřeno** na Vercelu a na skutečném telefonu.
+
+## Chodci a kruhové objezdy
+
+Chodci nechodí přes kruhový objezd. V datech jsou stezky, které vedou středním ostrůvkem nebo přímo přes jízdní pás okruhu, a chodci po nich šli. `js/roundabout.js` před stavbou grafu chodníků vyřadí každou stezku,
+která má bod uvnitř okruhu (osa jednosměrného okruhu: ostrůvek a vnitřní půlka vozovky); přechody na ramenech mimo okruh a chodník kolem dokola zůstávají. Okruhy najde `roundaboutRings()` v `sim.js`
+(stejný kód, který dřív jen sloužil k tomu, aby se křižovatka s kruhovým objezdem nedostala semafory). Naměřeno: 10 okruhů, vyřazeno 66 z 7 020 stezek, na zbylé síti (635 076 vzorků po metru) není uvnitř okruhu ani jeden bod.
+**Neřeší se:** chodec, který se dostane na okruh jinak než po stezce (hra: hráč chodí kudy chce), a stezky těsně u okruhu, které se vyřadily i s přechodem, pokud ten sám zasahuje dovnitř (u nejmenších okruhů).

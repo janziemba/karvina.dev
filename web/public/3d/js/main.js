@@ -36,7 +36,8 @@ import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
 import { Graph, Birds, Trains } from './life.js';
 import { Traffic, Parked, People, LiveBuses, DepotBuses, Plane, Overflight } from './actors.js';
 import { LiveTransit } from './live.js';
-import { activity, signalPlan, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
+import { activity, signalPlan, roundaboutRings, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
+import { walkAroundRings } from './roundabout.js';
 import { Controls } from './controls.js';
 import { Ortho } from './ortho.js';
 import { foliageTexture, needleTexture, detailTexture } from './textures.js';
@@ -326,7 +327,8 @@ async function init() {
   scene.add(city.structures);
   const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
   shared.plan = signalPlan(gDrive, F);
-  const gWalk = new Graph(G.walk, 'walk');
+  const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
+  const gWalk = new Graph(wr.graph, 'walk');
   city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
   // the city's traffic signs on their posts (data/city/signs.json)
   if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }

@@ -596,10 +596,10 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..7d1d5f8 100644
+index 3b05a23..adf43e9 100644
 --- a/js/main.js
 +++ b/js/main.js
-@@ -25,7 +25,13 @@ const GradeShader = {
+@@ -25,12 +25,19 @@ const GradeShader = {
  };
  import { AOPass } from './ao.js';
  import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
@@ -614,7 +614,14 @@ index 3b05a23..7d1d5f8 100644
  import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
  import { Graph, Birds, Trains } from './life.js';
  import { Traffic, Parked, People, LiveBuses, DepotBuses, Plane, Overflight } from './actors.js';
-@@ -51,7 +57,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
+ import { LiveTransit } from './live.js';
+-import { activity, signalPlan, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
++import { activity, signalPlan, roundaboutRings, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
++import { walkAroundRings } from './roundabout.js';
+ import { Controls } from './controls.js';
+ import { Ortho } from './ortho.js';
+ import { foliageTexture, needleTexture, detailTexture } from './textures.js';
+@@ -51,7 +58,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
  import { Crew } from './crew.js';
  import { TouchUI, touchDevice } from './touch.js';
  import { Humans } from './humans.js';
@@ -623,7 +630,7 @@ index 3b05a23..7d1d5f8 100644
  import { buildBoundaries } from './boundary.js';
  import { loadPanels } from './panels.js';
  import { Facade3D } from './facade3d.js';
-@@ -117,7 +123,7 @@ const S = {
+@@ -117,7 +124,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
    trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
@@ -632,7 +639,7 @@ index 3b05a23..7d1d5f8 100644
  };
  
  let composer, bloomPass, aoPass, gradePass;
-@@ -148,11 +154,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
+@@ -148,11 +155,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
  function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
    if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
    const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
@@ -646,7 +653,7 @@ index 3b05a23..7d1d5f8 100644
      part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
      part.frustumCulled = true; grp.add(part);
      if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
-@@ -275,10 +282,12 @@ async function init() {
+@@ -275,10 +283,12 @@ async function init() {
    const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -659,7 +666,7 @@ index 3b05a23..7d1d5f8 100644
    step('Načítám letecké snímky', 0.46);
    orthoOK = await orthoReady;
    step('Připravuji textury povrchů', 0.465);
-@@ -309,7 +318,7 @@ async function init() {
+@@ -309,7 +319,7 @@ async function init() {
    city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
    scene.add(city.trees.group);
    step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -668,9 +675,13 @@ index 3b05a23..7d1d5f8 100644
    scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
    // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
    try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
-@@ -319,12 +328,26 @@ async function init() {
+@@ -317,14 +327,29 @@ async function init() {
+   scene.add(city.structures);
+   const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
    shared.plan = signalPlan(gDrive, F);
-   const gWalk = new Graph(G.walk, 'walk');
+-  const gWalk = new Graph(G.walk, 'walk');
++  const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
++  const gWalk = new Graph(wr.graph, 'walk');
    city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
 +  // the city's traffic signs on their posts (data/city/signs.json)
 +  if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }
@@ -695,7 +706,7 @@ index 3b05a23..7d1d5f8 100644
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
    if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,12 +359,14 @@ async function init() {
+@@ -336,12 +361,14 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -710,7 +721,7 @@ index 3b05a23..7d1d5f8 100644
    // greens between the blocks of flats where children play out of school hours
    try { const ez = estateZones(B, shared.inside, gDrive); if (!shared.places) shared.places = { poi: [], zones: [] }; shared.places = { ...shared.places, zones: [...(shared.places.zones || []), ...ez] }; } catch (err) { console.error('estate greens failed', err); }
    peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);
-@@ -377,7 +402,7 @@ async function init() {
+@@ -377,7 +404,7 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
@@ -719,7 +730,7 @@ index 3b05a23..7d1d5f8 100644
    step('Hotovo', 1);
    // opening shot: glide in towards Masarykovo náměstí from high above
    camera.position.set(-1800, 1900, 2600);
-@@ -440,7 +465,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+@@ -440,7 +467,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
  function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
  
  // ---------------------------------------------------------------- UI
@@ -729,7 +740,7 @@ index 3b05a23..7d1d5f8 100644
  function setupUI(B, R, N) {
    const panel = $('panel');
    const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
-@@ -485,6 +511,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +513,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -738,7 +749,7 @@ index 3b05a23..7d1d5f8 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -511,7 +539,7 @@ function setupUI(B, R, N) {
+@@ -511,7 +541,7 @@ function setupUI(B, R, N) {
      else if (k === 'm') togglePanel();
      else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
    });
@@ -747,7 +758,7 @@ index 3b05a23..7d1d5f8 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -645,23 +673,13 @@ function flyToPlace(g) {
+@@ -645,23 +675,13 @@ function flyToPlace(g) {
  let transit = null, depot = null, bounds = null, townMap = null, radar = null;
  const radarLook = new THREE.Vector3();
  const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
@@ -772,7 +783,7 @@ index 3b05a23..7d1d5f8 100644
  }
  // ride along with a bus or train of the timetable
  function followTransit(id) {
-@@ -694,26 +712,10 @@ function updateLive() {
+@@ -694,26 +714,10 @@ function updateLive() {
      el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
    }
    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
@@ -800,7 +811,7 @@ index 3b05a23..7d1d5f8 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,14 +816,18 @@ function loop(now) {
+@@ -814,14 +818,18 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -821,7 +832,7 @@ index 3b05a23..7d1d5f8 100644
      env.setWeather(curWeatherName, envFirst);
    }
    curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
-@@ -876,7 +882,7 @@ function loop(now) {
+@@ -876,7 +884,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -830,7 +841,7 @@ index 3b05a23..7d1d5f8 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -995,6 +1001,8 @@ function loop(now) {
+@@ -995,6 +1003,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -839,7 +850,7 @@ index 3b05a23..7d1d5f8 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1025,7 @@ function loop(now) {
+@@ -1017,7 +1027,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);
@@ -939,6 +950,42 @@ index 0000000..53fb50b
 +    if (!r) return this.ok ? 'bez hlášení pro tento čas' : (this.error ? 'bez dat' : 'načítá se');
 +    return r.weather ? (r.weather === 'blizzard' ? 'sněží hustě' : 'sněží') : r.cover > 0 ? 'sníh leží, nesněží' : 'bez sněhu';
 +  }
++}
+diff --git a/js/roundabout.js b/js/roundabout.js
+new file mode 100644
+index 0000000..01f7d26
+--- /dev/null
++++ b/js/roundabout.js
+@@ -0,0 +1,30 @@
++// Nobody walks over a roundabout. The footway data has paths that cross the central island and the ring road (a path drawn
++// straight through, or a crossing of the ring itself); pedestrians followed them. Here the walking network is cleaned before
++// the graph is built: every footway that has a point inside a ring (the centre line of the one-way ring road, which takes in
++// the island and the inner half of the carriageway) is dropped. The crossings on the arms, outside the ring, and the
++// pavement round the outside stay. Ring polygons come from sim.js roundaboutRings.
++// walk: the raw walking graph (data/graphs.json 'walk': nodes, edges [a, b, delta-coded points, ...]); rings: roundaboutRings(drive graph);
++// dec: city.js dec (the delta decoding). Returns the cleaned graph and how many footways went.
++export function walkAroundRings(walk, rings, dec) {
++  const polys = rings.map((path) => {
++    const pts = []; for (const e of path) for (let k = 0; k < e.pts.length; k += 2) pts.push(e.pts[k], e.pts[k + 1]);
++    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]); z0 = Math.min(z0, pts[k + 1]); z1 = Math.max(z1, pts[k + 1]); }
++    return { pts, x0, x1, z0, z1 };
++  });
++  const inside = (P, x, z) => {
++    if (x < P.x0 || x > P.x1 || z < P.z0 || z > P.z1) return false;
++    const p = P.pts; let c = false;
++    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c;
++    return c;
++  };
++  let dropped = 0; const kept = [];
++  for (const e of walk.edges) {
++    const p = dec(e[2]); let hit = false;
++    for (let k = 0; k + 1 < p.length / 2 && !hit; k++) {
++      const ax = p[2 * k], az = p[2 * k + 1], bx = p[2 * k + 2], bz = p[2 * k + 3], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L));      // (a point every metre or less)
++      for (let q = 0; q <= n && !hit; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; for (const P of polys) if (inside(P, x, z)) { hit = true; break; } }
++    }
++    if (hit) dropped++; else kept.push(e);
++  }
++  return { graph: dropped ? { ...walk, edges: kept } : walk, dropped, rings: polys.length };
 +}
 diff --git a/js/signs.js b/js/signs.js
 new file mode 100644
@@ -1199,10 +1246,52 @@ index 0000000..714b399
 +  return out;
 +}
 diff --git a/js/sim.js b/js/sim.js
-index f7ac516..f936658 100644
+index f7ac516..be00de1 100644
 --- a/js/sim.js
 +++ b/js/sim.js
-@@ -287,8 +287,9 @@ export function signalPlan(g, F) {
+@@ -130,6 +130,22 @@ export class Router {
+   }
+ }
+ 
++// The roundabouts of a drive graph: short rings of one-way streets, each as the list of its edges in driving order (each ring once).
++export function roundaboutRings(g) {
++  const out1 = new Map(); for (const e of g.edges) if (e.oneway) { let l = out1.get(e.a); if (!l) out1.set(e.a, l = []); l.push(e); }
++  const rings = [], seen = new Set();
++  for (const e0 of g.edges) {
++    if (!e0.oneway || e0.L > 80) continue; const path = [e0]; let node = e0.b, tot = e0.L;
++    for (let k = 0; k < 8 && node !== e0.a; k++) {
++      const h = endT(path[path.length - 1], 1), nx = (out1.get(node) || []).filter((e) => e.L <= 80 && !path.includes(e)); if (!nx.length) break;
++      let best = nx[0], bc = -2; for (const e of nx) { const t = startT(e, 1), c = h[0] * t[0] + h[1] * t[1]; if (c > bc) { bc = c; best = e; } }
++      path.push(best); tot += best.L; node = best.b;
++    }
++    if (node === e0.a && path.length >= 3 && tot < 260) { const key = path.map((e) => e.i).sort((x, y) => x - y).join(','); if (!seen.has(key)) { seen.add(key); rings.push(path); } }
++  }
++  return rings;
++}
++
+ // ---------------------------------------------------------------- traffic
+ const TYPE_W = [8, 8, 7, 5, 3.5, 1.6, 1, 0.3, 0.25, 0.05, 0, 0, 0, 0, 0, 1, 1];
+ const IDM = { car: [1.9, 2.6, 1.25], van: [1.6, 2.4, 1.35], truck: [0.9, 2.0, 1.7], bus: [1.0, 2.0, 1.6], moto: [2.8, 3.0, 1.0] };
+@@ -212,17 +228,8 @@ export function signalPlan(g, F) {
+   const deg = (nd) => (inc.get(nd) || []).length;
+   const clusters = new Map(); for (let i = 0; i < n; i++) { const r = find(i); let c = clusters.get(r); if (!c) clusters.set(r, c = []); c.push(i); }
+   // roundabouts: short rings of one-way streets
+-  const out1 = new Map(); for (const e of g.edges) if (e.oneway) { let l = out1.get(e.a); if (!l) out1.set(e.a, l = []); l.push(e); }
+   const ring = new Set();
+-  for (const e0 of g.edges) {
+-    if (!e0.oneway || e0.L > 80) continue; const path = [e0]; let node = e0.b, tot = e0.L;
+-    for (let k = 0; k < 8 && node !== e0.a; k++) {
+-      const h = endT(path[path.length - 1], 1), nx = (out1.get(node) || []).filter((e) => e.L <= 80 && !path.includes(e)); if (!nx.length) break;
+-      let best = nx[0], bc = -2; for (const e of nx) { const t = startT(e, 1), c = h[0] * t[0] + h[1] * t[1]; if (c > bc) { bc = c; best = e; } }
+-      path.push(best); tot += best.L; node = best.b;
+-    }
+-    if (node === e0.a && path.length >= 3 && tot < 260) for (const e of path) { ring.add(e.a); ring.add(e.b); }
+-  }
++  for (const path of roundaboutRings(g)) for (const e of path) { ring.add(e.a); ring.add(e.b); }
+   const seeds = [];
+   for (const pts of clusters.values()) {
+     let cx = 0, cz = 0; for (const i of pts) { cx += px(i); cz += pz(i); } cx /= pts.length; cz /= pts.length;
+@@ -287,8 +294,9 @@ export function signalPlan(g, F) {
  export class TrafficSim {
    constructor(g, models, max, F, shared, extraBus = 0, extraPark = 0) {
      this.g = g; this.models = models; this.max = max; this.shared = shared; shared.gDrive = g; this.active = 0; this.o = {}; this.rr = 0; this.time = 0; this.tt = null;
@@ -1214,7 +1303,7 @@ index f7ac516..f936658 100644
      for (const e of g.edges) { e.cross = []; e.sig = []; e.stops = []; }
      // pedestrian crossings, traffic lights and bus stops along the edges
      shared.cross = []; const C = F.crossings || [];
-@@ -471,7 +472,7 @@ export class TrafficSim {
+@@ -471,7 +479,7 @@ export class TrafficSim {
        if (Math.hypot(px - cam.x, pz - cam.z) < minDist) continue;
        const es = g.edgesNear(px, pz, 160); if (!es.length) continue;
        const heavy = c.cls === 'bus' || c.cls === 'truck';
@@ -1223,7 +1312,7 @@ index f7ac516..f936658 100644
        let tw = 0; for (const e of es) tw += (no(e) ? 0 : TYPE_W[e.type] || 0) * e.L; if (tw <= 0) continue;
        let x = R() * tw, e = null; for (const q of es) { x -= (no(q) ? 0 : TYPE_W[q.type] || 0) * q.L; if (x <= 0) { e = q; break; } } if (!e) continue;
        const dir = e.oneway ? 1 : (R() < 0.5 ? 1 : -1), s = R() * e.L * 0.8;
-@@ -686,8 +687,9 @@ export class TrafficSim {
+@@ -686,8 +694,9 @@ export class TrafficSim {
      }
      // trees stop it like a wall. Signs and traffic lights hold against a slow push and break off at speed; bins and
      // containers are loose: they take their share of the blow and roll away, the small ones fall over when hit hard
@@ -1235,7 +1324,7 @@ index f7ac516..f936658 100644
          const round = (px, pz, r, p) => {
            if (p && p.down) return;                                              // lying flat: the car goes over it
            const dx = px - nx, dz = pz - nz, lf = dx * hx + dz * hz, ls = dx * hz - dz * hx, cf = clamp(lf, -hl, hl), cs = clamp(ls, -hw, hw), ef = lf - cf, es = ls - cs, d2 = ef * ef + es * es; if (d2 >= r * r) return;
-@@ -695,9 +697,11 @@ export class TrafficSim {
+@@ -695,9 +704,11 @@ export class TrafficSim {
            const ax = a * hx + b * hz, az = a * hz - b * hx;
            if (!p) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
            const b0 = bang, vn = -((c.vx - p.vx) * ax + (c.vz - p.vz) * az), soft = clamp(p.m / 260, 0.15, 0.6);
@@ -1248,7 +1337,7 @@ index f7ac516..f936658 100644
            }
            const j = blow(px, pz, ax, az, p.vx, p.vz, p.m, 0.25), k = j * mA / p.m; bang = Math.max(b0, (p.down && p.kind === 'pole' ? vn : bang) * soft);
            if (j > 0) { p.vx -= ax * k; p.vz -= az * k; p.om += (Math.random() - 0.5) * Math.min(3, k * 0.5);
-@@ -709,6 +713,7 @@ export class TrafficSim {
+@@ -709,6 +720,7 @@ export class TrafficSim {
          const gx0 = Math.floor((nx - hl - 1) / 8), gx1 = Math.floor((nx + hl + 1) / 8), gz0 = Math.floor((nz - hl - 1) / 8), gz1 = Math.floor((nz + hl + 1) / 8);
          for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const key = gx * 8192 + gz;
            const lt = TG && TG.get(key); if (lt) for (let q = 0; q < lt.length; q += 2) round(lt[q], lt[q + 1], 0.32, null);
