@@ -426,7 +426,7 @@ async function init() {
 let menuOpen = false, hintTimer = 0;
 const MAP_HINT = 'Tažením posouváte mapu · kolečkem nebo štípnutím přibližujete · pravé tlačítko (dva prsty) otáčí a naklání · dvojklik přiblíží';
 function showStartMenu() {
-  menuOpen = true; $('startMenu').hidden = false; document.body.classList.add('menuOn');
+  menuOpen = true; $('startMenu').hidden = false; document.body.classList.add('menuOn'); $('hint').style.opacity = 0;
   if (viewMode !== 'orbit') setViewMode('orbit');
   const c = controls; c.anim = null; c.target.set(0, 0, 0); c.dist = 520; c.el = 0.85;       // (it turns slowly behind the menu: the loop)
 }

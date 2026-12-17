@@ -112,7 +112,7 @@ function humanDepth(map, bones, rag, F) {
 // kinds: m / f adults, mk / fk children, police m/f, fire; the player's own figure
 const POOLS = { f: [], m: [], fk: [], mk: [], copm: [], copf: [], fire: [] };      // filled from the manifest (kind of each avatar)
 const ME = 'Male_Adult_06';
-// 99 in 100 people in Karviná are white (the user's figure, which is what the census says): the avatars of the other looks have a weight of RARE_W, which gives
+// 99 in 100 people in Karviná are white (the owner's figure; not checked against a census): the avatars of the other looks have a weight of RARE_W, which gives
 // about 1 % of the figures (measured: 5.5 % with 0.1; see README). The weight is for the pick among a kind of person (men, women, boys, girls).
 const RARE_W = 0.017;
 // Most people in Karviná are of Central European looks: the avatars of other looks (East Asian, Middle Eastern, Black) are
@@ -125,18 +125,19 @@ const hash = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Mat
 // snow nobody in LIGHT is chosen, in the heat nobody in WARM (setWeather); the crews and the children's pool without enough choice keep theirs.
 const LIGHT = new Set(['Male_Adult_01', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Female_Adult_03', 'Female_Adult_08', 'Female_Adult_12', 'Female_Adult_13', 'Female_Adult_17', 'Male_Child_02']);
 const WARM = new Set(['Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Female_Adult_04', 'Female_Adult_07', 'Female_Adult_09']);
-const dressOk = (id, wx) => wx === 0 ? !LIGHT.has(id) : wx === 2 ? !WARM.has(id) : true;      // wx: 0 cold or snow, 1 mild, 2 hot
+const dressOk = (id, wx) => !((wx & 1) && LIGHT.has(id)) && !((wx & 2) && WARM.has(id));      // wx bits: 1 = no light clothes (under 16 C or snow), 2 = no warm ones (from 20 C); bit 4 = cold (under 6 C or snow): jackets more likely
 // ---------------------------------------------------------------- carried things
 // Some people carry a backpack, a handbag, a shopping bag or (rarely) a box. The things ride on the bones: the bone texture holds, for each frame of each
 // clip, a 3x4 matrix per bone that takes a point of the bind pose to where the animation has it, so a thing placed in the bind pose
 // (model x bone matrix x its place) goes with the torso (backpack, handbag, box) or swings with the hand (shopping bag). Only for the
-// figures near the camera (the high detail) walking, standing, running or walking a dog.
+// figures within 220 m of the camera walking, standing, running or walking a dog (the player's own figure carries nothing).
 let H2F = null;
 const half = (u) => { if (!H2F) { H2F = new Float32Array(65536); for (let h = 0; h < 65536; h++) { const e = (h >> 10) & 31, m = h & 1023, sg = h & 32768 ? -1 : 1; H2F[h] = e === 0 ? sg * m * 5.960464477539063e-8 : e === 31 ? (m ? NaN : sg * Infinity) : sg * Math.pow(2, e - 15) * (1 + m / 1024); } } return H2F[u]; };
 const CARRY_MODES = new Set([0, 1, 2, 7]);
-const CARRY_CAP = 48;
+const CARRY_CAP = 160, CARRY_R2 = 220 * 220;
 // who carries what: by the figure's number (fixed), women a handbag or a shopping bag or a backpack, men a backpack, a shopping bag or (1.5 in 100) a box, children a school bag
 function carryOf(A, seed) {
+  if (A.id === ME) return null;
   const r = hash(seed * 17 + 3), k = A.kind;
   if (k === 'fk' || k === 'mk') return r < 0.3 ? 'pack' : null;
   if (k === 'f') return r < 0.26 ? 'hand' : r < 0.36 ? 'shop' : r < 0.44 ? 'pack' : null;
@@ -225,13 +226,14 @@ export class Humans {
   // the avatar of a person (fixed once chosen); null: none yet (still loading) or none for that kind of person
   // the weather the people are dressed for: temp in °C, snow 0..1 (a little hysteresis, so that nobody flips about a threshold)
   setWeather(temp, snow) {
-    const w = this.wx === undefined ? 1 : this.wx;
-    this.wx = snow > 0.15 || temp < (w === 0 ? 8 : 6) ? 0 : temp >= (w === 2 ? 20 : 22) ? 2 : 1;
+    const w = this.wx === undefined ? 0 : this.wx;
+    const noLight = snow > 0.15 || temp < ((w & 1) ? 17 : 16), noWarm = temp >= ((w & 2) ? 19 : 20), cold = snow > 0.15 || temp < ((w & 4) ? 8 : 6);
+    this.wx = (noLight ? 1 : 0) | (noWarm ? 2 : 0) | (cold ? 4 : 0);
   }
   // a figure that is no longer dressed for the weather is changed only where nobody sees it change: far from the camera (or the camera high up)
   canSwap(p) { const c = this.cam; return !this.ragGet(p) && (!c || c.y > 150 || (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > 3025); }
   avatarOf(p) {
-    const wx = this.wx === undefined ? 1 : this.wx;
+    const wx = this.wx === undefined ? 0 : this.wx;
     if (p.rbA !== undefined) {
       if (!p.rbA) return null;
       if (p.rbW === wx || dressOk(p.rbA, wx)) { p.rbW = wx; return this.byId[p.rbA] || null; }
@@ -244,8 +246,9 @@ export class Humans {
     else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
     if (!pool || !pool.length) return null;
     if (!t.crew) { const ok = pool.filter((id) => dressOk(id, wx)); if (ok.length) pool = ok; }                    // (dressed for the weather)
-    let tw = 0; for (const id of pool) tw += weightOf(id);
-    let x = hash(p.i * 7 + (p.gen || 0)) * tw, k = 0; for (; k < pool.length - 1; k++) { x -= weightOf(pool[k]); if (x <= 0) break; }
+    const wt = (id) => weightOf(id) * ((wx & 4) && WARM.has(id) ? 2.5 : 1);
+    let tw = 0; for (const id of pool) tw += wt(id);
+    let x = hash(p.i * 7 + (p.gen || 0)) * tw, k = 0; for (; k < pool.length - 1; k++) { x -= wt(pool[k]); if (x <= 0) break; }
     const mate = p.buddy && p.buddy.rbA; if (mate && pool[k] === mate && pool.length > 1) { let j = k; do { j = (j + 1) % pool.length; } while (j !== k && RARE.has(pool[j])); k = j; }     // no twins walking together
     const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; p.rbW = wx; return this.byId[id];
   }
@@ -314,7 +317,7 @@ export class Humans {
     this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
     _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
     mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, 0], i * 4);
-    if (near && CARRY_MODES.has(mode) && !umb) this.carryDraw(A, seed, c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, _m);
+    if (CARRY_MODES.has(mode) && !umb && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
     if (near) A.nh++; else A.nl++;
     return true;
   }

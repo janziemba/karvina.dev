@@ -6,11 +6,12 @@
 // walk: the raw walking graph (data/graphs.json 'walk': nodes, edges [a, b, delta-coded points, ...]); rings: roundaboutRings(drive graph);
 // dec: city.js dec (the delta decoding). Returns the cleaned graph and how many footways went.
 export function walkAroundRings(walk, rings, dec) {
+  const roundness = (pts) => { let a = 0, per = 0; for (let i = 0; i < pts.length; i += 2) { const j = (i + 2) % pts.length; a += pts[i] * pts[j + 1] - pts[j] * pts[i + 1]; per += Math.hypot(pts[j] - pts[i], pts[j + 1] - pts[i + 1]); } return per > 0 ? 4 * Math.PI * (Math.abs(a) / 2) / (per * per) : 0; };
   const polys = rings.map((path) => {
     const pts = []; for (const e of path) for (let k = 0; k < e.pts.length; k += 2) pts.push(e.pts[k], e.pts[k + 1]);
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]); z0 = Math.min(z0, pts[k + 1]); z1 = Math.max(z1, pts[k + 1]); }
-    return { pts, x0, x1, z0, z1 };
-  });
+    return { pts, x0, x1, z0, z1, round: roundness(pts) };
+  }).filter((P) => P.round >= 0.8);       // (only a ring that is round: a ring with a detour in it (0.61 near the Olše) is not one roundabout)
   const inside = (P, x, z) => {
     if (x < P.x0 || x > P.x1 || z < P.z0 || z > P.z1) return false;
     const p = P.pts; let c = false;
