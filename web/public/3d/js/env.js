@@ -60,6 +60,7 @@ export function temperatureAt(month, day, hours, w) {
   return t;
 }
 // snow cover estimated from the last days of simulated weather
+// (not used by the map any more - it shows snow only as the real weather reports it, see realweather.js; real.js, the local page, still calls this)
 export function climateSnowCover(year, month, day) {
   let cover = 0;
   for (let k = 6; k >= 0; k--) {
@@ -323,9 +324,14 @@ export class Environment {
     if (w.rain > 0.05) this.wet = Math.min(1, this.wet + w.rain * dt * 0.08);
     else this.wet = Math.max(0, this.wet - simDt * 0.00012 * (1 + 2 * (1 - w.cloud)));
     // snow cover
-    let snowTarget = opts.snowMode === 'auto' ? opts.climateSnow : opts.snowManual;
-    if (opts.snowMode === 'auto' && w.snow > 0.2) snowTarget = Math.max(snowTarget, 0.55 + 0.4 * w.snow);
-    if (opts.snowMode === 'auto' && opts.temp > 4) snowTarget = Math.min(snowTarget, 0.1);
+    // (automatic: the snow lying in the real report - opts.reportSnow, 0 without one - and, while it snows, a layer building up;
+    // there is no season-based snow and no temperature cap: what the report says is shown)
+    // (a snow weather picked by hand builds a thicker layer than snow from the report; in the automatic weather it builds only while the report says it snows)
+    let snowTarget = opts.snowMode === 'auto' ? opts.reportSnow : opts.snowManual;
+    if (opts.snowMode === 'auto' && w.snow > 0.2) {
+      if (!opts.weatherAuto) snowTarget = Math.max(snowTarget, 0.55 + 0.4 * w.snow);
+      else if (opts.reportFalling) snowTarget = Math.max(snowTarget, 0.25 + 0.3 * w.snow);
+    }
     this.snowCover += (snowTarget - this.snowCover) * (1 - Math.exp(-dt * (opts.snowMode === 'auto' ? 0.08 : 1.5)));
     U.uSnow.value = this.snowCover;
     U.uWet.value = Math.min(1, this.wet * (1 - this.snowCover * 0.7));

@@ -42,7 +42,7 @@ uvádí zdroj (O modelu → „mapový portál Statutárního města Karviná“
   ve kterých model žádná neměl; 720 ploch, asi 6 160 míst) a `lamps.json` (5 657 stožárů i s výškou) a `signs.json` (4 161 dopravních značek na 3 143 sloupcích). Odpovědi cachuje 12 hodin v tmp (město nezatěžovat
   opakovaným stahováním), neúplnou odpověď (timeout, špatný JSON, příliš málo prvků) nepřijme a výrazně menší výsledek proti stávajícímu souboru odmítne (`--force`).
   Postup: `node app/3d/gis-city.mjs` → `python3 vytvor-web.py` (v `Karvina-3D`) → `node app/3d/update.mjs` → commit. Obnova stačí třeba jednou za čtvrt roku.
-- **Změny v kódu stránky se dělají ve zdrojové složce `~/Downloads/Karvina-3D/js`**, ne v `public/3d` (to přepíše `update.mjs`). Zdrojová složka není v gitu a aktualizace tarem (viz její NOTES.md) by úpravy potichu zahodila: **`karvina-3d-source.patch`** je rozdíl všech úprav z 2026-12-14 proti původním `js/` a `index.html` (`cd ~/Downloads/Karvina-3D && git apply -p1 <cesta>/karvina-3d-source.patch` je znovu použije na čistou složku; nové moduly jsou v něm celé). Po další změně v `Karvina-3D` patch obnovit. Nové jsou `js/citydata.js` (načte
+- **Změny v kódu stránky se dělají ve zdrojové složce `~/Downloads/Karvina-3D/js`**, ne v `public/3d` (to přepíše `update.mjs`). Zdrojová složka není v gitu a aktualizace tarem (viz její NOTES.md) by úpravy potichu zahodila: **`karvina-3d-source.patch`** je rozdíl všech úprav (2026-12-14 a sníh z 2026-12-17) proti původním `js/` a `index.html` (`cd ~/Downloads/Karvina-3D && git apply -p1 <cesta>/karvina-3d-source.patch` je znovu použije na čistou složku; nové moduly jsou v něm celé). Po další změně v `Karvina-3D` patch obnovit. Nové jsou `js/citydata.js` (načte
   `data/city/*` a sloučí je s daty modelu; chybějící soubor = chování jako dřív), `js/containermarks.js` (tečky na stáních, chip „Kontejnery“) a `js/closures.js`
   (uzavírky). Hák je v `main.js`, drobné úpravy v `city.js` (`buildLamps` s výškou a druhem lampy), `furniture.js` (skutečné kontejnery místo odhadnutých
   řad u paneláků, tam kde město stání eviduje) a `sim.js` (zavřená ulice je pro auta 60× dražší a nespawnuje se na ní).
@@ -78,3 +78,18 @@ uvádí zdroj (O modelu → „mapový portál Statutárního města Karviná“
   `sirens.glass`), rám drží do asi 7,5 m/s a pak se celá zastávka převrátí po směru nárazu (změřeno: při ~7 m/s sklo praskne a rám auto zastaví, při ~11 m/s i spadne). **Sloupek zastávky bez přístřešku** padá jako značka. Zastávky ani lavičky se po načtení stránky
   samy nespraví. **Pistole:** zásah dřív volal `knock(…, 1.6)`, což je 6,3 m/s, nad hranicí 4,5 m/s, takže se spustil ragdoll „srážka autem“ (nohy zametené, tělo vyhozené) a postava odletěla. Nový druh `shot` předá tělu jen 1,2 m/s, hrudník o málo dozadu,
   nohy skoro nic a nic nezvedne: postava se zhroutí na místě (změřeno: posun 0,02–0,18 m místo 0,8–1 m za stejnou dobu).
+
+## Sníh podle skutečného počasí
+
+Sníh na mapě (padající i ležící) se v automatickém režimu ukáže **jen tehdy, když ho skutečné počasí v Karviné hlásí**; z ročního období se už nehádá.
+
+- **`js/realweather.js`** se při startu (a pak každých 20 minut) zeptá Open-Meteo přímo z prohlížeče, stejně jako stránka `/pocasi` (bez klíče, CORS otevřený): hodinové `snowfall`, `snow_depth` a `weather_code`
+  pro Karvinou, 2 dny zpět a 7 dní dopředu. **Sněží**, když je kód sněhový (71–77, 85, 86) nebo v hodině napadlo něco (`snowfall` > 0); od kódu 75/86 nebo 1,5 cm/h je to „Husté sněžení“.
+  **Sníh leží** podle `snow_depth` (od půl centimetru tenká vrstva, kolem 14 cm zavřená). Pro simulovaný čas se bere nejbližší hodina hlášení.
+- **Co znamená „bez sněhu“:** chybí hlášení (ještě se nenačetlo, požadavek selhal, odpověď je starší než 3 hodiny) nebo je simulovaný čas mimo rozsah hlášení (dál než 2 dny zpět a 7 dopředu): sníh není.
+  Klimatický odhad (`climateWeather` dřív občas vybral „sníh“, `climateSnowCover` z toho spočítal pokrývku) už sníh nedělá: vybrané „sněžení“ se mění na „zataženo“. `climateSnowCover` zůstává v `env.js` jen pro lokální `real.js`.
+- **Ruční volby zůstávají:** chip počasí „Sněžení“ a posuvník Sníh (tlačítko „Sníh automaticky“ se vrací k hlášení). Popisek vedle posuvníku ukazuje, co hlášení říká („sněží“, „sníh leží, nesněží“, „bez sněhu“, „bez dat“).
+- **Teplota** (`temperatureAt`) zůstává modelová; strop pokrývky při simulovaných 4 °C a víc se zrušil (jinak by skutečný sníh za mírné simulované odpoledne zmizel).
+- **Zdroj:** Open-Meteo.com, CC BY 4.0, jen nekomerční použití (uvedeno v „O modelu“); návštěvník tak posílá dotaz na api.open-meteo.com ze svého prohlížeče (jeho IP adresa jde tomu službě). Stejný limit a licence jako u `/pocasi`.
+- **Ověřeno** bezhlavým Chromiem s Open-Meteo nahrazeným testovací odpovědí (sněží, nic, sníh jen zítra v poledne, jen ležící, selhání, ruční chip) a jednou se skutečnou službou; vykreslování je tam tak pomalé (~2 s na snímek), že se ověřuje směr změny po pár snímcích, ne konečná bělost.
+  **Neověřeno** na Vercelu a na skutečném telefonu.

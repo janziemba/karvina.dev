@@ -30,7 +30,8 @@ import { Closures } from './closures.js';
 import { ContainerMarks } from './containermarks.js';
 import { buildSigns } from './signs.js';
 import { buildLampProps } from './lampprops.js';
-import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
+import { Environment, WEATHER, climateWeather, temperatureAt, applySeason } from './env.js';
+import { RealWeather } from './realweather.js';
 import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
 import { Graph, Birds, Trains } from './life.js';
 import { Traffic, Parked, People, LiveBuses, DepotBuses, Plane, Overflight } from './actors.js';
@@ -401,7 +402,7 @@ async function init() {
   setupUI(B, R, N);
   setupLabels();
   setupLive();
-  window.__k = { get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
+  window.__k = { real, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
   step('Hotovo', 1);
   // opening shot: glide in towards Masarykovo náměstí from high above
   camera.position.set(-1800, 1900, 2600);
@@ -464,7 +465,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); 
 function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
 
 // ---------------------------------------------------------------- UI
-let curWeatherName = 'cloudy', curTemp = 5, climateSnow = 0, lastDayKey = '', lastSlot = -1;
+let curWeatherName = 'cloudy', curTemp = 5, lastDayKey = '', lastSlot = -1, reportSnow = 0, reportFalling = false;
+const real = new RealWeather();                  // what the real weather says about snow: the only source of snow in the automatic modes
 function setupUI(B, R, N) {
   const panel = $('panel');
   const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
@@ -537,7 +539,7 @@ function setupUI(B, R, N) {
     else if (k === 'm') togglePanel();
     else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
   });
-  setSpeed(1); setWeather('auto');
+  setSpeed(1); setWeather('auto'); real.start();
 }
 const SPEEDS = [0, 1, 60, 600, 3600];
 function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
@@ -840,14 +842,18 @@ function loop(now) {
   if (dayKey !== lastDayKey) {
     lastDayKey = dayKey;
     applySeason(U, dayOfYear(L.year, L.month, L.day));
-    climateSnow = climateSnowCover(L.year, L.month, L.day);
     $('date').value = `${L.year}-${pad(L.month + 1)}-${pad(L.day)}`;
     $('seasonTxt').textContent = seasonName(dayOfYear(L.year, L.month, L.day));
   }
-  const slot = Math.floor(L.hours / 8) + L.day * 3;
+  // snow only as the real weather reports it (see realweather.js); null = no report for this moment = no snow
+  const rep = real.at(S.simUtc);
+  reportSnow = rep ? rep.cover : 0; reportFalling = !!(rep && rep.weather);
+  const slot = `${L.year}-${L.month}-${L.day}/${Math.floor(L.hours / 8)}/${rep ? rep.weather || '-' : 'x'}`;      // (a new report for the hour picks the weather again)
   if (S.weatherMode === 'auto' && slot !== lastSlot) {
     lastSlot = slot;
     curWeatherName = climateWeather(L.year, L.month, L.day, L.hours);
+    if (curWeatherName === 'snow' || curWeatherName === 'blizzard') curWeatherName = 'overcast';      // the climate does not snow
+    if (rep && rep.weather) curWeatherName = rep.weather;
     env.setWeather(curWeatherName, envFirst);
   }
   curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
@@ -902,7 +908,7 @@ function loop(now) {
   const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
   camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
   env.update(dt, S.simUtc, camera, {
-    timeScale: S.paused ? 0 : S.timeScale, snowMode: S.snowMode, snowManual: S.snowManual, climateSnow,
+    timeScale: S.paused ? 0 : S.timeScale, snowMode: S.snowMode, snowManual: S.snowManual, reportSnow, reportFalling, weatherAuto: S.weatherMode === 'auto',
     temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
   });
   envFirst = false;
@@ -1045,7 +1051,7 @@ function loop(now) {
     else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
     if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
     $('todV').textContent = fmtTime(L.hours);
-    if (S.snowMode === 'auto') $('snow').value = env.snowCover.toFixed(2);
+    if (S.snowMode === 'auto') { $('snow').value = env.snowCover.toFixed(2); const d = 'auto · ' + real.describe(S.simUtc); if ($('snowV').textContent !== d) $('snowV').textContent = d; }
     const d = new THREE.Vector3(); camera.getWorldDirection(d);
     $('needle').setAttribute('transform', `rotate(${(Math.atan2(d.x, -d.z) * -180 / Math.PI).toFixed(1)})`);
     if (S.stats) { const info = renderer.info; $('stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${info.render.calls} vykreslení · ${(info.render.triangles / 1e6).toFixed(2)} mil. trojúhelníků · ${traffic.active} aut · ${peds.active} lidí · ${birds.count} ptáků${dynScale < 1 ? ` · rozlišení ${Math.round(dynScale * 100)} %` : ''}`; }

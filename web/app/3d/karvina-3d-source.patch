@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index 4591a2d..b85652e 100644
+index 4591a2d..932fdb6 100644
 --- a/index.html
 +++ b/index.html
 @@ -68,7 +68,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
@@ -27,6 +27,15 @@ index 4591a2d..b85652e 100644
  .lrow:hover{background:rgba(255,255,255,.08)}.loff{color:#9fb0bb;border-top:1px solid rgba(255,255,255,.12)}.lrow b{display:inline-block;min-width:44px}.lrow i{font-style:normal;color:#9fb0bb}.lrow.late span{color:#ffb35c}
  .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.5);will-change:transform;padding-bottom:6px}
  .lbl.big{font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#f4f1e8}
+@@ -169,7 +178,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+       <div class="chips" id="weathers"></div>
+       <div class="row"><label for="snow">Sníh</label><input type="range" id="snow" min="0" max="1" step="0.01"><span class="val" id="snowV">auto</span></div>
+       <div class="row"><button class="btn" id="bSnowAuto">Sníh automaticky</button></div>
+-      <p class="small">Automatické počasí se odvozuje z obvyklého podnebí Karviné pro dané datum a hodinu; není to živá předpověď.</p>
++      <p class="small">Automatické počasí se odvozuje z obvyklého podnebí Karviné pro dané datum a hodinu, <b>sníh</b> (padající i ležící) se ale v automatickém režimu ukáže jen tehdy, když ho skutečné počasí v Karviné hlásí (předpověď Open-Meteo na týden dopředu a dva dny zpět). Bez hlášení, bez spojení nebo mimo ten rozsah sníh není; ručně ho nastavíte posuvníkem nebo volbou počasí.</p>
+     </div>
+ 
+     <div class="sec"><h3>Život</h3>
 @@ -180,7 +189,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      </div>
  
@@ -36,15 +45,16 @@ index 4591a2d..b85652e 100644
      </div>
  
      <div class="sec"><h3>Kvalita</h3>
-@@ -195,6 +204,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -195,6 +204,8 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      <div class="sec"><h3>O modelu</h3>
        <p class="small" id="about"></p>
        <p class="small">Mapová data © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, licence ODbL. Letecké snímky © <a href="https://geoportal.cuzk.cz">ČÚZK</a> (Ortofoto ČR), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, pokud jsou součástí. Hranice města a městských částí: registr RÚIAN © ČÚZK (CC BY 4.0); části obce v registru nemají vlastní plochy, jsou složené ze základních sídelních jednotek podle adres budov. Textury povrchů a skeny listů z <a href="https://ambientcg.com">ambientCG</a> (CC0), místy z <a href="https://polyhaven.com">Poly Haven</a> (CC0). Obrázky stromů ze <a href="https://github.com/StrandedKitty/streets-gl">Streets GL</a> (licence MIT); holé zimní stromy a koruny jsou generované. Povrchy fasád z ambientCG (CC0). Jízdní řády autobusů a vlaků: celostátní informační systém CIS JŘ, jako GTFS z <a href="https://github.com/tangero/jizdni-rady-czech-republic">jizdni-rady-czech-republic</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), přenesené na ulice a koleje modelu; autobusy a vlaky podle nich jezdí, jízdní řád platí do 12. prosince 2026 (ostatní dny jedou podle běžného týdne tohoto řádu). Fasády zámku Fryštát, fary, domů na Masarykově náměstí 3 a 4, domu u radnice, Lottyhausu a hlavního nádraží jsou nakreslené (okna, římsy, pilastry, šambrány, portály, hodiny) podle fotografií z <a href="https://commons.wikimedia.org/wiki/Category:Karvin%C3%A1">Wikimedia Commons</a>: zámek, fara, Masarykovo náměstí 3 a dům u radnice od autora Michal Klajban, nádraží od autora ŠJů (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), Masarykovo náměstí 4 od autora Marcin Konsek a Lottyhaus od autora Hons084 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); fotografie samotné v modelu nejsou, seznam s odkazy je v data/facades.json. Stejně jsou nakreslená i průčelí dalších 18 domů kolem Masarykova náměstí včetně radnice (věž radnice je upravená podle týchž fotografií) podle fotografií z Commons od autorů Hellooo (volné dílo), Ikcur, Marcin Konsek a Txllxt TxllxT (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) a Michal Klajban (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), domy jsou přiřazené podle adresních bodů z OSM; která fotografie patří ke kterému domu, je v data/photos.json; barvy stěn a střech asi 80 dalších budov byly změřeny na fotografiích z Commons. Fasády většiny paneláků jsou nakreslené (barvy, okenní pole, velikosti a rozteče oken) podle čtyř fotografií z Commons: <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_03.jpg">Orlová, Masarykova třída 03</a>, <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_08.jpg">Orlová, Masarykova třída 08</a> a <a href="https://commons.wikimedia.org/wiki/File:Ludge%C5%99ovice_05-2025,_Hlu%C4%8D%C3%ADnsk%C3%A1,_panelov%C3%BD_d%C5%AFm.jpg">Ludgeřovice 05-2025, Hlučínská, panelový dům</a> (autor Tadeáš Bednarz) a <a href="https://commons.wikimedia.org/wiki/File:Karvin%C3%A1_11.jpg">Karviná 11</a> (autor RomanLindner), všechny <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; fotografie samotné v modelu nejsou, seznam je v tex/panel/index.json. Barevná schémata ostatních zateplených paneláků jsou odečtená z fotografií sídlišť v Orlové, Ludgeřovicích (Tadeáš Bednarz) a Karviné (RomanLindner), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; kostel Povýšení sv. Kříže a Šikmý kostel jsou postavené ručně podle obrysu z katastru, modelu povrchu ČÚZK a fotografií z Commons (jen jako předloha). Půdorysy budov: katastr ČÚZK (INSPIRE Buildings) a OSM; výšky a tvary střech jsou rekonstruované z modelu povrchu ČÚZK DMP OK a terénu DMR 5G. Barvy a materiály fasád vycházejí z veřejných fotografií Karviné na Wikimedia Commons; rozložení oken a pouliční lampy jsou generované; okna, dveře, vstupní schodiště, stříšky, balkony a lodžie jsou v okolí kamery skutečně vymodelované. Stromy (poloha, výška a šířka koruny) jsou změřené v modelu povrchu ČÚZK DMP OK proti terénu DMR 5G, mimo jeho dosah zůstaly stromy z mapových dat. Postavy lidí (chodci, policisté, hasiči) jsou avatary a pohyby zachycené kamerami z knihovny <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © 2020 Microsoft, <a href="humans/LICENSE.txt">licence MIT</a> (převedené pro tento model; na rukávu policisty je místo původní nášivky nápis POLICIE); kde avatar ještě není načtený, kreslí se postava zjednodušená. Osobní auta jsou modely z balíčku <a href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5">Generic passenger car pack</a> od autora <a href="https://sketchfab.com/comrade1280">Comrade1280</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (obecná auta bez značek; převedená pro tento model: barvy laku, světla, kola, poškození a jednodušší kopie do dálky). Policejní auta, taxi, vytuningované auto, dodávky, nákladní auta a autobusy jsou vymodelované zde.</p>
++      <p class="small">Skutečné počasí (sněžení a výška sněhu v Karviné): <a href="https://open-meteo.com/">Open-Meteo.com</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (nekomerční použití).</p>
 +      <p class="small" id="cityCredit" hidden>Poloha kontejnerů na tříděný odpad, parkovacích míst a veřejného osvětlení: <a href="https://gis.karvina.cz">mapový portál Statutárního města Karviná</a>. Uzavírky komunikací: NDIC (ŘSD) podle téhož portálu.</p>
      </div>
    </aside>
  
-@@ -215,6 +225,9 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -215,6 +226,9 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      <div class="row"><button class="btn primary" id="bHelpClose">Začít prohlídku</button></div>
    </div>
  
@@ -434,6 +444,36 @@ index 0000000..da3da8d
 +    }
 +  }
 +}
+diff --git a/js/env.js b/js/env.js
+index bb2d259..6b36802 100644
+--- a/js/env.js
++++ b/js/env.js
+@@ -60,6 +60,7 @@ export function temperatureAt(month, day, hours, w) {
+   return t;
+ }
+ // snow cover estimated from the last days of simulated weather
++// (not used by the map any more - it shows snow only as the real weather reports it, see realweather.js; real.js, the local page, still calls this)
+ export function climateSnowCover(year, month, day) {
+   let cover = 0;
+   for (let k = 6; k >= 0; k--) {
+@@ -323,9 +324,14 @@ export class Environment {
+     if (w.rain > 0.05) this.wet = Math.min(1, this.wet + w.rain * dt * 0.08);
+     else this.wet = Math.max(0, this.wet - simDt * 0.00012 * (1 + 2 * (1 - w.cloud)));
+     // snow cover
+-    let snowTarget = opts.snowMode === 'auto' ? opts.climateSnow : opts.snowManual;
+-    if (opts.snowMode === 'auto' && w.snow > 0.2) snowTarget = Math.max(snowTarget, 0.55 + 0.4 * w.snow);
+-    if (opts.snowMode === 'auto' && opts.temp > 4) snowTarget = Math.min(snowTarget, 0.1);
++    // (automatic: the snow lying in the real report - opts.reportSnow, 0 without one - and, while it snows, a layer building up;
++    // there is no season-based snow and no temperature cap: what the report says is shown)
++    // (a snow weather picked by hand builds a thicker layer than snow from the report; in the automatic weather it builds only while the report says it snows)
++    let snowTarget = opts.snowMode === 'auto' ? opts.reportSnow : opts.snowManual;
++    if (opts.snowMode === 'auto' && w.snow > 0.2) {
++      if (!opts.weatherAuto) snowTarget = Math.max(snowTarget, 0.55 + 0.4 * w.snow);
++      else if (opts.reportFalling) snowTarget = Math.max(snowTarget, 0.25 + 0.3 * w.snow);
++    }
+     this.snowCover += (snowTarget - this.snowCover) * (1 - Math.exp(-dt * (opts.snowMode === 'auto' ? 0.08 : 1.5)));
+     U.uSnow.value = this.snowCover;
+     U.uWet.value = Math.min(1, this.wet * (1 - this.snowCover * 0.7));
 diff --git a/js/furniture.js b/js/furniture.js
 index 14d726f..8876f75 100644
 --- a/js/furniture.js
@@ -577,22 +617,25 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..f52ce7e 100644
+index 3b05a23..51dd8b3 100644
 --- a/js/main.js
 +++ b/js/main.js
-@@ -25,6 +25,11 @@ const GradeShader = {
+@@ -25,7 +25,13 @@ const GradeShader = {
  };
  import { AOPass } from './ao.js';
  import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
+-import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
 +import { loadCityData, applyCityData } from './citydata.js';
 +import { Closures } from './closures.js';
 +import { ContainerMarks } from './containermarks.js';
 +import { buildSigns } from './signs.js';
 +import { buildLampProps } from './lampprops.js';
- import { Environment, WEATHER, climateWeather, climateSnowCover, temperatureAt, applySeason } from './env.js';
++import { Environment, WEATHER, climateWeather, temperatureAt, applySeason } from './env.js';
++import { RealWeather } from './realweather.js';
  import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
  import { Graph, Birds, Trains } from './life.js';
-@@ -117,7 +122,7 @@ const S = {
+ import { Traffic, Parked, People, LiveBuses, DepotBuses, Plane, Overflight } from './actors.js';
+@@ -117,7 +123,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
    trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
@@ -601,7 +644,7 @@ index 3b05a23..f52ce7e 100644
  };
  
  let composer, bloomPass, aoPass, gradePass;
-@@ -148,11 +153,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
+@@ -148,11 +154,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
  function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
    if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
    const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
@@ -615,7 +658,7 @@ index 3b05a23..f52ce7e 100644
      part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
      part.frustumCulled = true; grp.add(part);
      if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
-@@ -275,10 +281,12 @@ async function init() {
+@@ -275,10 +282,12 @@ async function init() {
    const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -628,7 +671,7 @@ index 3b05a23..f52ce7e 100644
    step('Načítám letecké snímky', 0.46);
    orthoOK = await orthoReady;
    step('Připravuji textury povrchů', 0.465);
-@@ -309,7 +317,7 @@ async function init() {
+@@ -309,7 +318,7 @@ async function init() {
    city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
    scene.add(city.trees.group);
    step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -637,7 +680,7 @@ index 3b05a23..f52ce7e 100644
    scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
    // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
    try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
-@@ -319,12 +327,26 @@ async function init() {
+@@ -319,12 +328,26 @@ async function init() {
    shared.plan = signalPlan(gDrive, F);
    const gWalk = new Graph(G.walk, 'walk');
    city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
@@ -664,7 +707,7 @@ index 3b05a23..f52ce7e 100644
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
    if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,12 +358,14 @@ async function init() {
+@@ -336,12 +359,14 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -679,16 +722,26 @@ index 3b05a23..f52ce7e 100644
    // greens between the blocks of flats where children play out of school hours
    try { const ez = estateZones(B, shared.inside, gDrive); if (!shared.places) shared.places = { poi: [], zones: [] }; shared.places = { ...shared.places, zones: [...(shared.places.zones || []), ...ez] }; } catch (err) { console.error('estate greens failed', err); }
    peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);
-@@ -377,7 +401,7 @@ async function init() {
+@@ -377,7 +402,7 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
 -  window.__k = { get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
-+  window.__k = { get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
++  window.__k = { real, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
    step('Hotovo', 1);
    // opening shot: glide in towards Masarykovo náměstí from high above
    camera.position.set(-1800, 1900, 2600);
-@@ -485,6 +509,8 @@ function setupUI(B, R, N) {
+@@ -440,7 +465,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+ function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
+ 
+ // ---------------------------------------------------------------- UI
+-let curWeatherName = 'cloudy', curTemp = 5, climateSnow = 0, lastDayKey = '', lastSlot = -1;
++let curWeatherName = 'cloudy', curTemp = 5, lastDayKey = '', lastSlot = -1, reportSnow = 0, reportFalling = false;
++const real = new RealWeather();                  // what the real weather says about snow: the only source of snow in the automatic modes
+ function setupUI(B, R, N) {
+   const panel = $('panel');
+   const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
+@@ -485,6 +511,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -697,7 +750,16 @@ index 3b05a23..f52ce7e 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -713,7 +739,7 @@ function updateLive() {
+@@ -511,7 +539,7 @@ function setupUI(B, R, N) {
+     else if (k === 'm') togglePanel();
+     else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
+   });
+-  setSpeed(1); setWeather('auto');
++  setSpeed(1); setWeather('auto'); real.start();
+ }
+ const SPEEDS = [0, 1, 60, 600, 3600];
+ function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
+@@ -713,7 +741,7 @@ function updateLive() {
  }
  
  // ---------------------------------------------------------------- labels
@@ -706,7 +768,37 @@ index 3b05a23..f52ce7e 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -995,6 +1021,8 @@ function loop(now) {
+@@ -814,14 +842,18 @@ function loop(now) {
+   if (dayKey !== lastDayKey) {
+     lastDayKey = dayKey;
+     applySeason(U, dayOfYear(L.year, L.month, L.day));
+-    climateSnow = climateSnowCover(L.year, L.month, L.day);
+     $('date').value = `${L.year}-${pad(L.month + 1)}-${pad(L.day)}`;
+     $('seasonTxt').textContent = seasonName(dayOfYear(L.year, L.month, L.day));
+   }
+-  const slot = Math.floor(L.hours / 8) + L.day * 3;
++  // snow only as the real weather reports it (see realweather.js); null = no report for this moment = no snow
++  const rep = real.at(S.simUtc);
++  reportSnow = rep ? rep.cover : 0; reportFalling = !!(rep && rep.weather);
++  const slot = `${L.year}-${L.month}-${L.day}/${Math.floor(L.hours / 8)}/${rep ? rep.weather || '-' : 'x'}`;      // (a new report for the hour picks the weather again)
+   if (S.weatherMode === 'auto' && slot !== lastSlot) {
+     lastSlot = slot;
+     curWeatherName = climateWeather(L.year, L.month, L.day, L.hours);
++    if (curWeatherName === 'snow' || curWeatherName === 'blizzard') curWeatherName = 'overcast';      // the climate does not snow
++    if (rep && rep.weather) curWeatherName = rep.weather;
+     env.setWeather(curWeatherName, envFirst);
+   }
+   curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
+@@ -876,7 +908,7 @@ function loop(now) {
+   const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
+   camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
+   env.update(dt, S.simUtc, camera, {
+-    timeScale: S.paused ? 0 : S.timeScale, snowMode: S.snowMode, snowManual: S.snowManual, climateSnow,
++    timeScale: S.paused ? 0 : S.timeScale, snowMode: S.snowMode, snowManual: S.snowManual, reportSnow, reportFalling, weatherAuto: S.weatherMode === 'auto',
+     temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
+   });
+   envFirst = false;
+@@ -995,6 +1027,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -715,6 +807,15 @@ index 3b05a23..f52ce7e 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
+@@ -1017,7 +1051,7 @@ function loop(now) {
+     else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
+     if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
+     $('todV').textContent = fmtTime(L.hours);
+-    if (S.snowMode === 'auto') $('snow').value = env.snowCover.toFixed(2);
++    if (S.snowMode === 'auto') { $('snow').value = env.snowCover.toFixed(2); const d = 'auto · ' + real.describe(S.simUtc); if ($('snowV').textContent !== d) $('snowV').textContent = d; }
+     const d = new THREE.Vector3(); camera.getWorldDirection(d);
+     $('needle').setAttribute('transform', `rotate(${(Math.atan2(d.x, -d.z) * -180 / Math.PI).toFixed(1)})`);
+     if (S.stats) { const info = renderer.info; $('stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${info.render.calls} vykreslení · ${(info.render.triangles / 1e6).toFixed(2)} mil. trojúhelníků · ${traffic.active} aut · ${peds.active} lidí · ${birds.count} ptáků${dynScale < 1 ? ` · rozlišení ${Math.round(dynScale * 100)} %` : ''}`; }
 diff --git a/js/ragdoll.js b/js/ragdoll.js
 index f8b4255..216c393 100644
 --- a/js/ragdoll.js
@@ -738,6 +839,59 @@ index f8b4255..216c393 100644
        const vy = kind === 'car' ? (low ? up * 1.1 : up * 0.7) : (upper ? up : 0);
        const vx = v.x * f + side.x * spin * (p.y - this.x[0].y), vz = v.z * f + side.z * spin * (p.y - this.x[0].y);
        this.xp[k].set(p.x - vx * dt, p.y - vy * dt, p.z - vz * dt);
+diff --git a/js/realweather.js b/js/realweather.js
+new file mode 100644
+index 0000000..53fb50b
+--- /dev/null
++++ b/js/realweather.js
+@@ -0,0 +1,47 @@
++// What the real weather in Karviná says about snow (Open-Meteo, asked from the browser like the /pocasi page does:
++// no key, CORS open). The map shows snow only when this report has it: snow falling (a snow weather code or snowfall in the
++// hour) and snow lying (the model's snow depth). Nothing is guessed from the season: no answer yet, a failed request, data
++// older than STALE_MS or a simulated time outside the report (2 days back, 7 ahead) all mean "no snow".
++const URL = 'https://api.open-meteo.com/v1/forecast?latitude=49.854&longitude=18.543&hourly=snowfall,snow_depth,weather_code'
++  + '&past_days=2&forecast_days=7&timeformat=unixtime&timezone=Europe%2FPrague';
++const SNOW_CODES = new Set([71, 73, 75, 77, 85, 86]);    // WMO: snow fall slight/moderate/heavy, snow grains, snow showers slight/heavy
++const HEAVY_CODES = new Set([75, 86]);
++const STALE_MS = 3 * 3600e3;                             // an answer older than this is not trusted (the page refetches every 20 minutes)
++const REFRESH_MS = 20 * 60e3;
++
++export class RealWeather {
++  constructor() { this.ok = false; this.t0 = 0; this.step = 3600e3; this.fall = []; this.depth = []; this.code = []; this.loadedAt = 0; this.error = null; this.hooks = []; }
++  // one request; a failure keeps the last good answer (it goes stale by itself)
++  async load() {
++    try {
++      const r = await fetch(URL, { cache: 'no-store' });
++      if (!r.ok) throw new Error('HTTP ' + r.status);
++      const j = await r.json(), h = j && j.hourly;
++      if (!h || !Array.isArray(h.time) || h.time.length < 24 || !Array.isArray(h.snowfall) || !Array.isArray(h.snow_depth) || !Array.isArray(h.weather_code)) throw new Error('unexpected answer');
++      this.t0 = h.time[0] * 1000; this.step = (h.time[1] - h.time[0]) * 1000 || 3600e3;
++      this.fall = h.snowfall; this.depth = h.snow_depth; this.code = h.weather_code;
++      this.loadedAt = Date.now(); this.ok = true; this.error = null;
++    } catch (e) { this.error = String(e && e.message || e); }
++    for (const f of this.hooks) f(this);
++    return this.ok;
++  }
++  start() { this.load(); setInterval(() => this.load(), REFRESH_MS); }
++  // the report for a simulated moment: { weather: null | 'snow' | 'blizzard', cover: 0..1 }, or null when there is no report for it
++  at(utcMs) {
++    if (!this.ok || Date.now() - this.loadedAt > STALE_MS) return null;
++    const i = Math.round((utcMs - this.t0) / this.step);
++    if (i < 0 || i >= this.code.length) return null;
++    const fall = this.fall[i] || 0, depth = this.depth[i] || 0, code = this.code[i];
++    let weather = null;
++    if (SNOW_CODES.has(code) || fall > 0) weather = HEAVY_CODES.has(code) || fall >= 1.5 ? 'blizzard' : 'snow';   // fall: cm in the hour
++    // lying snow: a thin patchy layer from half a centimetre, closed from about 14 cm
++    const cover = depth >= 0.005 ? Math.min(1, 0.3 + depth * 5) : 0;
++    return { weather, cover };
++  }
++  // for the settings panel
++  describe(utcMs) {
++    const r = this.at(utcMs);
++    if (!r) return this.ok ? 'bez hlášení pro tento čas' : (this.error ? 'bez dat' : 'načítá se');
++    return r.weather ? (r.weather === 'blizzard' ? 'sněží hustě' : 'sněží') : r.cover > 0 ? 'sníh leží, nesněží' : 'bez sněhu';
++  }
++}
 diff --git a/js/signs.js b/js/signs.js
 new file mode 100644
 index 0000000..714b399
