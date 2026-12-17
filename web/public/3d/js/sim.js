@@ -156,7 +156,7 @@ const GARAGE = { x: 1791.2, z: -170.5, yaw: Math.PI / 2 };
 export const PICK = [['p_compact', 'Malé auto'], ['p_hatchback', 'Hatchback'], ['p_wagon', 'Kombi'], ['p_sedan', 'Sedan'], ['p_suv', 'SUV'], ['p_offroad', 'Terénní auto'], ['p_minivan', 'MPV'],
   ['p_coupe', 'Kupé'], ['p_sport', 'Sporťák'], ['p_pickup', 'Pick-up'], ['hatch', 'Hatchback'], ['estate', 'Kombi'], ['suv', 'SUV'], ['liftback', 'Liftback'],
   ['tuned', 'Vytuningované auto (nitro)'], ['police', 'Policejní auto'], ['taxi', 'Taxi'], ['ambulance', 'Sanitka'], ['firetruck', 'Hasičské auto'], ['van', 'Dodávka'], ['bus', 'Autobus']];
-const blankCar = () => ({ i: 0, mi: 0, cls: '', len: 0, wb: 0, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: undefined, pk: undefined,
+const blankCar = () => ({ i: 0, mi: 0, cls: '', len: 0, wb: 0, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, boxHold: 0, boxGo: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: undefined, pk: undefined,
   why: 0, whyP: 0, blk: null, gv: null, lk: null, jWait: 0, lockWait: 0, lockGo: 0, bodyGo: 0, bodyWait: 0, bcK: undefined, bcD: 0, bcV: 0, bcB: null, crossGo: 0, crossWait: 0, pedGo: 0, pedWait: 0, pedLong: 0, pedPush: 0, tripT: 0, pit: 0, bank: 0,
   yT: undefined, em: undefined, emPass: undefined, work: undefined, siren: undefined, sig: undefined, stuck: undefined, rk: undefined, gT: undefined, home: undefined, held: undefined, ring: undefined,
   man: undefined, manual: undefined, park: undefined, retry: undefined, retryAt: undefined, input: undefined, fresh: undefined, wreck: undefined, rest: undefined, steer: undefined, vx: undefined, vz: undefined, om: undefined, deckT: undefined, yTo: undefined, obs: undefined, hlD: undefined, hwD: undefined,
@@ -318,7 +318,7 @@ export class TrafficSim {
     for (let i = 0; i < max; i++) {
       let x = (i + R()) / max * tw, mi = 0; for (; mi < models.length - 1; mi++) { x -= models[mi].w; if (x <= 0) break; }
       const m = models[mi];
-      this.cars.push({ i, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true });
+      this.cars.push({ i, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, boxHold: 0, boxGo: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true });
     }
     // the emergency services always have a few vehicles of their own, whatever the size of the pool
     // ... and two articulated lorries pass along the main roads now and then (place() keeps them to those)
@@ -330,14 +330,14 @@ export class TrafficSim {
     // cars that set out from a parking place (setParking): a few of the commonest models, on the road only while they drive away
     { const pm = models.map((m, mi) => [m, mi]).filter(([m]) => m.cls === 'car' && !m.noPark && m.len <= 5.0 && !SERVICE[m.id] && m.id !== 'taxi').sort((a, b) => b[0].w - a[0].w).slice(0, 8);
       for (let k = 0; k < extraPark && pm.length; k++) { const [m, mi] = pm[k % pm.length];
-        this.cars.push({ i: max + 1000 + k, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true, pk: true }); } }
+        this.cars.push({ i: max + 1000 + k, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, boxHold: 0, boxGo: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true, pk: true }); } }
     // a tuned car that stands now and then in the lane between the garages east of the centre (garageStep)
     { const mi = models.findIndex(m => m.tuned); if (mi >= 0) { const m = models[mi]; this.cars.push(Object.assign(blankCar(), { i: max + 3000, mi, cls: m.cls, len: m.len, wb: m.wb, extra: true, garage: true })); } }
     // buses of the timetable (transit.js): these, and the buses of the pool, then come and go by the timetable
     const bm = models.findIndex(m => m.id === 'bus'), mm = models.findIndex(m => m.id === 'midibus');
     for (let k = 0; k < extraBus && bm >= 0; k++) {
       const mi = k % 6 === 5 && mm >= 0 ? mm : bm, m = models[mi];
-      this.cars.push({ i: max + k, mi, cls: 'bus', len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true });
+      this.cars.push({ i: max + k, mi, cls: 'bus', len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, boxHold: 0, boxGo: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true });
     }
     // the player's pick in the game's menu (gta.js): one car of each of these models kept off the roads until asked for
     for (const [id] of PICK) { const mi = models.findIndex((m) => m.id === id); if (mi < 0) continue; const m = models[mi]; this.cars.push(Object.assign(blankCar(), { i: max + 4000 + mi, mi, cls: m.cls, len: m.len, wb: m.wb, extra: true, reserve: true })); }
@@ -1188,7 +1188,14 @@ let g2, lit = false;
       // Not into a junction it cannot clear: where it would have to stop inside the mouth of the junction ahead (for a light,
       // for somebody crossing, behind a queue), it waits before it, clear of the street that crosses there.
       const whyP = why;                                                    // (what it really waits for: its patience below goes by that)
-      if (next && !emB && !inJ && isJ) { if (dEnd > sbJ - 0.5 && stop > dl && stop < dEnd + sbJ + 1) { stop = Math.max(0.2, dl); why = 6; } }
+      // (the whole body counts: a bus that would stop with its front just beyond the junction has its tail in it. Its own stop, why 3, is placed
+      // clear of the junction by transit.js, so it keeps the short margin.)
+      if (next && !emB && !inJ && isJ) { if (dEnd > sbJ - 0.5 && stop > dl && stop < dEnd + sbJ + 1 + (why === 3 ? 0 : Math.max(0, c.len - 4.5))) { stop = Math.max(0.2, dl); why = 6; } }
+      // A long vehicle (a bus, a lorry) behind a leader that stands just beyond the junction waits before it, as the rule above does for a light:
+      // it would lie across the junction with its tail. The followed leader is not in `stop` but in gap / vl. Out of patience (25 s) it goes on.
+      if (next && !emB && !inJ && isJ && c.len > 7 && vl < 2 && gap > dl && gap < dEnd + sbJ + c.len - 3.5 && stop > dl && time > (c.boxGo || 0)) {
+        stop = Math.max(0.2, dl); why = 6; c.boxHold = (c.boxHold || 0) + dt; if (c.boxHold > 25) { c.boxGo = time + 20; c.boxHold = 0; }
+      } else if (c.v > 1) c.boxHold = 0;
       // The junction itself: one movement at a time where ways cross (lockFree). Whoever is committed goes through; the
       // others wait at their stop lines, whatever the lights and the signs have said - so two never meet in the middle.
       if (next && isJ) {

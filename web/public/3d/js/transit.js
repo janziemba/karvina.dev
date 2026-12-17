@@ -118,10 +118,11 @@ export class Timetable {
       });
       point(j + 1);
     });
-    // a stop right at a junction is moved a little back from it, and to the stop sign of the street if there is one near
+    // a stop right at a junction is moved a little back from it (before the next one) or on from it (after the last one), and to the stop sign of the street if there is one near
     for (let k = 1; k < pts.length - 1; k++) {
       const p = pts[k], r = route[p.ri], nx = route[p.ri + 1]; if (p.portal || (nx && nx.turn) || p.s < r.t1 - 0.5 && p.s > r.e.L - 1) continue;
       let s = p.s, best = 70; for (const x of r.e.stops || []) { if (x.dir !== r.dir) continue; const xs = (r.dir > 0 ? x.s : r.e.L - x.s) + 4, d = Math.abs(xs - p.s); if (d < best && xs > r.t0 + 2) { best = d; s = xs; } }
+      if (r.t0 < 1 && this.sim && this.sim.incident(r.dir > 0 ? r.e.a : r.e.b).length >= 3) s = Math.max(s, r.t0 + 16);       // a stop just past a junction is moved on, so that the bus does not stand with its tail in the junction
       s = Math.min(s, r.e.L - 13); if (s < r.t0 + 2 || s < pts[k - 1].D - cum[p.ri] + 12) continue;
       if (p.s >= r.t1 - 0.5 && s > r.t1 && nx) continue;          // (would lie beyond the end of this street)
       p.D += s - p.s; p.s = s;

@@ -115,3 +115,14 @@ Teď platí (`laneChoice`, `exitLane`, `turnAt` v `sim.js`): **auto jede vpravo*
 Autobusy jízdního řádu jezdí vpravo jako dřív.
 Měřeno bezhlavým krokováním simulace (6 míst, 420 kroků po 0,1 s): při hustotě 0,35 je 87–90 % vzorků vpravo (dřív 0–20 %), 100 % aut jedoucích rovně k blízké křižovatce je vpravo a odbočující doleva (27 ze 27) vlevo; při 1,0 jede oběma pruhy ~15–20 % aut.
 Průjezdnost se nezhoršila nad šum mezi běhy (podíl stojících aut při 1,5: nové 27–33 % proti starým 15–31 %, rozdíl v důvodech stání nepatrný). **Neřeší se:** objíždění stojícího autobusu přeřazením do levého pruhu, návrat vpravo po předjetí.
+
+## Autobusy neblokují křižovatku
+
+Dva důvody, proč autobus zůstal stát napříč křižovatkou (obě v `sim.js` a `transit.js`):
+
+- **Pravidlo „nevjíždět do křižovatky, kterou nelze uvolnit“ nepočítalo s délkou vozidla.** Auto, které by zastavilo s předkem těsně za výjezdem, čekalo před čárou jen pokud je důvodem pevná překážka (světlo, chodci, stojící těleso) a mělo na to rezervu 1 m; 12 m dlouhý autobus tak měl zadek uvnitř. Rezerva teď roste s délkou (`+ (len − 4,5) m`, vlastní zastávka autobusu si ponechává starou).
+  Nově navíc **dlouhé vozidlo (nad 7 m)** čeká před čárou, když by za křižovatkou za stojícím (nebo pomalým) předjíždějícím nemělo místo pro celé tělo; po 25 s čekání jede dál (`c.boxHold`, `c.boxGo`), aby nevznikl deadlock.
+- **Zastávky těsně za křižovatkou** (`transit.js`, `plan()`): zastávka se mapovala třeba 3 m za výjezd a autobus při výstupu a nástupu stál zadkem v křižovatce. Zastávka za uzlem s aspoň třemi ulicemi se posune aspoň 16 m od začátku ulice (zastávky před křižovatkou už se odsouvaly o 13 m dozadu).
+
+Měřeno bezhlavým krokováním provozu s autobusy podle jízdního řádu (14 míst, hustota 2,5, zpomalení jako při sněžení, 3 000 kroků po 0,1 s): vzorků autobusu stojícího v jádru křižovatky (do 4,5 m od uzlu) **starý kód 16 z 794 stojících, nový 2 z 641**; souvislé stání přes 6 s se nevyskytlo ani u jednoho,
+takže přesnou situaci (autobus napříč křižovatkou a za ním fronta) jsem **nereprodukoval**, jen její příčiny a jejich zmenšení. **Neřeší se:** autobus, který vjede do křižovatky, dokud je předjíždějící ještě v pohybu a pak před ním zastaví (to pravidlo už nezachytí, stojí-li uvnitř).
