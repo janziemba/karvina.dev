@@ -17,10 +17,8 @@ export class Radar {
     css.textContent = `#radar{position:fixed;left:14px;bottom:14px;z-index:7;width:170px;height:170px;border-radius:50%;pointer-events:none;display:none;
         box-shadow:0 0 0 3px rgba(18,22,26,.85),0 3px 14px rgba(0,0,0,.45)}
       #radar canvas{width:100%;height:100%;border-radius:50%;display:block}
-      body.radarOn #liveBox{left:200px}
       #radar.touch{width:112px;height:112px;left:calc(16px + env(safe-area-inset-left));bottom:auto;top:calc(236px + env(safe-area-inset-top))}
-      @media (orientation:landscape){#radar.touch{top:auto;bottom:calc(22px + env(safe-area-inset-bottom));left:calc(170px + env(safe-area-inset-left));width:104px;height:104px}
-        body.radarOn #liveBox{left:290px}}`;
+      @media (orientation:landscape){#radar.touch{top:auto;bottom:calc(22px + env(safe-area-inset-bottom));left:calc(170px + env(safe-area-inset-left));width:104px;height:104px}}`;
     document.head.appendChild(css);
     this.el = document.createElement('div'); this.el.id = 'radar'; if (coarse) this.el.classList.add('touch');
     this.el.title = 'Mapa okolí: šipka jste vy, H nemocnice, P policie, S sever';

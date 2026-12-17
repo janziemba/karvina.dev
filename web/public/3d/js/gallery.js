@@ -67,7 +67,7 @@ export function buildGallery(U, renderer, mainScene, extra = []) {
 #gal .list button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 8px;border-radius:7px;cursor:pointer;font:inherit}
 #gal .list button:hover{background:#2b323a}
 #gal .bar{position:absolute;left:236px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;background:rgba(18,22,27,.86);padding:8px;border-radius:12px}
-body.gal-on #labels,body.gal-on #liveLabels,body.gal-on #clock,body.gal-on #compass,body.gal-on #liveBox,body.gal-on #panel{display:none!important}
+body.gal-on #labels,body.gal-on #liveLabels,body.gal-on #clock,body.gal-on #compass,body.gal-on #panel{display:none!important}
 #gal .cap{position:absolute;left:236px;top:14px;background:rgba(18,22,27,.86);padding:8px 12px;border-radius:10px}`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'gal';

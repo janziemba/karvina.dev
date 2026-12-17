@@ -30,7 +30,7 @@ export class TouchUI {
 @media (orientation:landscape){#touchUI .btns{right:calc(66px + env(safe-area-inset-right));max-width:310px}}
 #touchUI .tb{pointer-events:auto;touch-action:none;width:68px;height:68px;border-radius:50%;background:rgba(14,19,22,.5);color:#eef2ee;border:1.5px solid rgba(255,255,255,.38);font:600 12.5px/1.1 Barlow,system-ui,sans-serif;display:grid;place-items:center;text-align:center;padding:4px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #touchUI .tb.on,#touchUI .tb.down{background:rgba(141,224,191,.85);color:#0c1512;border-color:#8de0bf}
-body.touching #liveBox,body.touching #hint{display:none}
+body.touching #hint{display:none}
 @media (max-height:440px){#touchUI .stick{width:118px;height:118px}#touchUI .tb{width:58px;height:58px;font-size:11.5px}#touchUI .btns{max-width:272px}}
 @media (max-width:640px){#wanted{top:auto!important;bottom:auto!important;top:184px!important;left:16px!important;right:auto!important;font-size:22px!important}#hpbar{top:214px!important;left:16px!important;right:auto!important;width:118px!important}}`;
     document.head.append(st);

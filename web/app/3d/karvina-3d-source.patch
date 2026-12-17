@@ -1,33 +1,29 @@
 diff --git a/index.html b/index.html
-index 4591a2d..932fdb6 100644
+index 4591a2d..ca4ba00 100644
 --- a/index.html
 +++ b/index.html
-@@ -68,7 +68,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -68,18 +68,11 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
  #speedo span{color:var(--mute);font-size:13.5px;margin-left:8px}
  #speedo span.warn{color:#ffb454}
  #hint{left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;font-size:13.5px;color:var(--mute);white-space:nowrap;transition:opacity .6s}
 -#labels,#liveLabels{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
-+#labels,#liveLabels,#closureLabels,#binLabels{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
++#labels,#liveLabels,#binLabels{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
  .lv{position:absolute;left:0;top:0;white-space:nowrap;font:600 13px/1 "Barlow Condensed",sans-serif;color:#fff;pointer-events:auto;cursor:pointer;will-change:transform;padding:3px 6px 3px 3px;border-radius:6px;background:rgba(14,18,22,.72);box-shadow:0 1px 4px rgba(0,0,0,.5);margin-top:-6px}
  .lv b{display:inline-block;min-width:16px;text-align:center;padding:2px 5px;border-radius:4px;background:#1e7a3c;color:#fff;font-size:14px}
  .lv.train b{background:#1f4f9c}.lv.late span{color:#ffb35c}.lv span{margin-left:1px}
-@@ -79,6 +79,15 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
- #liveList{margin-top:6px;max-height:34vh;overflow:auto;border-radius:10px;background:rgba(18,22,26,.78);backdrop-filter:blur(8px)}
- #liveList:empty{display:none}
- .lrow{display:block;width:100%;border:0;background:none;color:#e9edf0;text-align:left;padding:5px 10px;font:500 13px/1.25 "Barlow",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+-#liveBox{position:fixed;left:14px;bottom:14px;z-index:6;max-width:min(460px,calc(100vw - 28px));font:500 13px/1.3 "Barlow",sans-serif;color:#e9edf0}
+-#liveChip{display:block;border:0;border-radius:10px;padding:8px 12px;background:rgba(18,22,26,.82);color:#cfd6db;font:600 13px/1.2 "Barlow",sans-serif;cursor:pointer;text-align:left;backdrop-filter:blur(8px)}
+-#liveChip.on{color:#8be29b}
+-#liveNote{margin-top:4px;color:#ffcf99;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+-#liveList{margin-top:6px;max-height:34vh;overflow:auto;border-radius:10px;background:rgba(18,22,26,.78);backdrop-filter:blur(8px)}
+-#liveList:empty{display:none}
+-.lrow{display:block;width:100%;border:0;background:none;color:#e9edf0;text-align:left;padding:5px 10px;font:500 13px/1.25 "Barlow",sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+-.lrow:hover{background:rgba(255,255,255,.08)}.loff{color:#9fb0bb;border-top:1px solid rgba(255,255,255,.12)}.lrow b{display:inline-block;min-width:44px}.lrow i{font-style:normal;color:#9fb0bb}.lrow.late span{color:#ffb35c}
 +.lbl.bin{padding:3px 8px 8px;border-radius:6px;background:rgba(24,120,76,.92);text-shadow:none;font-size:14px}.lbl.bin::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:rgba(255,255,255,.8)}
-+.lbl.closure{pointer-events:none;padding:3px 8px 8px;border-radius:6px;background:rgba(190,32,28,.92);text-shadow:none}.lbl.closure.works{background:rgba(204,112,0,.94)}.lbl.closure::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:rgba(255,255,255,.8)}
-+#closureBox{position:fixed;left:14px;bottom:56px;z-index:6;max-width:min(460px,calc(100vw - 28px));font:500 13px/1.3 "Barlow",sans-serif;color:#e9edf0}
-+#closureChip{display:block;border:0;border-radius:10px;padding:8px 12px;background:rgba(18,22,26,.82);color:#cfd6db;font:600 13px/1.2 "Barlow",sans-serif;cursor:pointer;text-align:left;backdrop-filter:blur(8px)}
-+#closureChip.on{color:#ff9d8a}
-+#closureList{margin-top:6px;max-height:34vh;overflow:auto;border-radius:10px;background:rgba(18,22,26,.84);backdrop-filter:blur(8px)}#closureList[hidden]{display:none}
-+.crow{display:block;width:100%;border:0;background:none;color:#e9edf0;text-align:left;padding:6px 10px;font:500 13px/1.25 "Barlow",sans-serif;cursor:pointer}
-+.crow:hover{background:rgba(255,255,255,.08)}.crow b{display:block;color:#ff9d8a}.crow.works b{color:#ffc266}.crow.soon b{color:#cfd6db}.crow span{display:block;color:#9fb0bb}
-+.cnone{padding:6px 10px;color:#9fb0bb;font-size:12px}
- .lrow:hover{background:rgba(255,255,255,.08)}.loff{color:#9fb0bb;border-top:1px solid rgba(255,255,255,.12)}.lrow b{display:inline-block;min-width:44px}.lrow i{font-style:normal;color:#9fb0bb}.lrow.late span{color:#ffb35c}
  .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.5);will-change:transform;padding-bottom:6px}
  .lbl.big{font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#f4f1e8}
-@@ -169,7 +178,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+ .lbl.poi::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:rgba(255,255,255,.7)}
+@@ -169,7 +162,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
        <div class="chips" id="weathers"></div>
        <div class="row"><label for="snow">Sníh</label><input type="range" id="snow" min="0" max="1" step="0.01"><span class="val" id="snowV">auto</span></div>
        <div class="row"><button class="btn" id="bSnowAuto">Sníh automaticky</button></div>
@@ -36,7 +32,7 @@ index 4591a2d..932fdb6 100644
      </div>
  
      <div class="sec"><h3>Život</h3>
-@@ -180,7 +189,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -180,7 +173,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      </div>
  
      <div class="sec"><h3>Mapa</h3>
@@ -45,7 +41,7 @@ index 4591a2d..932fdb6 100644
      </div>
  
      <div class="sec"><h3>Kvalita</h3>
-@@ -195,6 +204,8 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -195,6 +188,8 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      <div class="sec"><h3>O modelu</h3>
        <p class="small" id="about"></p>
        <p class="small">Mapová data © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, licence ODbL. Letecké snímky © <a href="https://geoportal.cuzk.cz">ČÚZK</a> (Ortofoto ČR), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, pokud jsou součástí. Hranice města a městských částí: registr RÚIAN © ČÚZK (CC BY 4.0); části obce v registru nemají vlastní plochy, jsou složené ze základních sídelních jednotek podle adres budov. Textury povrchů a skeny listů z <a href="https://ambientcg.com">ambientCG</a> (CC0), místy z <a href="https://polyhaven.com">Poly Haven</a> (CC0). Obrázky stromů ze <a href="https://github.com/StrandedKitty/streets-gl">Streets GL</a> (licence MIT); holé zimní stromy a koruny jsou generované. Povrchy fasád z ambientCG (CC0). Jízdní řády autobusů a vlaků: celostátní informační systém CIS JŘ, jako GTFS z <a href="https://github.com/tangero/jizdni-rady-czech-republic">jizdni-rady-czech-republic</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), přenesené na ulice a koleje modelu; autobusy a vlaky podle nich jezdí, jízdní řád platí do 12. prosince 2026 (ostatní dny jedou podle běžného týdne tohoto řádu). Fasády zámku Fryštát, fary, domů na Masarykově náměstí 3 a 4, domu u radnice, Lottyhausu a hlavního nádraží jsou nakreslené (okna, římsy, pilastry, šambrány, portály, hodiny) podle fotografií z <a href="https://commons.wikimedia.org/wiki/Category:Karvin%C3%A1">Wikimedia Commons</a>: zámek, fara, Masarykovo náměstí 3 a dům u radnice od autora Michal Klajban, nádraží od autora ŠJů (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), Masarykovo náměstí 4 od autora Marcin Konsek a Lottyhaus od autora Hons084 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); fotografie samotné v modelu nejsou, seznam s odkazy je v data/facades.json. Stejně jsou nakreslená i průčelí dalších 18 domů kolem Masarykova náměstí včetně radnice (věž radnice je upravená podle týchž fotografií) podle fotografií z Commons od autorů Hellooo (volné dílo), Ikcur, Marcin Konsek a Txllxt TxllxT (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) a Michal Klajban (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), domy jsou přiřazené podle adresních bodů z OSM; která fotografie patří ke kterému domu, je v data/photos.json; barvy stěn a střech asi 80 dalších budov byly změřeny na fotografiích z Commons. Fasády většiny paneláků jsou nakreslené (barvy, okenní pole, velikosti a rozteče oken) podle čtyř fotografií z Commons: <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_03.jpg">Orlová, Masarykova třída 03</a>, <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_08.jpg">Orlová, Masarykova třída 08</a> a <a href="https://commons.wikimedia.org/wiki/File:Ludge%C5%99ovice_05-2025,_Hlu%C4%8D%C3%ADnsk%C3%A1,_panelov%C3%BD_d%C5%AFm.jpg">Ludgeřovice 05-2025, Hlučínská, panelový dům</a> (autor Tadeáš Bednarz) a <a href="https://commons.wikimedia.org/wiki/File:Karvin%C3%A1_11.jpg">Karviná 11</a> (autor RomanLindner), všechny <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; fotografie samotné v modelu nejsou, seznam je v tex/panel/index.json. Barevná schémata ostatních zateplených paneláků jsou odečtená z fotografií sídlišť v Orlové, Ludgeřovicích (Tadeáš Bednarz) a Karviné (RomanLindner), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; kostel Povýšení sv. Kříže a Šikmý kostel jsou postavené ručně podle obrysu z katastru, modelu povrchu ČÚZK a fotografií z Commons (jen jako předloha). Půdorysy budov: katastr ČÚZK (INSPIRE Buildings) a OSM; výšky a tvary střech jsou rekonstruované z modelu povrchu ČÚZK DMP OK a terénu DMR 5G. Barvy a materiály fasád vycházejí z veřejných fotografií Karviné na Wikimedia Commons; rozložení oken a pouliční lampy jsou generované; okna, dveře, vstupní schodiště, stříšky, balkony a lodžie jsou v okolí kamery skutečně vymodelované. Stromy (poloha, výška a šířka koruny) jsou změřené v modelu povrchu ČÚZK DMP OK proti terénu DMR 5G, mimo jeho dosah zůstaly stromy z mapových dat. Postavy lidí (chodci, policisté, hasiči) jsou avatary a pohyby zachycené kamerami z knihovny <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © 2020 Microsoft, <a href="humans/LICENSE.txt">licence MIT</a> (převedené pro tento model; na rukávu policisty je místo původní nášivky nápis POLICIE); kde avatar ještě není načtený, kreslí se postava zjednodušená. Osobní auta jsou modely z balíčku <a href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5">Generic passenger car pack</a> od autora <a href="https://sketchfab.com/comrade1280">Comrade1280</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (obecná auta bez značek; převedená pro tento model: barvy laku, světla, kola, poškození a jednodušší kopie do dálky). Policejní auta, taxi, vytuningované auto, dodávky, nákladní auta a autobusy jsou vymodelované zde.</p>
@@ -54,16 +50,24 @@ index 4591a2d..932fdb6 100644
      </div>
    </aside>
  
-@@ -215,6 +226,9 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -208,15 +203,15 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+       <tr><td>Řízení auta</td><td>Režim Jízda autem vybere auto poblíž centra. Převezmete ho klávesami <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> nebo šipkami: <kbd>W</kbd> plyn, <kbd>S</kbd> brzda a zpátečka, <kbd>A</kbd><kbd>D</kbd> volant, <kbd>mezerník</kbd> ruční brzda (auto jde do smyku). Auto se naklání podle terénu: do kopce ztrácí rychlost, z kopce ji nabírá a puštěné ve svahu se samo rozjede (drží ho ruční brzda). V rychle projeté zatáčce auto dostane smyk (zadek se vytočí, protisměrem volantu ho chytíte); prudké brzdění, smyk i ruční brzda nechávají na silnici stopy pneumatik. Přes mosty se jezdí po mostovce. Na trávě a poli auto zapadá do kolejí, které za sebou nechává, a od kol mu odlétá bláto; ve vodě stříká voda a v hluboké vodě se auto potopí (ve hře z něj vylezete a plavete). Do domů, stromů, jedoucích i zaparkovaných aut se dá narazit; značky, semafory a popelnice jdou porazit; chodci před autem uskakují. Klávesou <kbd>R</kbd> se auto vrátí na nejbližší ulici a jede zase samo. Občas potkáte vytuningované auto (nízké, s křídlem, pruhy a dvěma koncovkami výfuku); jedno občas stojí mezi garážemi na Mizerově (v nabídce míst „Garáže“). Má nitro: <kbd>Shift</kbd> (podržet) zapálí oheň z výfuku a auto na chvíli prudce zrychlí, láhev se pak sama doplní; <kbd>mezerník</kbd> zůstává ruční brzdou.</td></tr>
+       <tr><td>Hra</td><td>Jako v GTA: pěšky, autem nebo letadlem kdekoli ve městě. Pěšky <kbd>G</kbd> úder, <kbd>V</kbd> kop; někteří lidé se po ráně brání a perou se, dokud je nesrazíte nebo neutečete. <kbd>Q</kbd> vytáhne pistoli (lidé kolem začnou utíkat): míříte kurzorem myši, zaměřovač ho sleduje a zčervená nad člověkem; tažením dál otáčíte pohled. Kliknutí nebo <kbd>G</kbd> vystřelí, <kbd>R</kbd> přebije (12 nábojů). Zastřelení lidé zůstanou ležet. Zasažené auto má popraskaná skla a rozbitá světla, prostřelená pneumatika ho táhne na stranu, po mnoha zásazích začne hořet a vybuchne. Ve zdech zůstávají díry po kulkách, zasažená okna praskají. Za rvačky, střelbu a krádeže přijede policie. Pěšky vás autem nepřejedou: zastaví kousek od vás, policisté vystoupí a jdou vás zatknout; když máte v ruce pistoli, střílejí. Přejet vás zkusí, jen když jste stříleli po policejním autě. Po zatčení vás pustí před policejní stanicí, po zranění se proberete před nemocnicí. V menu hry si v mapě klepnutím zvolíte, kde začnete, a u „V autě“ i jaké auto. Ve hře je vlevo dole mapka okolí: šipka jste vy, H nemocnice, P policie, blikající tečky policejní auta, S sever. <kbd>X</kbd> si lehnete (sednete si a lehnete na záda) a znovu vstanete.</td></tr>
+       <tr><td>Letadlo</td><td>Malé letadlo začíná ve vzduchu nad centrem. <kbd>W</kbd> nebo <kbd>↑</kbd>: nahoru (stoupat), <kbd>S</kbd> nebo <kbd>↓</kbd>: dolů (klesat), <kbd>A</kbd><kbd>D</kbd> nebo <kbd>←</kbd><kbd>→</kbd>: náklon a zatáčení, <kbd>E</kbd> a <kbd>Q</kbd>: víc a míň plynu, <kbd>mezerník</kbd>: brzdy na zemi, <kbd>R</kbd>: nový start. Pod asi 85 km/h letadlo přestává nést. Přistát jde na každé volné ploše: <kbd>Q</kbd> ubrat plyn, mírně klesat, těsně nad zemí srovnat a křídla držet rovně; po dosednutí <kbd>mezerník</kbd> brzdí a <kbd>F</kbd> vystoupíte. Do domů se dá narazit. Na louce u Olše (v nabídce míst „Letadlo na louce“) stojí letadlo: dojděte k němu, <kbd>F</kbd> nastoupíte a nastartujete, <kbd>E</kbd> přidáte plyn a při 90 km/h <kbd>W</kbd> vzlétnete. Ve hře je to krádež. Ve vzduchu (výš než 25 m) <kbd>F</kbd> vyskočíte s padákem: po chvilce volného pádu se otevře sám (nebo dřív <kbd>mezerníkem</kbd>), <kbd>A</kbd><kbd>D</kbd> zatáčíte, <kbd>W</kbd> rychleji dolů, <kbd>S</kbd> brzdíte a těsně nad zemí podrovnáte. Letadlo letí dál samo, dokud nespadne.</td></tr>
+-      <tr><td>Autobusy a vlaky</td><td>Jezdí podle skutečného jízdního řádu pro zobrazený den a čas: autobus odjíždí ze zastávek v minutu z jízdního řádu, vlaky projíždějí přesně. Tlačítko vlevo dole vypíše spoje v okolí s jejich příští zastávkou; kliknutím na spoj (nebo na jeho popisek) se s ním svezete. Popisky nad vozidly se zapínají v nastavení v části Mapa.</td></tr>
++      <tr><td>Autobusy a vlaky</td><td>Jezdí podle skutečného jízdního řádu pro zobrazený den a čas: autobus odjíždí ze zastávek v minutu z jízdního řádu, vlaky projíždějí přesně. Popisky nad vozidly se zapínají v nastavení v části Mapa; kliknutím na popisek se s vozidlem svezete.</td></tr>
+       <tr><td>Zkratky</td><td><kbd>1</kbd>–<kbd>6</kbd> režimy pohledu, <kbd>P</kbd> pauza, <kbd>[</kbd> <kbd>]</kbd> pomalejší nebo rychlejší čas, <kbd>N</kbd> teď, <kbd>M</kbd> nastavení, <kbd>H</kbd> tato nápověda.</td></tr>
+     </table>
+     <p class="small">Vše, co vidíte, vychází z otevřených dat: asi dvanáct tisíc budov, každá ulice, cesta, trať, rybník a park. Auta, lidé, ptáci a vlaky se pohybují po skutečné síti ulic a kolejí. Slunce a Měsíc jsou tam, kde nad Karvinou ve zvolený den a hodinu opravdu stojí.</p>
      <div class="row"><button class="btn primary" id="bHelpClose">Začít prohlídku</button></div>
    </div>
  
-+  <div id="closureBox" style="display:none"><button id="closureChip" type="button" aria-expanded="false"></button><div id="closureList" hidden></div></div>
-+  <div id="closureLabels"></div>
 +  <div id="binLabels"></div>
    <div id="liveLabels"></div>
-   <div id="liveBox" style="display:none"><button id="liveChip" title="Živé polohy autobusů a vlaků z veřejné mapy vozidel ODIS">Živá doprava</button><div id="liveNote"></div><div id="liveList"></div></div>
+-  <div id="liveBox" style="display:none"><button id="liveChip" title="Živé polohy autobusů a vlaků z veřejné mapy vozidel ODIS">Živá doprava</button><div id="liveNote"></div><div id="liveList"></div></div>
    <div id="speedo" class="hud glass" hidden aria-live="off"><b id="spV">0</b><i>km/h</i><span id="spX"></span></div>
+   <div id="hint" class="hud glass">Tažením se rozhlížíte · WASD let · Shift rychleji · H nápověda</div>
+   <div id="stats" class="hud glass"></div>
 diff --git a/js/actors.js b/js/actors.js
 index 7a96217..7cc077e 100644
 --- a/js/actors.js
@@ -191,24 +195,23 @@ index 0000000..d6e7b04
 +}
 diff --git a/js/closures.js b/js/closures.js
 new file mode 100644
-index 0000000..d975814
+index 0000000..babedb6
 --- /dev/null
 +++ b/js/closures.js
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,148 @@
 +// Road closures and restrictions in Karviná. They come from the national traffic information centre (NDIC, ŘSD), as the city's
 +// map portal shows them, through live/closures (a small JSON made by the karvina.dev site, web/app/3d/live/closures/route.ts).
 +// A missing or failing answer simply means "no closures": the page never depends on it.
 +//
 +// Shown: a striped tape along the closed street, barriers with a "no entry" sign at the ends of a closure (a restriction gets only
-+// the tape, in orange), a label above, and a list in the corner (click: fly there). A closure counts at the simulated time
++// the tape, in orange); there is no label and no list (the user's wish: nothing floating over the map, no box in the corner). A closure counts at the simulated time
 +// (the clock of the page), so that the time machine shows what was or will be closed. Texts from the feed are put in with
 +// textContent only.
 +import * as THREE from 'three';
 +import { ORDER } from './city.js';
 +
 +const LAT0 = 49.85415, LON0 = 18.5414, RE = 6378137, KZ = RE * Math.PI / 180, KX = KZ * Math.cos(LAT0 * Math.PI / 180);
-+const RED = '#d62a24', ORANGE = '#f08a00', TAPE_STEP = 2.5, LABEL_RANGE = 1200, UPCOMING_DAYS = 30;
-+const STATE_TEXT = { closed: 'Uzavřeno', works: 'Omezení' };
++const RED = '#d62a24', ORANGE = '#f08a00', TAPE_STEP = 2.5;
 +const fmt = (ms, withYear) => new Date(ms).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'Europe/Prague' });
 +const range = (a, b) => fmt(a, false) + ' – ' + fmt(b, true);
 +
@@ -227,9 +230,9 @@ index 0000000..d975814
 +}, 128);
 +
 +export class Closures {
-+  // scene, ground(x, z) = height of the ground in the scene, now() = the page's clock (ms), labelsEl, box = { chip, list } (elements), onFly(item)
-+  constructor({ scene, ground, now, labelsEl, box, onFly }) {
-+    Object.assign(this, { scene, ground, now, labelsEl, box, onFly });
++  // scene, ground(x, z) = height of the ground in the scene, now() = the page's clock (ms)
++  constructor({ scene, ground, now }) {
++    Object.assign(this, { scene, ground, now });
 +    this.group = new THREE.Group(); this.group.name = 'closures'; scene.add(this.group);
 +    this.items = []; this.enabled = true; this.t = 0; this.ok = null; this.v = new THREE.Vector3(); this.graph = null; this.marked = []; this.stats = { closedEdges: 0 };
 +    this.mat = {
@@ -239,7 +242,6 @@ index 0000000..d975814
 +    };
 +    this.mat.board.map.repeat.set(3, 1);
 +    this.geo = { board: new THREE.BoxGeometry(3.2, 0.28, 0.05), leg: new THREE.BoxGeometry(0.07, 1.0, 0.07), pole: new THREE.BoxGeometry(0.06, 2.3, 0.06), disc: new THREE.CircleGeometry(0.34, 20) };
-+    if (box && box.chip) box.chip.onclick = () => { const open = box.list.hidden; box.list.hidden = !open; box.chip.classList.toggle('open', open); };
 +    this.timer = setInterval(() => { if (!document.hidden) this.load(this.url); }, 15 * 60 * 1000);
 +  }
 +  tapeMat(color, width) {
@@ -253,12 +255,12 @@ index 0000000..d975814
 +      const r = await fetch(url); if (!r.ok) throw new Error('answered ' + r.status);
 +      const d = await r.json(); if (!d || !Array.isArray(d.closures)) throw new Error('no list');
 +      this.ok = d.ok !== false; this.build(d.closures);
-+    } catch (e) { this.ok = false; this.err = String(e.message || e); if (!this.items.length) this.render(); }
++    } catch (e) { this.ok = false; this.err = String(e.message || e); }
 +    return this.ok;
 +  }
 +
 +  clear() {
-+    for (const it of this.items) { it.group.traverse((o) => { if (o.geometry && !Object.values(this.geo).includes(o.geometry)) o.geometry.dispose(); }); this.group.remove(it.group); it.label.remove(); }
++    for (const it of this.items) { it.group.traverse((o) => { if (o.geometry && !Object.values(this.geo).includes(o.geometry)) o.geometry.dispose(); }); this.group.remove(it.group); }
 +    this.items = [];
 +  }
 +
@@ -271,14 +273,9 @@ index 0000000..d975814
 +      const state = c.state === 'closed' ? 'closed' : 'works', it = { c, state, from, to, lines, group: new THREE.Group(), on: false };
 +      it.group.add(this.tape(lines, this.mat.tape[state]));
 +      if (state === 'closed') for (const l of lines) { it.group.add(this.barrier(l, true)); it.group.add(this.barrier(l, false)); }
-+      // the label sits on the longest line's middle
-+      let best = lines[0], bl = 0; for (const l of lines) { let s = 0; for (let i = 1; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (s > bl) { bl = s; best = l; } }
-+      const m = best[best.length >> 1]; it.x = m[0]; it.z = m[1];
-+      it.label = document.createElement('div'); it.label.className = 'lbl closure ' + state; it.label.textContent = STATE_TEXT[state] + ' · ' + String(c.title || 'komunikace'); it.label.style.display = 'none';
-+      this.labelsEl.appendChild(it.label);
 +      it.group.visible = false; this.group.add(it.group); this.items.push(it);
 +    }
-+    this.t = 0; this.activity(); this.render();
++    this.t = 0; this.activity();
 +  }
 +
 +  // a strip along the line, a vertex every 2.5 m so that it follows the relief (the ground layers are lifted onto it in the shader)
@@ -311,7 +308,7 @@ index 0000000..d975814
 +    return g;
 +  }
 +
-+  setEnabled(on) { this.enabled = !!on; this.group.visible = this.enabled; this.markEdges(); if (!on) for (const it of this.items) it.label.style.display = 'none'; if (this.box && this.box.root) this.box.root.style.display = on && this.items.length ? '' : 'none'; }
++  setEnabled(on) { this.enabled = !!on; this.group.visible = this.enabled; this.markEdges(); }
 +
 +  // which closures hold at the page's time (a closure of the future is not shown yet)
 +  activity() {
@@ -344,41 +341,10 @@ index 0000000..d975814
 +    this.stats.closedEdges = this.marked.length;
 +  }
 +
-+  render() {
-+    const b = this.box; if (!b) return;
-+    const t = this.now(), act = this.items.filter((i) => i.on), soon = this.items.filter((i) => !i.on && i.from > t && i.from < t + UPCOMING_DAYS * 864e5);
-+    if (b.root) b.root.style.display = this.enabled && (this.items.length) ? '' : 'none';
-+    b.chip.textContent = act.length ? `Uzavírky komunikací: ${act.length}` : 'Uzavírky komunikací: žádné';
-+    b.chip.classList.toggle('on', act.length > 0);
-+    b.list.replaceChildren();
-+    const row = (it, upcoming) => {
-+      const r = document.createElement('button'); r.className = 'crow ' + it.state + (upcoming ? ' soon' : ''); r.type = 'button'; r.title = it.c.text || '';
-+      const a = document.createElement('b'); a.textContent = (upcoming ? 'Chystá se · ' : STATE_TEXT[it.state] + ' · ') + String(it.c.title || 'komunikace');
-+      const d = document.createElement('span'); d.textContent = range(it.from, it.to) + (it.c.why ? ' · ' + it.c.why : '');
-+      r.append(a, d); r.onclick = () => this.onFly && this.onFly(it); return r;
-+    };
-+    for (const it of act) b.list.appendChild(row(it, false));
-+    for (const it of soon) b.list.appendChild(row(it, true));
-+    if (!act.length && !soon.length) { const e = document.createElement('div'); e.className = 'cnone'; e.textContent = this.ok === false ? 'Uzavírky se nepodařilo načíst.' : 'V tuto dobu nejsou v Karviné hlášené žádné uzavírky.'; b.list.appendChild(e); }
-+    const src = document.createElement('div'); src.className = 'cnone'; src.textContent = 'Zdroj: NDIC (ŘSD) podle mapového portálu města Karviné'; b.list.appendChild(src);
-+  }
-+
-+  // every frame: the labels; once a second: which closures hold
-+  update(camera, dt, width, height) {
++  // every frame (once a second it counts): which closures hold at the page's time
++  update(dt) {
 +    this.t -= dt;
-+    if (this.t <= 0) { this.t = 1; if (this.activity()) this.render(); }
-+    if (!this.enabled) return;
-+    for (const it of this.items) {
-+      let show = false;
-+      if (it.on) {
-+        const d = Math.hypot(camera.position.x - it.x, camera.position.z - it.z);
-+        if (d < LABEL_RANGE) {
-+          this.v.set(it.x, this.ground(it.x, it.z) + 9, it.z); this.v.project(camera);
-+          if (this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1) { show = true; it.label.style.transform = `translate(${(this.v.x * 0.5 + 0.5) * width}px, ${(-this.v.y * 0.5 + 0.5) * height}px) translate(-50%, -100%)`; }
-+        }
-+      }
-+      const disp = show ? '' : 'none'; if (it.label.style.display !== disp) it.label.style.display = disp;
-+    }
++    if (this.t <= 0) { this.t = 1; this.activity(); }
 +  }
 +}
 diff --git a/js/containermarks.js b/js/containermarks.js
@@ -557,6 +523,19 @@ index 14d726f..8876f75 100644
      const gm = instanced(giveGeo, furnMat, give, 3, placeYaw); if (gm) group.add(gm);
      const mm = instanced(mainGeo, furnMat, main, 3, placeYaw); if (mm) group.add(mm);
      reg(gm, give, 0.14, 20, 'pole'); reg(mm, main, 0.14, 20, 'pole');
+diff --git a/js/gallery.js b/js/gallery.js
+index 64e8322..2662d3e 100644
+--- a/js/gallery.js
++++ b/js/gallery.js
+@@ -67,7 +67,7 @@ export function buildGallery(U, renderer, mainScene, extra = []) {
+ #gal .list button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 8px;border-radius:7px;cursor:pointer;font:inherit}
+ #gal .list button:hover{background:#2b323a}
+ #gal .bar{position:absolute;left:236px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap;background:rgba(18,22,27,.86);padding:8px;border-radius:12px}
+-body.gal-on #labels,body.gal-on #liveLabels,body.gal-on #clock,body.gal-on #compass,body.gal-on #liveBox,body.gal-on #panel{display:none!important}
++body.gal-on #labels,body.gal-on #liveLabels,body.gal-on #clock,body.gal-on #compass,body.gal-on #panel{display:none!important}
+ #gal .cap{position:absolute;left:236px;top:14px;background:rgba(18,22,27,.86);padding:8px 12px;border-radius:10px}`;
+   document.head.appendChild(css);
+   const root = document.createElement('div'); root.id = 'gal';
 diff --git a/js/gta.js b/js/gta.js
 index 601a671..799407e 100644
 --- a/js/gta.js
@@ -617,7 +596,7 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..51dd8b3 100644
+index 3b05a23..7d1d5f8 100644
 --- a/js/main.js
 +++ b/js/main.js
 @@ -25,7 +25,13 @@ const GradeShader = {
@@ -635,6 +614,15 @@ index 3b05a23..51dd8b3 100644
  import { utcToPrague, pragueToUtc, dayOfYear } from './astro.js';
  import { Graph, Birds, Trains } from './life.js';
  import { Traffic, Parked, People, LiveBuses, DepotBuses, Plane, Overflight } from './actors.js';
+@@ -51,7 +57,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
+ import { Crew } from './crew.js';
+ import { TouchUI, touchDevice } from './touch.js';
+ import { Humans } from './humans.js';
+-import { Timetable, hhmm } from './transit.js';
++import { Timetable } from './transit.js';
+ import { buildBoundaries } from './boundary.js';
+ import { loadPanels } from './panels.js';
+ import { Facade3D } from './facade3d.js';
 @@ -117,7 +123,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
@@ -701,7 +689,7 @@ index 3b05a23..51dd8b3 100644
 +  try { if (F.cityBins) { binMarks = new ContainerMarks({ scene, data: F.cityBins, ground: GY, labelsEl: $('binLabels'), renderer }); binMarks.setEnabled(S.binMarks); } } catch (err) { console.error('container marks failed', err); }
 +  // road closures (NDIC, as the city's map portal shows them): tape, barriers, labels and a list; the page does not depend on them
 +  try {
-+    closures = new Closures({ scene, ground: GY, now: () => S.simUtc, labelsEl: $('closureLabels'), box: { root: $('closureBox'), chip: $('closureChip'), list: $('closureList') }, onFly: (it) => flyToPlace({ x: it.x, z: it.z, d: 90 }) });
++    closures = new Closures({ scene, ground: GY, now: () => S.simUtc });
 +    closures.setEnabled(S.closures); closures.load('live/closures');
 +  } catch (err) { console.error('closures failed', err); }
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
@@ -759,7 +747,51 @@ index 3b05a23..51dd8b3 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -713,7 +741,7 @@ function updateLive() {
+@@ -645,23 +673,13 @@ function flyToPlace(g) {
+ let transit = null, depot = null, bounds = null, townMap = null, radar = null;
+ const radarLook = new THREE.Vector3();
+ const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
+-let live = null, liveBuses = null, liveOn = false, liveAvail = false, liveBounds = null, liveEls = new Map(), liveT = 0, liveMsg = '', liveOpen = false;
++let live = null, liveBuses = null, liveOn = false, liveAvail = false, liveBounds = null, liveEls = new Map();
+ const liveV = new THREE.Vector3();
+ async function setupLive() {
+-  $('liveBox').style.display = transit ? '' : 'none';
+-  $('liveChip').onclick = () => { liveOpen = !liveOpen; liveT = 0; };
+-  $('liveList').onclick = (e) => {
+-    const row = e.target.closest('[data-id]');
+-    if (row) followAny(row.dataset.id);
+-    else if (e.target.closest('.loff')) { S.live = false; liveOpen = false; store.set('live', false); liveT = 0; }
+-    else if (e.target.closest('.lon')) { $('bNow').click(); S.live = true; store.set('live', true); liveT = 0; }
+-  };
+   // only the copy on your own computer can show live vehicles: the published page may not contact other servers
+   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+   live = new LiveTransit({ drive: traffic.sim.g, rail: trains.g, bounds: liveBounds });
+   liveAvail = await live.probe();
+-  liveMsg = liveAvail ? '' : 'Živé polohy autobusů a vlaků potřebují nový spouštěč: zavřete jeho okno Terminálu a otevřete znovu „Start Karviná 3D“.';
+-  $('liveBox').style.display = '';
+ }
+ // ride along with a bus or train of the timetable
+ function followTransit(id) {
+@@ -694,26 +712,10 @@ function updateLive() {
+     el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
+   }
+   for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
+-  // the chip and the list, a few times a second
+-  if (performance.now() - liveT < 500) return; liveT = performance.now();
+-  const chip = $('liveChip'), nb = list.filter(v => v.kind === 'bus').length, nt = list.length - nb, plural = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c, count = `${nb} ${plural(nb, 'autobus', 'autobusy', 'autobusů')} · ${nt} ${plural(nt, 'vlak', 'vlaky', 'vlaků')}`, arrow = liveOpen ? '▾' : '▸';
+-  chip.classList.toggle('on', liveOn && live.ok);
+-  chip.title = liveOn ? 'Živé polohy autobusů a vlaků z veřejné mapy vozidel ODIS' : 'Autobusy a vlaky jezdí podle skutečného jízdního řádu (CIS JŘ)';
+-  chip.textContent = liveOn ? (!live.ok ? 'Živá doprava: bez odpovědi, zkouším znovu' : `● Živě · ${count} · ${live.stamp} ${arrow}`) : tt ? `Jízdní řád ${hhmm(transit.clock)} · ${count} ${arrow}` : 'Veřejná doprava: vypnuto';
+-  $('liveNote').textContent = liveOn && live.err ? live.err : (liveOpen && live && !liveAvail ? liveMsg : '');
+-  const el = $('liveList');
+-  if (liveOpen) {
+-    const rows = [...list].sort((a, b) => (a.kind < b.kind ? 1 : a.kind > b.kind ? -1 : 0) || String(text(a).head).localeCompare(String(text(b).head), 'cs', { numeric: true }));
+-    el.innerHTML = '';
+-    for (const v of rows) { const t = text(v), r = document.createElement('button'); r.className = 'lrow' + (t.lateBad ? ' late' : ''); r.dataset.id = v.id; const b = document.createElement('b'); b.textContent = t.head; const sp = document.createElement('span'); sp.textContent = ` → ${t.dest}${t.late ? ' ·' + t.late : ''}`; r.append(b, sp); if (t.next) { const nx = document.createElement('i'); nx.textContent = ' · ' + t.next; r.appendChild(nx); } el.appendChild(r); }
+-    if (!rows.length) { const r = document.createElement('div'); r.className = 'lrow'; r.style.cursor = 'default'; r.textContent = liveOn ? 'Právě se nehlásí žádné vozidlo' : 'V této části města teď nejede žádný autobus ani vlak'; el.appendChild(r); }
+-    if (liveOn) { const off = document.createElement('button'); off.className = 'lrow loff'; off.textContent = 'Zpět na jízdní řád'; el.appendChild(off); }
+-    else if (live && liveAvail) { const on = document.createElement('button'); on.className = 'lrow loff lon'; on.textContent = 'Zobrazit živé polohy (nastaví čas na teď)'; el.appendChild(on); }
+-  } else el.innerHTML = '';
  }
  
  // ---------------------------------------------------------------- labels
@@ -768,7 +800,7 @@ index 3b05a23..51dd8b3 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,14 +842,18 @@ function loop(now) {
+@@ -814,14 +816,18 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -789,7 +821,7 @@ index 3b05a23..51dd8b3 100644
      env.setWeather(curWeatherName, envFirst);
    }
    curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
-@@ -876,7 +908,7 @@ function loop(now) {
+@@ -876,7 +882,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -798,16 +830,16 @@ index 3b05a23..51dd8b3 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -995,6 +1027,8 @@ function loop(now) {
+@@ -995,6 +1001,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
-+  if (closures) closures.update(camera, dt, window.innerWidth, window.innerHeight);
++  if (closures) closures.update(dt);
 +  if (binMarks) binMarks.update(camera, window.innerWidth, window.innerHeight);
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1051,7 @@ function loop(now) {
+@@ -1017,7 +1025,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);
@@ -816,6 +848,22 @@ index 3b05a23..51dd8b3 100644
      const d = new THREE.Vector3(); camera.getWorldDirection(d);
      $('needle').setAttribute('transform', `rotate(${(Math.atan2(d.x, -d.z) * -180 / Math.PI).toFixed(1)})`);
      if (S.stats) { const info = renderer.info; $('stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${info.render.calls} vykreslení · ${(info.render.triangles / 1e6).toFixed(2)} mil. trojúhelníků · ${traffic.active} aut · ${peds.active} lidí · ${birds.count} ptáků${dynScale < 1 ? ` · rozlišení ${Math.round(dynScale * 100)} %` : ''}`; }
+diff --git a/js/radar.js b/js/radar.js
+index e5fae00..637582b 100644
+--- a/js/radar.js
++++ b/js/radar.js
+@@ -17,10 +17,8 @@ export class Radar {
+     css.textContent = `#radar{position:fixed;left:14px;bottom:14px;z-index:7;width:170px;height:170px;border-radius:50%;pointer-events:none;display:none;
+         box-shadow:0 0 0 3px rgba(18,22,26,.85),0 3px 14px rgba(0,0,0,.45)}
+       #radar canvas{width:100%;height:100%;border-radius:50%;display:block}
+-      body.radarOn #liveBox{left:200px}
+       #radar.touch{width:112px;height:112px;left:calc(16px + env(safe-area-inset-left));bottom:auto;top:calc(236px + env(safe-area-inset-top))}
+-      @media (orientation:landscape){#radar.touch{top:auto;bottom:calc(22px + env(safe-area-inset-bottom));left:calc(170px + env(safe-area-inset-left));width:104px;height:104px}
+-        body.radarOn #liveBox{left:290px}}`;
++      @media (orientation:landscape){#radar.touch{top:auto;bottom:calc(22px + env(safe-area-inset-bottom));left:calc(170px + env(safe-area-inset-left));width:104px;height:104px}}`;
+     document.head.appendChild(css);
+     this.el = document.createElement('div'); this.el.id = 'radar'; if (coarse) this.el.classList.add('touch');
+     this.el.title = 'Mapa okolí: šipka jste vy, H nemocnice, P policie, S sever';
 diff --git a/js/ragdoll.js b/js/ragdoll.js
 index f8b4255..216c393 100644
 --- a/js/ragdoll.js
@@ -1208,3 +1256,16 @@ index f7ac516..f936658 100644
            const lp = PG && PG.g.get(key); if (lp) for (let q = lp.length - 1; q >= 0; q--) round(lp[q].x, lp[q].z, lp[q].r, lp[q]); }
        } }
      // other cars on the road
+diff --git a/js/touch.js b/js/touch.js
+index 699831f..76bac21 100644
+--- a/js/touch.js
++++ b/js/touch.js
+@@ -30,7 +30,7 @@ export class TouchUI {
+ @media (orientation:landscape){#touchUI .btns{right:calc(66px + env(safe-area-inset-right));max-width:310px}}
+ #touchUI .tb{pointer-events:auto;touch-action:none;width:68px;height:68px;border-radius:50%;background:rgba(14,19,22,.5);color:#eef2ee;border:1.5px solid rgba(255,255,255,.38);font:600 12.5px/1.1 Barlow,system-ui,sans-serif;display:grid;place-items:center;text-align:center;padding:4px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+ #touchUI .tb.on,#touchUI .tb.down{background:rgba(141,224,191,.85);color:#0c1512;border-color:#8de0bf}
+-body.touching #liveBox,body.touching #hint{display:none}
++body.touching #hint{display:none}
+ @media (max-height:440px){#touchUI .stick{width:118px;height:118px}#touchUI .tb{width:58px;height:58px;font-size:11.5px}#touchUI .btns{max-width:272px}}
+ @media (max-width:640px){#wanted{top:auto!important;bottom:auto!important;top:184px!important;left:16px!important;right:auto!important;font-size:22px!important}#hpbar{top:214px!important;left:16px!important;right:auto!important;width:118px!important}}`;
+     document.head.append(st);

@@ -3,15 +3,14 @@
 // A missing or failing answer simply means "no closures": the page never depends on it.
 //
 // Shown: a striped tape along the closed street, barriers with a "no entry" sign at the ends of a closure (a restriction gets only
-// the tape, in orange), a label above, and a list in the corner (click: fly there). A closure counts at the simulated time
+// the tape, in orange); there is no label and no list (the user's wish: nothing floating over the map, no box in the corner). A closure counts at the simulated time
 // (the clock of the page), so that the time machine shows what was or will be closed. Texts from the feed are put in with
 // textContent only.
 import * as THREE from 'three';
 import { ORDER } from './city.js';
 
 const LAT0 = 49.85415, LON0 = 18.5414, RE = 6378137, KZ = RE * Math.PI / 180, KX = KZ * Math.cos(LAT0 * Math.PI / 180);
-const RED = '#d62a24', ORANGE = '#f08a00', TAPE_STEP = 2.5, LABEL_RANGE = 1200, UPCOMING_DAYS = 30;
-const STATE_TEXT = { closed: 'Uzavřeno', works: 'Omezení' };
+const RED = '#d62a24', ORANGE = '#f08a00', TAPE_STEP = 2.5;
 const fmt = (ms, withYear) => new Date(ms).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'Europe/Prague' });
 const range = (a, b) => fmt(a, false) + ' – ' + fmt(b, true);
 
@@ -30,9 +29,9 @@ const noEntry = () => tex((g, s) => {                  // B 1, "zákaz vjezdu"
 }, 128);
 
 export class Closures {
-  // scene, ground(x, z) = height of the ground in the scene, now() = the page's clock (ms), labelsEl, box = { chip, list } (elements), onFly(item)
-  constructor({ scene, ground, now, labelsEl, box, onFly }) {
-    Object.assign(this, { scene, ground, now, labelsEl, box, onFly });
+  // scene, ground(x, z) = height of the ground in the scene, now() = the page's clock (ms)
+  constructor({ scene, ground, now }) {
+    Object.assign(this, { scene, ground, now });
     this.group = new THREE.Group(); this.group.name = 'closures'; scene.add(this.group);
     this.items = []; this.enabled = true; this.t = 0; this.ok = null; this.v = new THREE.Vector3(); this.graph = null; this.marked = []; this.stats = { closedEdges: 0 };
     this.mat = {
@@ -42,7 +41,6 @@ export class Closures {
     };
     this.mat.board.map.repeat.set(3, 1);
     this.geo = { board: new THREE.BoxGeometry(3.2, 0.28, 0.05), leg: new THREE.BoxGeometry(0.07, 1.0, 0.07), pole: new THREE.BoxGeometry(0.06, 2.3, 0.06), disc: new THREE.CircleGeometry(0.34, 20) };
-    if (box && box.chip) box.chip.onclick = () => { const open = box.list.hidden; box.list.hidden = !open; box.chip.classList.toggle('open', open); };
     this.timer = setInterval(() => { if (!document.hidden) this.load(this.url); }, 15 * 60 * 1000);
   }
   tapeMat(color, width) {
@@ -56,12 +54,12 @@ export class Closures {
       const r = await fetch(url); if (!r.ok) throw new Error('answered ' + r.status);
       const d = await r.json(); if (!d || !Array.isArray(d.closures)) throw new Error('no list');
       this.ok = d.ok !== false; this.build(d.closures);
-    } catch (e) { this.ok = false; this.err = String(e.message || e); if (!this.items.length) this.render(); }
+    } catch (e) { this.ok = false; this.err = String(e.message || e); }
     return this.ok;
   }
 
   clear() {
-    for (const it of this.items) { it.group.traverse((o) => { if (o.geometry && !Object.values(this.geo).includes(o.geometry)) o.geometry.dispose(); }); this.group.remove(it.group); it.label.remove(); }
+    for (const it of this.items) { it.group.traverse((o) => { if (o.geometry && !Object.values(this.geo).includes(o.geometry)) o.geometry.dispose(); }); this.group.remove(it.group); }
     this.items = [];
   }
 
@@ -74,14 +72,9 @@ export class Closures {
       const state = c.state === 'closed' ? 'closed' : 'works', it = { c, state, from, to, lines, group: new THREE.Group(), on: false };
       it.group.add(this.tape(lines, this.mat.tape[state]));
       if (state === 'closed') for (const l of lines) { it.group.add(this.barrier(l, true)); it.group.add(this.barrier(l, false)); }
-      // the label sits on the longest line's middle
-      let best = lines[0], bl = 0; for (const l of lines) { let s = 0; for (let i = 1; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (s > bl) { bl = s; best = l; } }
-      const m = best[best.length >> 1]; it.x = m[0]; it.z = m[1];
-      it.label = document.createElement('div'); it.label.className = 'lbl closure ' + state; it.label.textContent = STATE_TEXT[state] + ' · ' + String(c.title || 'komunikace'); it.label.style.display = 'none';
-      this.labelsEl.appendChild(it.label);
       it.group.visible = false; this.group.add(it.group); this.items.push(it);
     }
-    this.t = 0; this.activity(); this.render();
+    this.t = 0; this.activity();
   }
 
   // a strip along the line, a vertex every 2.5 m so that it follows the relief (the ground layers are lifted onto it in the shader)
@@ -114,7 +107,7 @@ export class Closures {
     return g;
   }
 
-  setEnabled(on) { this.enabled = !!on; this.group.visible = this.enabled; this.markEdges(); if (!on) for (const it of this.items) it.label.style.display = 'none'; if (this.box && this.box.root) this.box.root.style.display = on && this.items.length ? '' : 'none'; }
+  setEnabled(on) { this.enabled = !!on; this.group.visible = this.enabled; this.markEdges(); }
 
   // which closures hold at the page's time (a closure of the future is not shown yet)
   activity() {
@@ -147,40 +140,9 @@ export class Closures {
     this.stats.closedEdges = this.marked.length;
   }
 
-  render() {
-    const b = this.box; if (!b) return;
-    const t = this.now(), act = this.items.filter((i) => i.on), soon = this.items.filter((i) => !i.on && i.from > t && i.from < t + UPCOMING_DAYS * 864e5);
-    if (b.root) b.root.style.display = this.enabled && (this.items.length) ? '' : 'none';
-    b.chip.textContent = act.length ? `Uzavírky komunikací: ${act.length}` : 'Uzavírky komunikací: žádné';
-    b.chip.classList.toggle('on', act.length > 0);
-    b.list.replaceChildren();
-    const row = (it, upcoming) => {
-      const r = document.createElement('button'); r.className = 'crow ' + it.state + (upcoming ? ' soon' : ''); r.type = 'button'; r.title = it.c.text || '';
-      const a = document.createElement('b'); a.textContent = (upcoming ? 'Chystá se · ' : STATE_TEXT[it.state] + ' · ') + String(it.c.title || 'komunikace');
-      const d = document.createElement('span'); d.textContent = range(it.from, it.to) + (it.c.why ? ' · ' + it.c.why : '');
-      r.append(a, d); r.onclick = () => this.onFly && this.onFly(it); return r;
-    };
-    for (const it of act) b.list.appendChild(row(it, false));
-    for (const it of soon) b.list.appendChild(row(it, true));
-    if (!act.length && !soon.length) { const e = document.createElement('div'); e.className = 'cnone'; e.textContent = this.ok === false ? 'Uzavírky se nepodařilo načíst.' : 'V tuto dobu nejsou v Karviné hlášené žádné uzavírky.'; b.list.appendChild(e); }
-    const src = document.createElement('div'); src.className = 'cnone'; src.textContent = 'Zdroj: NDIC (ŘSD) podle mapového portálu města Karviné'; b.list.appendChild(src);
-  }
-
-  // every frame: the labels; once a second: which closures hold
-  update(camera, dt, width, height) {
+  // every frame (once a second it counts): which closures hold at the page's time
+  update(dt) {
     this.t -= dt;
-    if (this.t <= 0) { this.t = 1; if (this.activity()) this.render(); }
-    if (!this.enabled) return;
-    for (const it of this.items) {
-      let show = false;
-      if (it.on) {
-        const d = Math.hypot(camera.position.x - it.x, camera.position.z - it.z);
-        if (d < LABEL_RANGE) {
-          this.v.set(it.x, this.ground(it.x, it.z) + 9, it.z); this.v.project(camera);
-          if (this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1) { show = true; it.label.style.transform = `translate(${(this.v.x * 0.5 + 0.5) * width}px, ${(-this.v.y * 0.5 + 0.5) * height}px) translate(-50%, -100%)`; }
-        }
-      }
-      const disp = show ? '' : 'none'; if (it.label.style.display !== disp) it.label.style.display = disp;
-    }
+    if (this.t <= 0) { this.t = 1; this.activity(); }
   }
 }

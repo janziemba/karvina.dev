@@ -57,7 +57,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
 import { Crew } from './crew.js';
 import { TouchUI, touchDevice } from './touch.js';
 import { Humans } from './humans.js';
-import { Timetable, hhmm } from './transit.js';
+import { Timetable } from './transit.js';
 import { buildBoundaries } from './boundary.js';
 import { loadPanels } from './panels.js';
 import { Facade3D } from './facade3d.js';
@@ -345,7 +345,7 @@ async function init() {
   try { if (F.cityBins) { binMarks = new ContainerMarks({ scene, data: F.cityBins, ground: GY, labelsEl: $('binLabels'), renderer }); binMarks.setEnabled(S.binMarks); } } catch (err) { console.error('container marks failed', err); }
   // road closures (NDIC, as the city's map portal shows them): tape, barriers, labels and a list; the page does not depend on them
   try {
-    closures = new Closures({ scene, ground: GY, now: () => S.simUtc, labelsEl: $('closureLabels'), box: { root: $('closureBox'), chip: $('closureChip'), list: $('closureList') }, onFly: (it) => flyToPlace({ x: it.x, z: it.z, d: 90 }) });
+    closures = new Closures({ scene, ground: GY, now: () => S.simUtc });
     closures.setEnabled(S.closures); closures.load('live/closures');
   } catch (err) { console.error('closures failed', err); }
   { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
@@ -673,23 +673,13 @@ function flyToPlace(g) {
 let transit = null, depot = null, bounds = null, townMap = null, radar = null;
 const radarLook = new THREE.Vector3();
 const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
-let live = null, liveBuses = null, liveOn = false, liveAvail = false, liveBounds = null, liveEls = new Map(), liveT = 0, liveMsg = '', liveOpen = false;
+let live = null, liveBuses = null, liveOn = false, liveAvail = false, liveBounds = null, liveEls = new Map();
 const liveV = new THREE.Vector3();
 async function setupLive() {
-  $('liveBox').style.display = transit ? '' : 'none';
-  $('liveChip').onclick = () => { liveOpen = !liveOpen; liveT = 0; };
-  $('liveList').onclick = (e) => {
-    const row = e.target.closest('[data-id]');
-    if (row) followAny(row.dataset.id);
-    else if (e.target.closest('.loff')) { S.live = false; liveOpen = false; store.set('live', false); liveT = 0; }
-    else if (e.target.closest('.lon')) { $('bNow').click(); S.live = true; store.set('live', true); liveT = 0; }
-  };
   // only the copy on your own computer can show live vehicles: the published page may not contact other servers
   if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
   live = new LiveTransit({ drive: traffic.sim.g, rail: trains.g, bounds: liveBounds });
   liveAvail = await live.probe();
-  liveMsg = liveAvail ? '' : 'Živé polohy autobusů a vlaků potřebují nový spouštěč: zavřete jeho okno Terminálu a otevřete znovu „Start Karviná 3D“.';
-  $('liveBox').style.display = '';
 }
 // ride along with a bus or train of the timetable
 function followTransit(id) {
@@ -722,22 +712,6 @@ function updateLive() {
     el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
   }
   for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
-  // the chip and the list, a few times a second
-  if (performance.now() - liveT < 500) return; liveT = performance.now();
-  const chip = $('liveChip'), nb = list.filter(v => v.kind === 'bus').length, nt = list.length - nb, plural = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c, count = `${nb} ${plural(nb, 'autobus', 'autobusy', 'autobusů')} · ${nt} ${plural(nt, 'vlak', 'vlaky', 'vlaků')}`, arrow = liveOpen ? '▾' : '▸';
-  chip.classList.toggle('on', liveOn && live.ok);
-  chip.title = liveOn ? 'Živé polohy autobusů a vlaků z veřejné mapy vozidel ODIS' : 'Autobusy a vlaky jezdí podle skutečného jízdního řádu (CIS JŘ)';
-  chip.textContent = liveOn ? (!live.ok ? 'Živá doprava: bez odpovědi, zkouším znovu' : `● Živě · ${count} · ${live.stamp} ${arrow}`) : tt ? `Jízdní řád ${hhmm(transit.clock)} · ${count} ${arrow}` : 'Veřejná doprava: vypnuto';
-  $('liveNote').textContent = liveOn && live.err ? live.err : (liveOpen && live && !liveAvail ? liveMsg : '');
-  const el = $('liveList');
-  if (liveOpen) {
-    const rows = [...list].sort((a, b) => (a.kind < b.kind ? 1 : a.kind > b.kind ? -1 : 0) || String(text(a).head).localeCompare(String(text(b).head), 'cs', { numeric: true }));
-    el.innerHTML = '';
-    for (const v of rows) { const t = text(v), r = document.createElement('button'); r.className = 'lrow' + (t.lateBad ? ' late' : ''); r.dataset.id = v.id; const b = document.createElement('b'); b.textContent = t.head; const sp = document.createElement('span'); sp.textContent = ` → ${t.dest}${t.late ? ' ·' + t.late : ''}`; r.append(b, sp); if (t.next) { const nx = document.createElement('i'); nx.textContent = ' · ' + t.next; r.appendChild(nx); } el.appendChild(r); }
-    if (!rows.length) { const r = document.createElement('div'); r.className = 'lrow'; r.style.cursor = 'default'; r.textContent = liveOn ? 'Právě se nehlásí žádné vozidlo' : 'V této části města teď nejede žádný autobus ani vlak'; el.appendChild(r); }
-    if (liveOn) { const off = document.createElement('button'); off.className = 'lrow loff'; off.textContent = 'Zpět na jízdní řád'; el.appendChild(off); }
-    else if (live && liveAvail) { const on = document.createElement('button'); on.className = 'lrow loff lon'; on.textContent = 'Zobrazit živé polohy (nastaví čas na teď)'; el.appendChild(on); }
-  } else el.innerHTML = '';
 }
 
 // ---------------------------------------------------------------- labels
@@ -1027,7 +1001,7 @@ function loop(now) {
   if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
   if (bounds) bounds.update(window.innerHeight);
   updateLabels();
-  if (closures) closures.update(camera, dt, window.innerWidth, window.innerHeight);
+  if (closures) closures.update(dt);
   if (binMarks) binMarks.update(camera, window.innerWidth, window.innerHeight);
   // HUD (4x per second)
   hudT -= dt; fpsAcc += dt; fpsN++;
