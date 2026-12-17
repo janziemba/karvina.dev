@@ -89,22 +89,45 @@ function humanMaterial(map, normalMap, bones, lo, rag, F) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
     if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
-    sh.vertexShader = 'varying float vHStyle;\n' + SKIN_PARS + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
+    sh.vertexShader = 'varying float vHStyle; varying vec3 vHP;\n' + SKIN_PARS + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w; vHP = position;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
       .replace('#include <begin_vertex>', 'vec3 transformed = (hSK * vec4(position, 1.)).xyz;');
     // the specular level (normal map alpha) makes skin and fabric a little glossier than the rough cloth
-    // uniform styles (iAnim.w, set per figure): 1 the police, the blue cloth goes dark navy; 3 the rescue service, it goes red. Skin is red-orange, so it is left as it is.
-    sh.fragmentShader = 'varying float vHStyle;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    // uniform styles (iAnim.w, set per figure), worked out from the blue cloth of the police figure and from where on the body the point is (vHP: its
+    // position in the bind pose, in metres; this avatar is 1.81 m tall, the waist is at 1.0, the shoulders at 1.45, the cap starts at 1.69):
+    //   1 the patrol of the Czech police: nearly black navy with a black load-bearing vest;  2 the traffic police: a lime high-visibility jacket with silver
+    //   bands, dark trousers and a white cap;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
+    // Skin is red-orange, so it is left as it is.
+    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       #ifdef USE_MAP
       if (vHStyle > 0.5) {
         float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
         float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-        if (vHStyle < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), cloth);
-        else if (vHStyle > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
+        float yy = vHP.y, ax = abs(vHP.x), top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
+        float torso = body * step(yy, 1.47) * (1. - smoothstep(0.17, 0.21, ax));              // (not the arms: in the bind pose they hang out to the sides)
+        float chestBand = step(1.26, yy) * step(yy, 1.305) + step(1.07, yy) * step(yy, 1.115);
+        vec3 navy = vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), lime = vec3(0.5, 0.68, 0.02) * (0.55 + 1.5 * lumc), silver = vec3(0.5, 0.52, 0.53);
+        if (vHStyle < 1.5) {
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.022, 0.04) * (0.7 + 2.2 * lumc), cloth);
+          float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.007, 0.008, 0.01) * (1. + 2. * pouch), cloth * torso);
+        } else if (vHStyle < 2.5) {
+          float sleeve = body * step(0.21, ax) * (step(0.29, ax) * step(ax, 0.325) + step(0.5, ax) * step(ax, 0.535));
+          vec3 jacket = mix(lime, silver, max(chestBand * step(ax, 0.2), sleeve));
+          diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
+          diffuseColor.rgb = mix(diffuseColor.rgb, jacket, cloth * body);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.6), cloth * cap);
+        } else if (vHStyle > 2.5 && vHStyle < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
+        else {
+          float vband = step(0.05, ax) * step(ax, 0.095) * step(1.13, yy) * step(yy, 1.45);
+          vec3 vest = mix(lime, silver, max(chestBand, vband));
+          diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vest, cloth * torso);
+        }
       }
       #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
   };
-  m.customProgramCacheKey = () => 'human2' + (lo ? 'lo' : 'hi');
+  m.customProgramCacheKey = () => 'human3' + (lo ? 'lo' : 'hi');
   return m;
 }
 function humanDepth(map, bones, rag, F) {
@@ -251,7 +274,7 @@ export class Humans {
     }
     const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
     let pool;
-    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; p.rbS = 1; }                      // (the blue uniform is recoloured dark navy by the shader)
+    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; const r = hash(p.i * 13 + 5); p.rbS = r < 0.45 ? 2 : r < 0.8 ? 1 : 4; }   // (the one blue uniform becomes, by the shader: traffic police 45 %, patrol 35 %, municipal police 20 %)
     else if (t.crew === 'fire') { pool = POOLS.fire.includes('Fire_Male_07') ? ['Fire_Male_07'] : POOLS.fire; }                // (the dark suit with yellow reflective stripes and a yellow helmet, as the Czech brigades wear)
     else if (t.crew === 'medic') { pool = POOLS.copm; p.rbS = 3; }                                                           // (the same figure, recoloured red: the rescue service)
     else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
