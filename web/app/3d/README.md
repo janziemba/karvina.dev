@@ -183,3 +183,12 @@ Při tom jsem opravil svou vlastní chybu: první verze vložila volání do `ra
 
 Podle majitele projektu je v Karviné 99 % bělochů (číslo jsem proti sčítání lidu neověřoval). Avatary jiného vzhledu (z Rocketboxu: východoasijské, blízkovýchodní, černošské; seznam `RARE` v `humans.js`, 13 avatarů dospělých a dětí) měly váhu 0,1, tedy asi 5,5 % postav; nyní `RARE_W = 0,017`.
 Změřeno na 24 000 vylosovaných postavách (muži, ženy, chlapci, dívky po 6 000): **0,8 % z nich je jiného vzhledu** (muži 1,02 %, ženy 0,55 %, chlapci 1,63 % (jediný z dvou chlapeckých avatarů), dívky 0). Seznam `RARE` je soud podle vzhledu avatarů; hasiči (`Fire_Male_02`) mají vlastní fond a tohle se jich netýká.
+
+## České záchranné vozy
+
+Podle fotek od majitele projektu (sanitka ZZS na VW T6, hasičská cisterna CAS, policejní Škoda Kodiaq) a Vyhlášky 296/2012 Sb. (příloha, část II) jsou vozy v `vehicles.js` přebarvené:
+
+- **Sanitka (`ambulance`):** sírově žlutá karoserie, na bocích **dvouřadá zelenožlutá šachovnice** (díl 24 ve shaderu, políčka 0,28 × 0,245 m), **červený nápis ZDRAVOTNICKÁ ZÁCHRANNÁ SLUŽBA** po obou stranách nákladového prostoru (čtení zepředu dozadu na pravém boku a naopak na levém), **modrá Star of Life** za kabinou, **červené AMBULANCE** na zadních dveřích a na kapotě, na zadních dveřích dole **červenožluté šrafování 45°**, modrá lišta na střeše. (Vyhláška říká zelený nápis, fotka má červený; jsou tam podle fotky.)
+- **Hasičské auto (`firetruck`):** jasně červené (#c2201a), **bílý vodorovný pruh** po bocích kabiny i nástavby (díl 22), šedé rolety, modrá lišta, **HASIČI bílým písmem** pod horním okrajem čelního skla. Barvy a bílý pruh odpovídají popisu HZS (`zásahový automobil je jasně červený, bílý vodorovný pruh`, z výsledku vyhledávání; stránku `hzscr.gov.cz` jsem nepřečetl, vrátila 503).
+- **Jak se to dělá:** barva a nápisy se kreslí ve fragment shaderu podle **značky** na dílu (`S.tag` 0,1 sanitka, 0,2 hasiči; `S.glassTag` 1,2 sklo hasičského auta), která se při stavbě geometrie dá všem plochám s dílem 0 (resp. 1), takže se nic jiného nezmění. Texty a hvězda jsou v druhé textuře `uDecTex` (1024×512, čtyři řádky).
+- **Policejní auto zůstalo** (bylo už dobré podle majitele). **Neověřeno** ve hře za pohybu; kontrolováno na točně galerie modelů (tlačítko s kostkou). Nápis „AMBULANCE“ vpředu je na kapotě (čelní sklo sahá ke střeše), ne nad sklem jako na fotce.

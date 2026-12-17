@@ -2048,3 +2048,112 @@ index 3a3e3f3..65c92ea 100644
        s = Math.min(s, r.e.L - 13); if (s < r.t0 + 2 || s < pts[k - 1].D - cum[p.ri] + 12) continue;
        if (p.s >= r.t1 - 0.5 && s > r.t1 && nx) continue;          // (would lie beyond the end of this street)
        p.D += s - p.s; p.s = s;
+diff --git a/js/vehicles.js b/js/vehicles.js
+index e3ea798..7986895 100644
+--- a/js/vehicles.js
++++ b/js/vehicles.js
+@@ -94,7 +94,8 @@ function loftBody(S, lod, out) {
+   };
+   const V = (p, nrm, part) => { out.pos.push(p[0], p[1], p[2]); out.nor.push(nrm[0], nrm[1], nrm[2]); out.part.push(part); return out.part.length - 1; };
+   for (let j = 0; j < nJ - 1; j++) for (let k = 0; k < nK; k++) {
+-    const id = [j * nK + k, j * nK + (k + 1) % nK, (j + 1) * nK + (k + 1) % nK, (j + 1) * nK + k], part = partOf(j, k);
++    const id = [j * nK + k, j * nK + (k + 1) % nK, (j + 1) * nK + (k + 1) % nK, (j + 1) * nK + k]; let part = partOf(j, k);
++    if (part === 0 && S.tag) part = S.tag; else if (part === 1 && S.glassTag) part = S.glassTag;       // (a livery tag: the shader draws that vehicle's lettering on the paint or the glass)
+     const q = id.map(v => V([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]], part));
+     if (flip) out.idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); else out.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+   }
+@@ -245,6 +246,7 @@ function buildCar(S, lod) {
+     S.exh = [0.4, ye, zr - 0.06 - shift];
+     for (let i = 0; i < out.part.length; i++) if (out.part[i] === 0) out.part[i] = 21;
+   }
++  if (S.tag || S.glassTag) for (let i = 0; i < out.part.length; i++) { if (S.tag && out.part[i] === 0) out.part[i] = S.tag; else if (S.glassTag && out.part[i] === 1) out.part[i] = S.glassTag; }      // (livery tags also on the caps and boxes)
+   return finish(out, m, shift);
+ }
+ 
+@@ -298,9 +300,9 @@ function truckSpec(p) {
+   else if (p.body === 'tipper') S.boxes = [{ c: [0, 1.55, bz], s: [2.45, 1.1, bl], part: 17 }, { c: [0, 2.14, bz], s: [2.3, 0.1, bl - 0.2], part: 5 }, { c: [0, 0.82, bz], s: [1.0, 0.3, bl], part: 9 }];
+   else if (p.body === 'fire') {
+     // fire engine: bodywork in the paint colour with roller shutters, a reflective band, a ladder on the roof and a light bar
+-    S.bar = 1; S.barZ = 0;
+-    S.boxes = [{ c: [0, 1.95, bz], s: [2.46, 1.9, bl], part: 0 }, { c: [0, 0.82, bz], s: [1.0, 0.3, bl], part: 9 }, { c: [0, 3.0, bz + bl * 0.28], s: [1.3, 0.22, 1.0], part: 16 }];
+-    for (const sd of [1, -1]) S.boxes.push({ c: [sd * 1.235, 1.9, bz], s: [0.02, 1.2, bl * 0.86], part: 14 }, { c: [sd * 1.24, 1.12, bz], s: [0.02, 0.17, bl], part: 15 }, { c: [sd * 0.38, 3.0, bz - 0.5], s: [0.06, 0.07, bl * 0.7], part: 14 }, { c: [sd * 1.235, 1.9, bz], s: [0.03, 1.2, 0.06], part: 9, lod: false }, { c: [sd * 1.235, 1.9, bz + bl * 0.29], s: [0.03, 1.2, 0.06], part: 9, lod: false }, { c: [sd * 1.235, 1.9, bz - bl * 0.29], s: [0.03, 1.2, 0.06], part: 9, lod: false });
++    S.bar = 1; S.barZ = 0; S.stripe = 22; S.tag = 0.2; S.glassTag = 1.2;
++    S.boxes = [{ c: [0, 1.95, bz], s: [2.46, 1.9, bl], part: 0.2 }, { c: [0, 0.82, bz], s: [1.0, 0.3, bl], part: 9 }, { c: [0, 3.0, bz + bl * 0.28], s: [1.3, 0.22, 1.0], part: 16 }];
++    for (const sd of [1, -1]) S.boxes.push({ c: [sd * 1.235, 1.9, bz], s: [0.02, 1.2, bl * 0.86], part: 14 }, { c: [sd * 1.24, 1.14, bz], s: [0.02, 0.26, bl], part: 22 }, { c: [sd * 0.38, 3.0, bz - 0.5], s: [0.06, 0.07, bl * 0.7], part: 14 }, { c: [sd * 1.235, 1.9, bz], s: [0.03, 1.2, 0.06], part: 9, lod: false }, { c: [sd * 1.235, 1.9, bz + bl * 0.29], s: [0.03, 1.2, 0.06], part: 9, lod: false }, { c: [sd * 1.235, 1.9, bz - bl * 0.29], s: [0.03, 1.2, 0.06], part: 9, lod: false });
+     for (let k = 0; k < 7; k++) S.boxes.push({ c: [0, 3.0, bz - 0.5 + (k - 3) * bl * 0.1], s: [0.76, 0.04, 0.04], part: 14, lod: false });
+   } else if (p.body === 'garbage') {
+     // refuse lorry: compactor body in the paint colour, dark tailgate with the loading hopper, amber beacon on the cab
+@@ -379,7 +381,7 @@ const DEFS = [
+   C('van', 'van', 3, { L: 4.9, W: 1.9, H: 1.98, wb: 3.0 }, vanSpec, { colors: ['#eceae6', '#eceae6', '#b0b4b8', '#2a4a8a', '#8a1c1c', '#1e1e20'] }),
+   C('minibus', 'van', 1.6, { L: 5.3, W: 1.92, H: 1.97, wb: 3.4, windows: 1 }, vanSpec, { colors: ['#eceae6', '#b0b4b8', '#1e1e20', '#3a4a5a'] }),
+   C('vanlarge', 'van', 2.2, { L: 5.95, W: 2.05, H: 2.52, wb: 3.6, bon: 0.5, hc: 1.3, hn: 0.95, belt: 1.25, r: 0.36 }, vanSpec, { colors: ['#eceae6', '#eceae6', '#e8c81a', '#b0b4b8'] }),
+-  C('ambulance', 'van', 1.6, { L: 5.6, W: 2.05, H: 2.5, wb: 3.5, bon: 0.5, hc: 1.3, hn: 0.95, belt: 1.25, r: 0.36, x: { bar: 1, barZ: 2.0, stripe: 16, sgRight: [0, 9] } }, vanSpec, { colors: ['#f2d21a'], noPark: 1 }),
++  C('ambulance', 'van', 1.6, { L: 5.6, W: 2.05, H: 2.5, wb: 3.5, bon: 0.5, hc: 1.3, hn: 0.95, belt: 1.25, r: 0.36, x: { bar: 1, barZ: 2.0, stripe: 24, tag: 0.1, sgRight: [0, 9] } }, vanSpec, { colors: ['#f2d21a'], noPark: 1 }),
+   C('truckbox', 'truck', 1.6, { L: 7.6, wb: 4.3, body: 'box' }, truckSpec, { colors: ['#e8e8e6', '#2a5a9a', '#b8302a', '#e0a020', '#2a6a3a'], noPark: 1 }),
+   C('tipper', 'truck', 0.9, { L: 7.0, wb: 3.9, body: 'tipper' }, truckSpec, { colors: ['#e07a1a', '#d8d8d4', '#2a5a9a'], noPark: 1 }),
+   // an articulated lorry: this is its tractor; the semi-trailer (trailerGeo) is drawn behind it, and on the road the pair counts
+@@ -504,10 +506,25 @@ function polTex() {
+   g.font = '700 66px Arial, Helvetica, sans-serif'; g.fillText('POMÁHAT A CHRÁNIT', 512, 194, 1000);
+   const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; return (_polTex = t);
+ }
++// Lettering of the Czech emergency vehicles, one row each (v from the top: 0-0.25, 0.25-0.5 ...), alpha only: the paint colour comes from the shader.
++// row 0: ZDRAVOTNICKÁ ZÁCHRANNÁ SLUŽBA, row 1: AMBULANCE, row 2: HASIČI, row 3: the blue Star of Life
++let _decTex = null;
++function decTex() {
++  if (_decTex) return _decTex;
++  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d');
++  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
++  g.font = '800 82px "Arial Narrow", Arial, Helvetica, sans-serif'; g.fillText('ZDRAVOTNICKÁ ZÁCHRANNÁ SLUŽBA', 512, 64, 1000);
++  g.font = '900 118px Arial, Helvetica, sans-serif'; g.fillText('AMBULANCE', 512, 192, 1000);
++  g.font = '900 118px Arial, Helvetica, sans-serif'; g.fillText('HASIČI', 512, 320, 1000);
++  g.save(); g.translate(512, 448); g.lineCap = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 17;
++  for (let k = 0; k < 3; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(-50, 0); g.lineTo(50, 0); g.stroke(); }
++  g.lineWidth = 6; g.beginPath(); g.moveTo(0, 55); g.lineTo(0, -55); g.stroke(); g.restore();
++  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; return (_decTex = t);
++}
+ export function vehicleMaterial(U, name = 'vehicle') {
+   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07 });
+   m.name = name;
+-  patch(m, { uNight: U.uNight, uLampOn: U.uLampOn, uSnow: U.uSnow, uWet: U.uWet, uTime: U.uTime, uPolTex: { value: polTex() }, uCarTex: CAR_TEX, uCarMask: CAR_MASK }, {
++  patch(m, { uNight: U.uNight, uLampOn: U.uLampOn, uSnow: U.uSnow, uWet: U.uWet, uTime: U.uTime, uPolTex: { value: polTex() }, uDecTex: { value: decTex() }, uCarTex: CAR_TEX, uCarMask: CAR_MASK }, {
+     vertHead: /* glsl */`attribute float aPart; attribute vec3 aWheel; attribute vec2 iV; varying float vPart; varying vec3 vN0; varying vec3 vObj; varying float vBrake; attribute vec3 aUvT; varying vec3 vUvT;
+       // damage after crashes (iD: front, rear, right * 63 + left, half length; a negative length: burnt out)
+       attribute vec4 iD; varying float vDmg; varying float vBurn;
+@@ -534,8 +551,24 @@ export function vehicleMaterial(U, name = 'vehicle') {
+         // lacquered paint: a little metallic flake, road film low on the sills and behind the wheels
+         float fl = hash12(floor(vObj.xy * 900.) + floor(vObj.z * 900.)); c *= 0.94 + 0.12 * fl;
+         float film = smoothstep(0.62, 0.2, vObj.y) * (0.35 + 0.65 * vnoise(vObj.zy * 7.));
+-        c = mix(c, vec3(0.2, 0.185, 0.16), film * 0.3); gR = 0.26 + 0.4 * film; gM = 0.3 * (1. - film); gCC = 1. - 0.6 * film; }
+-      else if (pt < 1.5) { c = mix(vec3(0.045, 0.06, 0.066), vec3(0.016, 0.02, 0.024), smoothstep(0.95, 1.45, vObj.y)); gR = 0.04; gM = 0.62; gCC = 1.; }
++        c = mix(c, vec3(0.2, 0.185, 0.16), film * 0.3); gR = 0.26 + 0.4 * film; gM = 0.3 * (1. - film); gCC = 1. - 0.6 * film;
++        // livery tags (vehicles.js specs): the Czech ambulance's lettering; the fire engine's is on its glass and band
++        if (pt > 0.05 && pt < 0.15) {
++          float sxs = vObj.x > 0. ? -1. : 1., sideN = step(0.6, abs(vN0.x)), ink = 0.;
++          // ZDRAVOTNICKÁ ZÁCHRANNÁ SLUŽBA along the cargo flanks, red, reading front to back on the right side and back to front on the left
++          if (sideN > 0.5 && vObj.y > 1.62 && vObj.y < 1.9 && vObj.z > -2.25 && vObj.z < 0.35) ink = max(ink, texture2D(uDecTex, vec2(0.5 + sxs * (vObj.z + 0.95) / 2.6, 0.75 + 0.25 * (vObj.y - 1.62) / 0.28)).a);
++          // AMBULANCE on the rear doors and on the bonnet
++          if (vObj.z < -2.75 && vObj.y > 1.82 && vObj.y < 2.14 && abs(vObj.x) < 0.84) ink = max(ink, texture2D(uDecTex, vec2(0.5 - vObj.x / 1.68, 0.53 + 0.2 * (vObj.y - 1.82) / 0.32)).a);
++          if (vObj.y > 1.0 && vObj.y < 1.3 && vObj.z > 2.3 && vObj.z < 2.62 && abs(vObj.x) < 0.7) ink = max(ink, texture2D(uDecTex, vec2(0.5 + vObj.x / 1.4, 0.53 + 0.2 * (2.62 - vObj.z) / 0.32)).a);
++          c = mix(c, vec3(0.78, 0.05, 0.04), ink);
++          // the blue Star of Life on the flanks, behind the cab
++          float sd = length(vec2(vObj.z - 0.62, vObj.y - 1.72)); float starOn = sideN * step(abs(vObj.z - 0.62), 0.19) * step(abs(vObj.y - 1.72), 0.19);
++          if (starOn > 0.5) { float a = texture2D(uDecTex, vec2(0.5 + (vObj.z - 0.62) * 0.516, 0.125 + (vObj.y - 1.72) * 0.563)).a; c = mix(c, vec3(0.05, 0.25, 0.78), a); }
++          // red and yellow stripes at 45 degrees low on the rear doors
++          if (vObj.z < -2.75 && vObj.y > 0.55 && vObj.y < 1.0 && abs(vObj.x) < 1.0) c = mix(vec3(0.78, 0.05, 0.04), vec3(0.96, 0.84, 0.08), step(0.5, fract((vObj.x + vObj.y) * 3.4)));
++        } }
++      else if (pt < 1.5) { c = mix(vec3(0.045, 0.06, 0.066), vec3(0.016, 0.02, 0.024), smoothstep(0.95, 1.45, vObj.y)); gR = 0.04; gM = 0.62; gCC = 1.;
++        if (pt > 1.1 && vObj.z > 2.9 && vObj.y > 2.55 && abs(vObj.x) < 0.8) { c = vec3(0.01); gM = 0.1; gR = 0.5; if (vObj.y < 2.86) c = mix(c, vec3(0.95), texture2D(uDecTex, vec2(0.5 + vObj.x / 1.2, 0.25 + 0.25 * (vObj.y - 2.58) / 0.27)).a); } }
+       else if (pt < 2.5) { c = vec3(0.028); gR = 0.92; gM = 0.; }
+       else if (pt < 3.5) {
+         // lamp unit: a chromed bowl with projector lenses and a dark surround behind clear glass
+@@ -584,6 +617,10 @@ export function vehicleMaterial(U, name = 'vehicle') {
+         float dc = max(st, sw); c = mix(c, dec, dc);
+         float film = smoothstep(0.62, 0.2, vObj.y) * (0.35 + 0.65 * vnoise(vObj.zy * 7.));
+         c = mix(c, vec3(0.2, 0.185, 0.16), film * 0.25); gR = 0.16 + 0.4 * film; gM = 0.55 * (1. - film) * (1. - dc); gCC = 1. - 0.6 * film; }
++      else if (pt > 21.5 && pt < 22.5) { c = vec3(0.93, 0.93, 0.91); gR = 0.38; gM = 0.; gCC = 0.6; }
++      else if (pt > 23.5 && pt < 24.5) {
++        // the ambulance's retroreflective strip: green and yellow squares, two rows
++        float chk = mod(floor(vObj.z / 0.28) + floor((vObj.y - 0.51) / 0.245), 2.); c = mix(vec3(0.02, 0.5, 0.22), vec3(0.97, 0.9, 0.1), chk); gR = 0.35; gM = 0.1; gCC = 0.8; }
+       else if (pt > 17.5) {
+         // a bus in its operator's colours: white, the band of colour low along the sides and a thin line of it under the windows
+         float band = 1. - smoothstep(0.86, 0.9, vObj.y), line = smoothstep(1.2, 1.215, vObj.y) * (1. - smoothstep(1.275, 1.29, vObj.y)) * step(0.6, abs(vN0.x));
