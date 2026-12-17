@@ -661,7 +661,7 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..6b03210 100644
+index 3b05a23..f081183 100644
 --- a/js/main.js
 +++ b/js/main.js
 @@ -25,12 +25,20 @@ const GradeShader = {
@@ -788,16 +788,45 @@ index 3b05a23..6b03210 100644
    // greens between the blocks of flats where children play out of school hours
    try { const ez = estateZones(B, shared.inside, gDrive); if (!shared.places) shared.places = { poi: [], zones: [] }; shared.places = { ...shared.places, zones: [...(shared.places.zones || []), ...ez] }; } catch (err) { console.error('estate greens failed', err); }
    peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);
-@@ -377,7 +406,7 @@ async function init() {
+@@ -377,7 +406,8 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
 -  window.__k = { get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
 +  window.__k = { real, F, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
++  if (touchDevice()) console.info('cpu copies of static geometry released after upload', releaseCpuCopies(scene, city.b && city.b.group) + ' attributes');      // (phones: see releaseCpuCopies)
    step('Hotovo', 1);
    // opening shot: glide in towards Masarykovo náměstí from high above
    camera.position.set(-1800, 1900, 2600);
-@@ -440,7 +469,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+@@ -389,6 +419,27 @@ async function init() {
+   setTimeout(() => { $('hint').style.opacity = 0; }, 14000);
+ }
+ 
++// On a phone the CPU copy of every big static geometry (the roads, areas, buildings, houses: about 300 MB of typed arrays) is dropped as soon as
++// it is on the GPU: iOS counts it against the tab, and a tab that holds more than it is allowed is killed without a message. Only attributes of
++// ordinary meshes that are never changed (StaticDrawUsage, 16 KB or more; the instanced and the dynamic ones are left alone). Nothing reads
++// these arrays after the city is built (collectWalls, chunkMesh and the like run before the first frame), except the buildings, which are
++// ray-cast later (clicks, photo facades) and are therefore kept. A lost WebGL context cannot be restored.
++function releaseCpuCopies(root, keep) {
++  const seen = new Set(), kept = new Set(); let n = 0; if (keep) keep.traverse((o) => kept.add(o));      // (the buildings stay whole: a click picks them and the photo facades are placed on them by a ray, both later)
++  const hook = (a) => {
++    if (!a || seen.has(a) || !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.usage !== THREE.StaticDrawUsage || a.array.byteLength < 16384) return;
++    seen.add(a); a.onUploadCallback = function () { this.array = null; }; n++;
++  };
++  root.traverse((o) => {
++    const g = o.geometry; if (!g || o.isInstancedMesh || o.isSkinnedMesh || kept.has(o)) return;
++    const before = n; for (const a of Object.values(g.attributes)) hook(a); hook(g.index);
++    // the bounds are worked out from the positions, so they must exist before the positions go (three computes them when it first needs them,
++    // for a mesh that is never frustum-culled or for another camera, and that would be too late)
++    if (n > before && g.attributes.position && g.attributes.position.array) { if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); }
++  });
++  return n;
++}
++
+ function setupComposer() {
+   const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: renderer.getPixelRatio() >= 1.75 ? 2 : 4 });
+   rt.depthTexture = new THREE.DepthTexture(2, 2); rt.depthTexture.type = THREE.UnsignedIntType;
+@@ -440,7 +491,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
  function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
  
  // ---------------------------------------------------------------- UI
@@ -807,7 +836,7 @@ index 3b05a23..6b03210 100644
  function setupUI(B, R, N) {
    const panel = $('panel');
    const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
-@@ -485,6 +515,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +537,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -816,7 +845,7 @@ index 3b05a23..6b03210 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -511,7 +543,7 @@ function setupUI(B, R, N) {
+@@ -511,7 +565,7 @@ function setupUI(B, R, N) {
      else if (k === 'm') togglePanel();
      else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
    });
@@ -825,7 +854,7 @@ index 3b05a23..6b03210 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -645,23 +677,13 @@ function flyToPlace(g) {
+@@ -645,23 +699,13 @@ function flyToPlace(g) {
  let transit = null, depot = null, bounds = null, townMap = null, radar = null;
  const radarLook = new THREE.Vector3();
  const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
@@ -850,7 +879,7 @@ index 3b05a23..6b03210 100644
  }
  // ride along with a bus or train of the timetable
  function followTransit(id) {
-@@ -694,26 +716,10 @@ function updateLive() {
+@@ -694,26 +738,10 @@ function updateLive() {
      el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
    }
    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
@@ -878,7 +907,7 @@ index 3b05a23..6b03210 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,14 +820,18 @@ function loop(now) {
+@@ -814,14 +842,18 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -899,7 +928,7 @@ index 3b05a23..6b03210 100644
      env.setWeather(curWeatherName, envFirst);
    }
    curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
-@@ -876,7 +886,7 @@ function loop(now) {
+@@ -876,7 +908,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -908,7 +937,7 @@ index 3b05a23..6b03210 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -995,6 +1005,8 @@ function loop(now) {
+@@ -995,6 +1027,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -917,7 +946,7 @@ index 3b05a23..6b03210 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1029,7 @@ function loop(now) {
+@@ -1017,7 +1051,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);

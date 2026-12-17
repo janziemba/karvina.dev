@@ -407,6 +407,7 @@ async function init() {
   setupLabels();
   setupLive();
   window.__k = { real, F, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
+  if (touchDevice()) console.info('cpu copies of static geometry released after upload', releaseCpuCopies(scene, city.b && city.b.group) + ' attributes');      // (phones: see releaseCpuCopies)
   step('Hotovo', 1);
   // opening shot: glide in towards Masarykovo náměstí from high above
   camera.position.set(-1800, 1900, 2600);
@@ -416,6 +417,27 @@ async function init() {
   requestAnimationFrame(loop);
   setTimeout(() => $('loader').classList.add('done'), 250);
   setTimeout(() => { $('hint').style.opacity = 0; }, 14000);
+}
+
+// On a phone the CPU copy of every big static geometry (the roads, areas, buildings, houses: about 300 MB of typed arrays) is dropped as soon as
+// it is on the GPU: iOS counts it against the tab, and a tab that holds more than it is allowed is killed without a message. Only attributes of
+// ordinary meshes that are never changed (StaticDrawUsage, 16 KB or more; the instanced and the dynamic ones are left alone). Nothing reads
+// these arrays after the city is built (collectWalls, chunkMesh and the like run before the first frame), except the buildings, which are
+// ray-cast later (clicks, photo facades) and are therefore kept. A lost WebGL context cannot be restored.
+function releaseCpuCopies(root, keep) {
+  const seen = new Set(), kept = new Set(); let n = 0; if (keep) keep.traverse((o) => kept.add(o));      // (the buildings stay whole: a click picks them and the photo facades are placed on them by a ray, both later)
+  const hook = (a) => {
+    if (!a || seen.has(a) || !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.usage !== THREE.StaticDrawUsage || a.array.byteLength < 16384) return;
+    seen.add(a); a.onUploadCallback = function () { this.array = null; }; n++;
+  };
+  root.traverse((o) => {
+    const g = o.geometry; if (!g || o.isInstancedMesh || o.isSkinnedMesh || kept.has(o)) return;
+    const before = n; for (const a of Object.values(g.attributes)) hook(a); hook(g.index);
+    // the bounds are worked out from the positions, so they must exist before the positions go (three computes them when it first needs them,
+    // for a mesh that is never frustum-culled or for another camera, and that would be too late)
+    if (n > before && g.attributes.position && g.attributes.position.array) { if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); }
+  });
+  return n;
 }
 
 function setupComposer() {

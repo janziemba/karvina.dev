@@ -126,3 +126,15 @@ Dva důvody, proč autobus zůstal stát napříč křižovatkou (obě v `sim.js
 
 Měřeno bezhlavým krokováním provozu s autobusy podle jízdního řádu (14 míst, hustota 2,5, zpomalení jako při sněžení, 3 000 kroků po 0,1 s): vzorků autobusu stojícího v jádru křižovatky (do 4,5 m od uzlu) **starý kód 16 z 794 stojících, nový 2 z 641**; souvislé stání přes 6 s se nevyskytlo ani u jednoho,
 takže přesnou situaci (autobus napříč křižovatkou a za ním fronta) jsem **nereprodukoval**, jen její příčiny a jejich zmenšení. **Neřeší se:** autobus, který vjede do křižovatky, dokud je předjíždějící ještě v pohybu a pak před ním zastaví (to pravidlo už nezachytí, stojí-li uvnitř).
+
+## Paměť na iPhonu (starší telefon, pád po načtení)
+
+Kamarádovi na starším iPhonu stránka po dokončení načítání spadla (Safari kartu zabije, když přesáhne svůj limit paměti). Změřeno v Chromiu emulujícím iPhone (dotyk, 2×, UA iPhonu, každé volání WebGL sečteno; `usedJSHeapSize`, vzorkovací profil haldy, součet typed arrays):
+**textury ~520 MB** (z toho fasády 284 MB při 1024 px), **vertexové buffery 140–180 MB**, **CPU kopie statické geometrie 308 MB** (stejná data jako v bufferech, v typed arrays), živá halda ~160 MB (z toho `treeGrid` 51 MB). Dohromady přes 1 GB, a špičku při načítání ještě zvedá nesebraný odpad.
+Dvě změny (obě jen pro telefony):
+
+- **Fasády pro iPhone a iPod 512 px** (`public/3d-lite-512`, `node app/3d/make-lite.mjs --width 512 --out 3d-lite-512`; pravidlo v `project.ts` je před obecným pro telefony): 74 MB GPU paměti místo 297 MB (měřeno: textury 524 → 306 MB). Android a ostatní telefony mají dál 1024 px.
+- **CPU kopie statické geometrie se po nahrání na GPU zahodí** (`releaseCpuCopies` v `main.js`, jen `touchDevice()`): atributy obyčejných meshů s `StaticDrawUsage` od 16 KB (609 atributů); budovy zůstávají celé (klepnutí je vybírá a fotografie fasád se na ně umísťují paprskem až po načtení), instancované a dynamické se nesahá. Obálka (bounding sphere/box) se spočítá předem,
+  jinak by ji three dopočítal z už zahozených pozic (chyba `Cannot read properties of null`, nalezena právě tak). Uvolní se, až se mesh poprvé vykreslí. Ztracený kontext WebGL se tu neobnoví.
+- Ověřeno: kouřový test emulovaného telefonu (pohledy orbit, let, chůze, auto, klepnutí, menu hry, přiblížení) bez jediné chyby. **Neověřeno na skutečném iPhonu**: emulace Chromia nemá limit paměti iOS ani jeho kompresi, takže „spadne to nebo ne“ potvrdí až skutečný telefon. Starší než iOS 15 (Safari bez WebGL2) stránka nespustí vůbec.
+- **Dál by šlo:** budovy a domy (68 MB) po zrušení paprsků, `treeGrid` (51 MB) jako jedno pole, menší výběr avatarů, nižší kvalita terénní textury (3062×2226, 17 MB).

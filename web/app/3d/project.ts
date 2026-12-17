@@ -19,10 +19,17 @@ const karvina3d: Project = {
   // them as uncompressed textures, about 0.9 GB of GPU memory, and a Safari tab on an iPhone is killed by iOS well before
   // that (no error, "A problem repeatedly occurred"). A rewrite before the files are looked up, by User-Agent, leaves the
   // page's own code and URLs as they are. (An iPad that asks for the desktop site gets the full-size ones.)
+  // An iPhone or iPod gets them at most 512 px wide (public/3d-lite-512, about 74 MB of GPU memory instead of 297 MB; an older iPhone with 2 GB
+  // of memory died with the 1024 px ones as well). The first rule that matches wins, so it comes before the general one for phones.
   rewritesBeforeFiles: [
     {
       source: '/3d/tex/facade/:file',
-      has: [{ type: 'header', key: 'user-agent', value: '.*(iPhone|iPod|Android|Mobile).*' }],
+      has: [{ type: 'header', key: 'user-agent', value: '.*(iPhone|iPod).*' }],
+      destination: '/3d-lite-512/tex/facade/:file',
+    },
+    {
+      source: '/3d/tex/facade/:file',
+      has: [{ type: 'header', key: 'user-agent', value: '.*(Android|Mobile).*' }],
       destination: '/3d-lite/tex/facade/:file',
     },
   ],

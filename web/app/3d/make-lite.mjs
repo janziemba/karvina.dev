@@ -2,7 +2,8 @@
 // Makes the phone-sized copies of the façade photos of Karviná 3D: public/3d-lite/tex/facade/<same file names>, at most
 // 1024 px wide. Run it after app/3d/update.mjs has copied a new build of the project into public/3d, then commit.
 //
-//   node app/3d/make-lite.mjs
+//   node app/3d/make-lite.mjs                                   (1024 px wide, public/3d-lite: Android and other phones)
+//   node app/3d/make-lite.mjs --width 512 --out 3d-lite-512      (512 px wide, public/3d-lite-512: iPhone and iPod)
 //
 // Why: page/js/photos.js loads every façade picture (public/3d/tex/facade, 2048 px wide, up to 4520 px tall) as an
 // uncompressed texture with mipmaps: 50 pictures are about 0.9 GB of GPU memory, which is more than a Safari tab on an
@@ -16,8 +17,9 @@ import sharp from 'sharp';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, '..', '..', 'public', '3d', 'tex', 'facade');
-const dest = path.resolve(here, '..', '..', 'public', '3d-lite', 'tex', 'facade');
-const MAX_WIDTH = 1024;
+const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : dflt; };
+const MAX_WIDTH = +arg('width', 1024);
+const dest = path.resolve(here, '..', '..', 'public', arg('out', '3d-lite'), 'tex', 'facade');
 
 if (!fs.existsSync(src)) {
   console.error(`No ${path.relative(process.cwd(), src)}. Copy the project first (node app/3d/update.mjs).`);
