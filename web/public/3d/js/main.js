@@ -28,7 +28,8 @@ import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, 
 import { loadCityData, applyCityData } from './citydata.js';
 import { Closures } from './closures.js';
 import { ContainerMarks } from './containermarks.js';
-import { buildSigns } from './signs.js';
+import { buildSigns, priorityPoints } from './signs.js';
+import { fixSigns } from './signfix.js';
 import { buildLampProps } from './lampprops.js';
 import { Environment, WEATHER, climateWeather, temperatureAt, applySeason } from './env.js';
 import { RealWeather } from './realweather.js';
@@ -332,6 +333,8 @@ async function init() {
   const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
   const gWalk = new Graph(wr.graph, 'walk');
   console.info('benches', alignBenches(F, [gWalk, gDrive], shared.inside));      // (benches along the paths, in rows: benchrows.js; before anything reads F.benches)
+  // the register's signs: the plates that face away from their traffic are turned, the posts that stand in the carriageway are moved to its edge (signfix.js)
+  if (F.citySigns) { try { console.info('signs fixed ' + JSON.stringify(fixSigns(F.citySigns, gDrive))); F.cityPriority = priorityPoints(F.citySigns); } catch (err) { console.error('sign fix failed', err); } }
   city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
   // the city's traffic signs on their posts (data/city/signs.json)
   if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }

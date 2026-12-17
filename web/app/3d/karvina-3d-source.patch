@@ -923,37 +923,60 @@ index 601a671..3ba5477 100644
      if (!c.fireT) { c.fireT = 0.001; c.fireE = this.X.fx.smoker(() => (c.live && !c.burnt ? { x: c.x + Math.sin(c.yaw) * 1.4, y: (c.y || 0) + 0.9, z: c.z + Math.cos(c.yaw) * 1.4 } : null), 2, 0.8); }
      c.fireT += dt;
 diff --git a/js/humans.js b/js/humans.js
-index fc0c2a6..c460fc4 100644
+index fc0c2a6..f3b2677 100644
 --- a/js/humans.js
 +++ b/js/humans.js
-@@ -89,13 +89,22 @@ function humanMaterial(map, normalMap, bones, lo, rag, F) {
+@@ -89,13 +89,45 @@ function humanMaterial(map, normalMap, bones, lo, rag, F) {
    m.onBeforeCompile = (sh) => {
      sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
      if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
 -    sh.vertexShader = SKIN_PARS + sh.vertexShader
 -      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
-+    sh.vertexShader = 'varying float vHStyle;\n' + SKIN_PARS + sh.vertexShader
-+      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
++    sh.vertexShader = 'varying float vHStyle; varying vec3 vHP;\n' + SKIN_PARS + sh.vertexShader
++      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w; vHP = position;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
        .replace('#include <begin_vertex>', 'vec3 transformed = (hSK * vec4(position, 1.)).xyz;');
      // the specular level (normal map alpha) makes skin and fabric a little glossier than the rough cloth
 -    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
-+    // uniform styles (iAnim.w, set per figure): 1 the police, the blue cloth goes dark navy; 3 the rescue service, it goes red. Skin is red-orange, so it is left as it is.
-+    sh.fragmentShader = 'varying float vHStyle;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
++    // uniform styles (iAnim.w, set per figure), worked out from the blue cloth of the police figure and from where on the body the point is (vHP: its
++    // position in the bind pose, in metres; this avatar is 1.81 m tall, the waist is at 1.0, the shoulders at 1.45, the cap starts at 1.69):
++    //   1 the patrol of the Czech police: nearly black navy with a black load-bearing vest;  2 the traffic police: a lime high-visibility jacket with silver
++    //   bands, dark trousers and a white cap;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
++    // Skin is red-orange, so it is left as it is.
++    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 +      #ifdef USE_MAP
 +      if (vHStyle > 0.5) {
 +        float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
 +        float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-+        if (vHStyle < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), cloth);
-+        else if (vHStyle > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
++        float yy = vHP.y, ax = abs(vHP.x), top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
++        float torso = body * step(yy, 1.47) * (1. - smoothstep(0.17, 0.21, ax));              // (not the arms: in the bind pose they hang out to the sides)
++        float chestBand = step(1.26, yy) * step(yy, 1.305) + step(1.07, yy) * step(yy, 1.115);
++        vec3 navy = vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), lime = vec3(0.5, 0.68, 0.02) * (0.55 + 1.5 * lumc), silver = vec3(0.5, 0.52, 0.53);
++        if (vHStyle < 1.5) {
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.022, 0.04) * (0.7 + 2.2 * lumc), cloth);
++          float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.007, 0.008, 0.01) * (1. + 2. * pouch), cloth * torso);
++        } else if (vHStyle < 2.5) {
++          float sleeve = body * step(0.21, ax) * (step(0.29, ax) * step(ax, 0.325) + step(0.5, ax) * step(ax, 0.535));
++          vec3 jacket = mix(lime, silver, max(chestBand * step(ax, 0.2), sleeve));
++          diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
++          diffuseColor.rgb = mix(diffuseColor.rgb, jacket, cloth * body);
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.6), cloth * cap);
++        } else if (vHStyle > 2.5 && vHStyle < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
++        else {
++          float vband = step(0.05, ax) * step(ax, 0.095) * step(1.13, yy) * step(yy, 1.45);
++          vec3 vest = mix(lime, silver, max(chestBand, vband));
++          diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
++          diffuseColor.rgb = mix(diffuseColor.rgb, vest, cloth * torso);
++        }
 +      }
 +      #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
    };
 -  m.customProgramCacheKey = () => 'human' + (lo ? 'lo' : 'hi');
-+  m.customProgramCacheKey = () => 'human2' + (lo ? 'lo' : 'hi');
++  m.customProgramCacheKey = () => 'human3' + (lo ? 'lo' : 'hi');
    return m;
  }
  function humanDepth(map, bones, rag, F) {
-@@ -112,11 +121,40 @@ function humanDepth(map, bones, rag, F) {
+@@ -112,11 +144,40 @@ function humanDepth(map, bones, rag, F) {
  // kinds: m / f adults, mk / fk children, police m/f, fire; the player's own figure
  const POOLS = { f: [], m: [], fk: [], mk: [], copm: [], copf: [], fire: [] };      // filled from the manifest (kind of each avatar)
  const ME = 'Male_Adult_06';
@@ -995,7 +1018,7 @@ index fc0c2a6..c460fc4 100644
  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
  const _q3 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
  
-@@ -124,6 +162,10 @@ export class Humans {
+@@ -124,6 +185,10 @@ export class Humans {
    // renderer: to choose the texture format; U: the world's uniforms (uTime)
    constructor(renderer, U, opts = {}) {
      this.R = renderer; this.U = U; this.group = new THREE.Group(); this.group.name = 'humans'; this.ready = false; this.av = []; this.byId = {};
@@ -1006,7 +1029,7 @@ index fc0c2a6..c460fc4 100644
      // drawn after the flat ground layers (city.js ORDER.world), which are pulled towards the eye and would cover the feet
      this.order = opts.order ?? 10;
      this.capHi = opts.capHi || 12; this.capLo = opts.capLo || 40; this.nearR2 = (opts.near || 32) ** 2; this.mobile = !!opts.mobile;
-@@ -166,22 +208,62 @@ export class Humans {
+@@ -166,22 +231,62 @@ export class Humans {
      // one that does not fit would be drawn as the old simple figure, which looks like somebody else appearing
      const K = a.kind === 'fk' || a.kind === 'mk' ? 4 : 2.5, capHi = Math.round(this.capHi * K), capLo = Math.round(this.capLo * K);
      const A = { id: a.id, kind: a.kind, height: a.height, clips: a.clips, hi: mk('hi', capHi), lo: mk('lo', capLo), capHi, capLo, nh: 0, nl: 0, skel: a.skel, boneData: bones.image.data, boneCount: B, F, rag, slots: new Array(RAG_ROWS).fill(null) };
@@ -1055,7 +1078,7 @@ index fc0c2a6..c460fc4 100644
      const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
      let pool;
 -    if (t.crew === 'cop') pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; else if (t.crew === 'fire') pool = POOLS.fire;
-+    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; p.rbS = 1; }                      // (the blue uniform is recoloured dark navy by the shader)
++    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; const r = hash(p.i * 13 + 5); p.rbS = r < 0.45 ? 2 : r < 0.8 ? 1 : 4; }   // (the one blue uniform becomes, by the shader: traffic police 45 %, patrol 35 %, municipal police 20 %)
 +    else if (t.crew === 'fire') { pool = POOLS.fire.includes('Fire_Male_07') ? ['Fire_Male_07'] : POOLS.fire; }                // (the dark suit with yellow reflective stripes and a yellow helmet, as the Czech brigades wear)
 +    else if (t.crew === 'medic') { pool = POOLS.copm; p.rbS = 3; }                                                           // (the same figure, recoloured red: the rescue service)
      else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
@@ -1075,7 +1098,7 @@ index fc0c2a6..c460fc4 100644
    // ---- ragdolls (ragdoll.js), one per key (a person, the player)
    ragGet(key) { return (this.rags && this.rags.get(key)) || null; }
    // A: the avatar, row: the clip frame it is in, x y z yaw h: where and how tall, vel: the blow, opts: ground, inside, kind
-@@ -205,7 +287,7 @@ export class Humans {
+@@ -205,7 +310,7 @@ export class Humans {
      const near = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (c.y - cam.y) ** 2 < this.nearR2 && A.nh < A.capHi;
      const mesh = near ? A.hi : A.lo, i = near ? A.nh : A.nl; if (!near && i >= A.capLo) return false;
      _m.makeTranslation(r.ax, 0, r.az); mesh.setMatrixAt(i, _m);
@@ -1084,7 +1107,7 @@ index fc0c2a6..c460fc4 100644
      if (near) A.nh++; else A.nl++;
      return true;
    }
-@@ -226,7 +308,8 @@ export class Humans {
+@@ -226,7 +331,8 @@ export class Humans {
    // one person: x, y, z, yaw, height wanted (m), what it does; returns false when it cannot be drawn this way
    // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
    // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
@@ -1094,7 +1117,7 @@ index fc0c2a6..c460fc4 100644
      const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
      const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
      if (mode === 0 || mode === 7) { c = umb && C.umb ? C.umb : speed < 1.02 ? (C.slow || C.walk) : speed > 1.45 ? (C.fast || C.walk) : C.walk; t = step(c); }
-@@ -244,11 +327,13 @@ export class Humans {
+@@ -244,11 +350,13 @@ export class Humans {
      const f = (t - Math.floor(t)) * c.n, fa = Math.floor(f) % c.n, fb = (fa + 1) % c.n, s = h / A.height;
      this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
      _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
@@ -1154,10 +1177,10 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..c2671ec 100644
+index 3b05a23..61bea9a 100644
 --- a/js/main.js
 +++ b/js/main.js
-@@ -25,12 +25,21 @@ const GradeShader = {
+@@ -25,12 +25,22 @@ const GradeShader = {
  };
  import { AOPass } from './ao.js';
  import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
@@ -1165,7 +1188,8 @@ index 3b05a23..c2671ec 100644
 +import { loadCityData, applyCityData } from './citydata.js';
 +import { Closures } from './closures.js';
 +import { ContainerMarks } from './containermarks.js';
-+import { buildSigns } from './signs.js';
++import { buildSigns, priorityPoints } from './signs.js';
++import { fixSigns } from './signfix.js';
 +import { buildLampProps } from './lampprops.js';
 +import { Environment, WEATHER, climateWeather, temperatureAt, applySeason } from './env.js';
 +import { RealWeather } from './realweather.js';
@@ -1181,7 +1205,7 @@ index 3b05a23..c2671ec 100644
  import { Controls } from './controls.js';
  import { Ortho } from './ortho.js';
  import { foliageTexture, needleTexture, detailTexture } from './textures.js';
-@@ -51,7 +60,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
+@@ -51,7 +61,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
  import { Crew } from './crew.js';
  import { TouchUI, touchDevice } from './touch.js';
  import { Humans } from './humans.js';
@@ -1190,7 +1214,7 @@ index 3b05a23..c2671ec 100644
  import { buildBoundaries } from './boundary.js';
  import { loadPanels } from './panels.js';
  import { Facade3D } from './facade3d.js';
-@@ -117,7 +126,7 @@ const S = {
+@@ -117,7 +127,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
    trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
@@ -1199,7 +1223,7 @@ index 3b05a23..c2671ec 100644
  };
  
  let composer, bloomPass, aoPass, gradePass;
-@@ -148,11 +157,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
+@@ -148,11 +158,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
  function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
    if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
    const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
@@ -1213,7 +1237,7 @@ index 3b05a23..c2671ec 100644
      part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
      part.frustumCulled = true; grp.add(part);
      if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
-@@ -275,10 +285,12 @@ async function init() {
+@@ -275,10 +286,12 @@ async function init() {
    const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -1226,7 +1250,7 @@ index 3b05a23..c2671ec 100644
    step('Načítám letecké snímky', 0.46);
    orthoOK = await orthoReady;
    step('Připravuji textury povrchů', 0.465);
-@@ -309,7 +321,7 @@ async function init() {
+@@ -309,7 +322,7 @@ async function init() {
    city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
    scene.add(city.trees.group);
    step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -1235,7 +1259,7 @@ index 3b05a23..c2671ec 100644
    scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
    // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
    try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
-@@ -317,14 +329,30 @@ async function init() {
+@@ -317,14 +330,32 @@ async function init() {
    scene.add(city.structures);
    const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
    shared.plan = signalPlan(gDrive, F);
@@ -1243,6 +1267,8 @@ index 3b05a23..c2671ec 100644
 +  const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
 +  const gWalk = new Graph(wr.graph, 'walk');
 +  console.info('benches', alignBenches(F, [gWalk, gDrive], shared.inside));      // (benches along the paths, in rows: benchrows.js; before anything reads F.benches)
++  // the register's signs: the plates that face away from their traffic are turned, the posts that stand in the carriageway are moved to its edge (signfix.js)
++  if (F.citySigns) { try { console.info('signs fixed ' + JSON.stringify(fixSigns(F.citySigns, gDrive))); F.cityPriority = priorityPoints(F.citySigns); } catch (err) { console.error('sign fix failed', err); } }
    city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
 +  // the city's traffic signs on their posts (data/city/signs.json)
 +  if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }
@@ -1267,7 +1293,7 @@ index 3b05a23..c2671ec 100644
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
    if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,17 +364,21 @@ async function init() {
+@@ -336,17 +367,21 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -1289,7 +1315,7 @@ index 3b05a23..c2671ec 100644
    liveBuses = new LiveBuses(U); scene.add(liveBuses.group);
    liveBounds = m.bounds;
    birds = new Birds(U, 700); scene.add(birds.mesh);
-@@ -364,7 +396,7 @@ async function init() {
+@@ -364,7 +399,7 @@ async function init() {
    env = new Environment(scene, renderer, U);
    controls = new Controls(camera, canvas, heightAt);
    const mapFeatures = () => townMap || (townMap = mapData(B, R, A));      // (the plain map's features: minimap.js, decoded once)
@@ -1298,7 +1324,7 @@ index 3b05a23..c2671ec 100644
    // the game's minimap in the corner (radar.js): the same drawn map as the menu's; hospitals from the map data, the station
    try { const hosp = (m.pois || []).filter((p) => p.c === 'hospital').map((p) => ({ x: p.x, z: p.z, kind: 'hospital', name: p.n }));
      radar = new Radar(mapFeatures, [...(hosp.length ? hosp : [{ ...HOSPITAL, kind: 'hospital' }]), { ...STATION, kind: 'police' }]); } catch (e) { console.error('radar', e); }
-@@ -377,16 +409,70 @@ async function init() {
+@@ -377,16 +412,70 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
@@ -1375,7 +1401,7 @@ index 3b05a23..c2671ec 100644
  }
  
  function setupComposer() {
-@@ -440,7 +526,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+@@ -440,7 +529,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
  function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
  
  // ---------------------------------------------------------------- UI
@@ -1385,7 +1411,7 @@ index 3b05a23..c2671ec 100644
  function setupUI(B, R, N) {
    const panel = $('panel');
    const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
-@@ -485,6 +572,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +575,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -1394,7 +1420,7 @@ index 3b05a23..c2671ec 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -511,7 +600,7 @@ function setupUI(B, R, N) {
+@@ -511,7 +603,7 @@ function setupUI(B, R, N) {
      else if (k === 'm') togglePanel();
      else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
    });
@@ -1403,7 +1429,7 @@ index 3b05a23..c2671ec 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -541,7 +630,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
+@@ -541,7 +633,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
  let crew = null;                                   // police on foot, firefighters and fires (crew.js)
  let humans = null;                                 // the realistic figures (Rocketbox avatars, humans.js)
  let touchUI = null;                                // the on-screen stick and buttons on phones and tablets (touch.js)
@@ -1412,7 +1438,7 @@ index 3b05a23..c2671ec 100644
  let overflight = null;   // a light aircraft crossing the sky now and then
  // a small plane stands on the meadow between the Olše and the railway (49.82431 N, 18.56954 E), facing the long clear run
  // to the north-west; anyone can start it and fly off (in the game that is stealing it)
-@@ -645,23 +734,13 @@ function flyToPlace(g) {
+@@ -645,23 +737,13 @@ function flyToPlace(g) {
  let transit = null, depot = null, bounds = null, townMap = null, radar = null;
  const radarLook = new THREE.Vector3();
  const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
@@ -1437,7 +1463,7 @@ index 3b05a23..c2671ec 100644
  }
  // ride along with a bus or train of the timetable
  function followTransit(id) {
-@@ -694,26 +773,10 @@ function updateLive() {
+@@ -694,26 +776,10 @@ function updateLive() {
      el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
    }
    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
@@ -1465,7 +1491,7 @@ index 3b05a23..c2671ec 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,17 +877,22 @@ function loop(now) {
+@@ -814,17 +880,22 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -1490,7 +1516,7 @@ index 3b05a23..c2671ec 100644
    if (plane && viewMode === 'plane') {
      const K = controls.keys, tag = document.activeElement && document.activeElement.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA', on = (...c) => !typing && c.some((k) => K.has(k));
      if (chute && chute.active) {
-@@ -869,6 +937,7 @@ function loop(now) {
+@@ -869,6 +940,7 @@ function loop(now) {
      { const tu = (c) => c && traffic && traffic.sim.models[c.mi].tuned ? ':tuned' : '';
        touchUI.set(busy ? null : viewMode === 'game' ? (game && game.menu.hidden && ['foot', 'car', 'plane'].includes(game.state) ? 'game:' + game.state + (game.state === 'car' ? tu(game.car) : '') : null) : viewMode === 'walk' || viewMode === 'car' || viewMode === 'plane' ? viewMode + (viewMode === 'car' ? tu(driveCar) : '') : controls.mode === 'fly' ? 'fly' : null); }
    }
@@ -1498,7 +1524,7 @@ index 3b05a23..c2671ec 100644
    controls.update(dt);
    controls.focusPoint(focus);
    if (AERIAL) ortho.update(focus, camera.position.y);
-@@ -876,7 +945,7 @@ function loop(now) {
+@@ -876,7 +948,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -1507,7 +1533,7 @@ index 3b05a23..c2671ec 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -901,6 +970,7 @@ function loop(now) {
+@@ -901,6 +973,7 @@ function loop(now) {
        if (car.manual) { const tu = traffic.sim.models[car.mi].tuned; car.input.t = t; car.input.s = st; car.input.hb = K.has('Space') ? 1 : 0; car.input.nos = !!tu && (K.has('ShiftLeft') || K.has('ShiftRight')); if (K.has('KeyR')) traffic.sim.release(car); }
      }
    }
@@ -1515,7 +1541,7 @@ index 3b05a23..c2671ec 100644
    traffic.update(dt, focus, camera.position, { density: S.cars * q.cars * act.cars * weatherCars, speedFactor: 1 - 0.35 * U.uSnow.value - 0.1 * w.rain, time: U.uTime.value, moto: curTemp > 7 && U.uSnow.value < 0.05 && w.rain < 0.6, noBus: liveOn, walker: (viewMode === 'walk' || (viewMode === 'game' && game && game.state === 'foot')) && controls.walk.show ? controls.walk : null });
    // the nitro: flames out of the tuned cars' tailpipes, its roar, and the view widening as the car shoots forward
    { const mine = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null, on = !!(mine && mine.live && mine.nos);
-@@ -953,7 +1023,8 @@ function loop(now) {
+@@ -953,7 +1026,8 @@ function loop(now) {
    const jumper = chute && chute.active;
    if (jumper) { const W = controls.walk; W.x = chute.x; W.z = chute.z; W.y = chute.y; W.yaw = chute.yaw; W.v = 0; W.run = false; W.show = true; W.pose = undefined; W.tilt = 0; W.swim = false; W.fall = chute.phase === 'free' ? 1.3 : 0; }
    else controls.walk.fall = 0;
@@ -1525,7 +1551,7 @@ index 3b05a23..c2671ec 100644
    if (waterlife) waterlife.update(dt, camera.position, { nightF: env.info.nightF });
    if (wildlife) wildlife.update(dt, camera.position, { nightF: env.info.nightF, rain: w.rain, month: L.month });
    if (traffic) sirens.update(dt, traffic.sim.cars, (c) => traffic.sim.models[c.mi].id, camera, !S.paused);
-@@ -995,6 +1066,8 @@ function loop(now) {
+@@ -995,6 +1069,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -1534,7 +1560,7 @@ index 3b05a23..c2671ec 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1090,7 @@ function loop(now) {
+@@ -1017,7 +1093,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);
@@ -1692,6 +1718,76 @@ index 0000000..f635b5c
 +    if (hit) dropped++; else kept.push(e);
 +  }
 +  return { graph: dropped ? { ...walk, edges: kept } : walk, dropped, rings: polys.length };
++}
+diff --git a/js/signfix.js b/js/signfix.js
+new file mode 100644
+index 0000000..2ba0d19
+--- /dev/null
++++ b/js/signfix.js
+@@ -0,0 +1,64 @@
++// The register of the traffic signs (data/city/signs.json) puts a sign where its post was surveyed and turns its plate the way the register says. Not every
++// one of them stands where a driver meets it: some plates face away from the traffic they are for, some stand on the left of the road for the traffic they face, some
++// posts were put inside the carriageway of the road model (it is a little wider than the real one). A sign is meant to stand on the right of the road, turned to the
++// driver who comes towards it on that side, with exceptions (the left of a one-way street, a refuge, a wall), so:
++//   - a plate that fits no road in reach (no road within 16 m whose traffic, driving towards the post, sees the plate face on and has the post on its right) is turned
++//     half a round when that turn fits one; a plate that fits neither way (it faces a side street, it is a parking sign, nobody can say) is left as it is;
++//   - a post that stands in the carriageway of the road it serves (a pole of its own, not a lamp pole or a wall) is moved out to the edge, on the right of that traffic.
++// Only data is changed, once, before the signs are built (main.js). signs.js draws what it gets.
++const CELL = 32, REACH = 16, FACE = 0.85;            // a plate must face the oncoming driver within about 32 degrees
++
++export function fixSigns(data, graph) {
++  const posts = data.posts, nP = posts.length / 4, edges = graph.edges, grid = new Map(), segs = [];
++  const key = (i, j) => i * 100003 + j;
++  for (const e of edges) {
++    const p = e.pts, half = (e.w || 6) / 2;
++    for (let i = 0; i + 3 < p.length; i += 2) {
++      const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.01) continue;
++      const s = { e, half, ax, az, dx: bx - ax, dz: bz - az, L, tx: (bx - ax) / L, tz: (bz - az) / L }, si = segs.length; segs.push(s);
++      for (let a = Math.floor((Math.min(ax, bx) - REACH) / CELL); a <= Math.floor((Math.max(ax, bx) + REACH) / CELL); a++)
++        for (let b = Math.floor((Math.min(az, bz) - REACH) / CELL); b <= Math.floor((Math.max(az, bz) + REACH) / CELL); b++) { const k = key(a, b); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(si); }
++    }
++  }
++  const near = (x, z) => {                                   // the road segments within reach: { seg, d, px, pz }
++    const out = [], l = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!l) return out;
++    for (const si of l) {
++      const s = segs[si]; let t = ((x - s.ax) * s.dx + (z - s.az) * s.dz) / (s.L * s.L); t = Math.max(0, Math.min(1, t));
++      const px = s.ax + s.dx * t, pz = s.az + s.dz * t, d = Math.hypot(x - px, z - pz); if (d <= REACH) out.push({ s, d, px, pz });
++    }
++    return out;
++  };
++  // the road whose traffic sees a plate that faces (nx, nz) from (x, z) and has the post on its right; the nearest one
++  const serves = (cands, x, z, nx, nz) => {
++    let best = null;
++    for (const c of cands) for (const sg of c.s.e.oneway ? [1] : [1, -1]) {
++      const dx = sg * c.s.tx, dz = sg * c.s.tz;                     // the heading of the driver
++      if (-(dx * nx + dz * nz) < FACE) continue;                     // he must be looking at the front of the plate
++      const lat = (x - c.px) * -dz + (z - c.pz) * dx;                // (the right of heading (dx, dz) is (-dz, dx); positive: the post is on his right)
++      if (!c.s.e.oneway && lat < 0.3) continue;
++      if (!best || c.d < best.c.d) best = { c, dx, dz, lat };
++    }
++    return best;
++  };
++  const st = { posts: nP, ok: 0, turned: 0, moved: 0, left: 0, noRoad: 0 };
++  for (let pi = 0; pi < nP; pi++) {
++    let x = posts[4 * pi] / 10, z = posts[4 * pi + 1] / 10, yaw = posts[4 * pi + 2] / 1000; const mount = posts[4 * pi + 3];
++    const cands = near(x, z); if (!cands.length) { st.noRoad++; continue; }
++    let nx = Math.sin(yaw), nz = Math.cos(yaw), hit = serves(cands, x, z, nx, nz);
++    if (hit) st.ok++;
++    else {
++      const flip = serves(cands, x, z, -nx, -nz);
++      if (flip) { yaw += Math.PI; if (yaw > Math.PI) yaw -= 2 * Math.PI; nx = -nx; nz = -nz; hit = flip; posts[4 * pi + 2] = Math.round(yaw * 1000); st.turned++; }
++      else st.left++;
++    }
++    // a pole of its own that stands in the carriageway it serves: out to the edge, on the right of its traffic
++    if (hit && mount === 0) {
++      const half = hit.c.s.half, lat = hit.lat;
++      if (Math.abs(lat) < half - 0.3 && hit.c.d < half) {
++        const want = half + 0.7, mv = want - lat;
++        if (Math.abs(mv) <= 8) { x += -hit.dz * mv; z += hit.dx * mv; posts[4 * pi] = Math.round(x * 10); posts[4 * pi + 1] = Math.round(z * 10); st.moved++; }
++      }
++    }
++  }
++  return st;
 +}
 diff --git a/js/signs.js b/js/signs.js
 new file mode 100644
