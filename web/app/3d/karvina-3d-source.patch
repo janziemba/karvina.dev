@@ -1,8 +1,8 @@
 diff --git a/index.html b/index.html
-index 4591a2d..ca4ba00 100644
+index 4591a2d..e861043 100644
 --- a/index.html
 +++ b/index.html
-@@ -68,18 +68,11 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -68,21 +68,28 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
  #speedo span{color:var(--mute);font-size:13.5px;margin-left:8px}
  #speedo span.warn{color:#ffb454}
  #hint{left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;font-size:13.5px;color:var(--mute);white-space:nowrap;transition:opacity .6s}
@@ -23,7 +23,48 @@ index 4591a2d..ca4ba00 100644
  .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.5);will-change:transform;padding-bottom:6px}
  .lbl.big{font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#f4f1e8}
  .lbl.poi::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:rgba(255,255,255,.7)}
-@@ -169,7 +162,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
++#startMenu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(8,12,14,.55),rgba(8,12,14,.30) 45%,rgba(8,12,14,.72));overflow:auto}
++#startMenu[hidden]{display:none}
++#startMenu .box{width:min(760px,100%);text-align:center}
++#startMenu h1{margin:0 0 6px;font:700 52px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
++#startMenu .lead{margin:0 auto 22px;max-width:560px;color:var(--mute);font-size:16px;line-height:1.45}
++#startMenu .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
++@media (max-width:560px){#startMenu .modes{grid-template-columns:1fr}#startMenu h1{font-size:40px}}
++#startMenu .mode{display:flex;flex-direction:column;gap:8px;text-align:left;padding:20px 22px;border-radius:var(--r);border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer;font:500 15px/1.4 Barlow,sans-serif;min-height:150px}
++#startMenu .mode:hover,#startMenu .mode:focus-visible{border-color:var(--acc);outline:none}
++#startMenu .mode b{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--acc)}
++#startMenu .mode span{color:var(--mute)}
++#startMenu .set{margin-top:16px}
++body.menuOn #toolbar,body.menuOn #panel{z-index:40}
++#panel details.more{margin:0 0 6px}#panel details.more>summary{cursor:pointer;color:var(--mute);font-size:13px;padding:4px 0}
+ #loader{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 120%,#1d3a33 0,#0b0f12 60%);transition:opacity .8s}
+ #loader.done{opacity:0;pointer-events:none}
+ #loader .box{width:min(460px,86vw)}
+@@ -125,6 +132,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+   </button>
+ 
+   <div id="toolbar" class="hud">
++    <button class="tbtn" id="bMenu" title="Úvodní menu (Mapa nebo Hra)" aria-label="Úvodní menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+     <button class="tbtn" id="bPanel" title="Nastavení (M)" aria-label="Otevřít nastavení" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+     <button class="tbtn" id="bPlay" title="Zastavit / pustit čas (P)" aria-label="Zastavit nebo pustit čas"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+     <button class="tbtn" id="bHelp" title="Ovládání (H)" aria-label="Zobrazit ovládání">?</button>
+@@ -139,6 +147,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+     <div class="sub" id="pSub">Model města z otevřených dat</div>
+ 
+     <div class="sec"><h3>Pohled</h3>
++      <details class="more"><summary>Další pohledy (let, chůze, auto, letadlo, vlak…)</summary>
+       <div class="chips" id="modes">
+         <button class="chip" data-mode="fly" aria-pressed="true">Let</button>
+         <button class="chip" data-mode="orbit" aria-pressed="false">Mapa</button>
+@@ -149,6 +158,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+         <button class="chip" data-mode="birds" aria-pressed="false">S ptáky</button>
+         <button class="chip" data-mode="game" aria-pressed="false">Hra</button>
+       </div>
++      </details>
+       <div class="row"><label for="goto">Přejít na</label><select id="goto"></select></div>
+     </div>
+ 
+@@ -169,7 +179,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
        <div class="chips" id="weathers"></div>
        <div class="row"><label for="snow">Sníh</label><input type="range" id="snow" min="0" max="1" step="0.01"><span class="val" id="snowV">auto</span></div>
        <div class="row"><button class="btn" id="bSnowAuto">Sníh automaticky</button></div>
@@ -32,7 +73,7 @@ index 4591a2d..ca4ba00 100644
      </div>
  
      <div class="sec"><h3>Život</h3>
-@@ -180,7 +173,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -180,7 +190,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      </div>
  
      <div class="sec"><h3>Mapa</h3>
@@ -41,7 +82,7 @@ index 4591a2d..ca4ba00 100644
      </div>
  
      <div class="sec"><h3>Kvalita</h3>
-@@ -195,6 +188,8 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -195,6 +205,8 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      <div class="sec"><h3>O modelu</h3>
        <p class="small" id="about"></p>
        <p class="small">Mapová data © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, licence ODbL. Letecké snímky © <a href="https://geoportal.cuzk.cz">ČÚZK</a> (Ortofoto ČR), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, pokud jsou součástí. Hranice města a městských částí: registr RÚIAN © ČÚZK (CC BY 4.0); části obce v registru nemají vlastní plochy, jsou složené ze základních sídelních jednotek podle adres budov. Textury povrchů a skeny listů z <a href="https://ambientcg.com">ambientCG</a> (CC0), místy z <a href="https://polyhaven.com">Poly Haven</a> (CC0). Obrázky stromů ze <a href="https://github.com/StrandedKitty/streets-gl">Streets GL</a> (licence MIT); holé zimní stromy a koruny jsou generované. Povrchy fasád z ambientCG (CC0). Jízdní řády autobusů a vlaků: celostátní informační systém CIS JŘ, jako GTFS z <a href="https://github.com/tangero/jizdni-rady-czech-republic">jizdni-rady-czech-republic</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), přenesené na ulice a koleje modelu; autobusy a vlaky podle nich jezdí, jízdní řád platí do 12. prosince 2026 (ostatní dny jedou podle běžného týdne tohoto řádu). Fasády zámku Fryštát, fary, domů na Masarykově náměstí 3 a 4, domu u radnice, Lottyhausu a hlavního nádraží jsou nakreslené (okna, římsy, pilastry, šambrány, portály, hodiny) podle fotografií z <a href="https://commons.wikimedia.org/wiki/Category:Karvin%C3%A1">Wikimedia Commons</a>: zámek, fara, Masarykovo náměstí 3 a dům u radnice od autora Michal Klajban, nádraží od autora ŠJů (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), Masarykovo náměstí 4 od autora Marcin Konsek a Lottyhaus od autora Hons084 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); fotografie samotné v modelu nejsou, seznam s odkazy je v data/facades.json. Stejně jsou nakreslená i průčelí dalších 18 domů kolem Masarykova náměstí včetně radnice (věž radnice je upravená podle týchž fotografií) podle fotografií z Commons od autorů Hellooo (volné dílo), Ikcur, Marcin Konsek a Txllxt TxllxT (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) a Michal Klajban (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), domy jsou přiřazené podle adresních bodů z OSM; která fotografie patří ke kterému domu, je v data/photos.json; barvy stěn a střech asi 80 dalších budov byly změřeny na fotografiích z Commons. Fasády většiny paneláků jsou nakreslené (barvy, okenní pole, velikosti a rozteče oken) podle čtyř fotografií z Commons: <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_03.jpg">Orlová, Masarykova třída 03</a>, <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_08.jpg">Orlová, Masarykova třída 08</a> a <a href="https://commons.wikimedia.org/wiki/File:Ludge%C5%99ovice_05-2025,_Hlu%C4%8D%C3%ADnsk%C3%A1,_panelov%C3%BD_d%C5%AFm.jpg">Ludgeřovice 05-2025, Hlučínská, panelový dům</a> (autor Tadeáš Bednarz) a <a href="https://commons.wikimedia.org/wiki/File:Karvin%C3%A1_11.jpg">Karviná 11</a> (autor RomanLindner), všechny <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; fotografie samotné v modelu nejsou, seznam je v tex/panel/index.json. Barevná schémata ostatních zateplených paneláků jsou odečtená z fotografií sídlišť v Orlové, Ludgeřovicích (Tadeáš Bednarz) a Karviné (RomanLindner), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; kostel Povýšení sv. Kříže a Šikmý kostel jsou postavené ručně podle obrysu z katastru, modelu povrchu ČÚZK a fotografií z Commons (jen jako předloha). Půdorysy budov: katastr ČÚZK (INSPIRE Buildings) a OSM; výšky a tvary střech jsou rekonstruované z modelu povrchu ČÚZK DMP OK a terénu DMR 5G. Barvy a materiály fasád vycházejí z veřejných fotografií Karviné na Wikimedia Commons; rozložení oken a pouliční lampy jsou generované; okna, dveře, vstupní schodiště, stříšky, balkony a lodžie jsou v okolí kamery skutečně vymodelované. Stromy (poloha, výška a šířka koruny) jsou změřené v modelu povrchu ČÚZK DMP OK proti terénu DMR 5G, mimo jeho dosah zůstaly stromy z mapových dat. Postavy lidí (chodci, policisté, hasiči) jsou avatary a pohyby zachycené kamerami z knihovny <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © 2020 Microsoft, <a href="humans/LICENSE.txt">licence MIT</a> (převedené pro tento model; na rukávu policisty je místo původní nášivky nápis POLICIE); kde avatar ještě není načtený, kreslí se postava zjednodušená. Osobní auta jsou modely z balíčku <a href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5">Generic passenger car pack</a> od autora <a href="https://sketchfab.com/comrade1280">Comrade1280</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (obecná auta bez značek; převedená pro tento model: barvy laku, světla, kola, poškození a jednodušší kopie do dálky). Policejní auta, taxi, vytuningované auto, dodávky, nákladní auta a autobusy jsou vymodelované zde.</p>
@@ -50,7 +91,7 @@ index 4591a2d..ca4ba00 100644
      </div>
    </aside>
  
-@@ -208,15 +203,15 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -208,19 +220,31 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
        <tr><td>Řízení auta</td><td>Režim Jízda autem vybere auto poblíž centra. Převezmete ho klávesami <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> nebo šipkami: <kbd>W</kbd> plyn, <kbd>S</kbd> brzda a zpátečka, <kbd>A</kbd><kbd>D</kbd> volant, <kbd>mezerník</kbd> ruční brzda (auto jde do smyku). Auto se naklání podle terénu: do kopce ztrácí rychlost, z kopce ji nabírá a puštěné ve svahu se samo rozjede (drží ho ruční brzda). V rychle projeté zatáčce auto dostane smyk (zadek se vytočí, protisměrem volantu ho chytíte); prudké brzdění, smyk i ruční brzda nechávají na silnici stopy pneumatik. Přes mosty se jezdí po mostovce. Na trávě a poli auto zapadá do kolejí, které za sebou nechává, a od kol mu odlétá bláto; ve vodě stříká voda a v hluboké vodě se auto potopí (ve hře z něj vylezete a plavete). Do domů, stromů, jedoucích i zaparkovaných aut se dá narazit; značky, semafory a popelnice jdou porazit; chodci před autem uskakují. Klávesou <kbd>R</kbd> se auto vrátí na nejbližší ulici a jede zase samo. Občas potkáte vytuningované auto (nízké, s křídlem, pruhy a dvěma koncovkami výfuku); jedno občas stojí mezi garážemi na Mizerově (v nabídce míst „Garáže“). Má nitro: <kbd>Shift</kbd> (podržet) zapálí oheň z výfuku a auto na chvíli prudce zrychlí, láhev se pak sama doplní; <kbd>mezerník</kbd> zůstává ruční brzdou.</td></tr>
        <tr><td>Hra</td><td>Jako v GTA: pěšky, autem nebo letadlem kdekoli ve městě. Pěšky <kbd>G</kbd> úder, <kbd>V</kbd> kop; někteří lidé se po ráně brání a perou se, dokud je nesrazíte nebo neutečete. <kbd>Q</kbd> vytáhne pistoli (lidé kolem začnou utíkat): míříte kurzorem myši, zaměřovač ho sleduje a zčervená nad člověkem; tažením dál otáčíte pohled. Kliknutí nebo <kbd>G</kbd> vystřelí, <kbd>R</kbd> přebije (12 nábojů). Zastřelení lidé zůstanou ležet. Zasažené auto má popraskaná skla a rozbitá světla, prostřelená pneumatika ho táhne na stranu, po mnoha zásazích začne hořet a vybuchne. Ve zdech zůstávají díry po kulkách, zasažená okna praskají. Za rvačky, střelbu a krádeže přijede policie. Pěšky vás autem nepřejedou: zastaví kousek od vás, policisté vystoupí a jdou vás zatknout; když máte v ruce pistoli, střílejí. Přejet vás zkusí, jen když jste stříleli po policejním autě. Po zatčení vás pustí před policejní stanicí, po zranění se proberete před nemocnicí. V menu hry si v mapě klepnutím zvolíte, kde začnete, a u „V autě“ i jaké auto. Ve hře je vlevo dole mapka okolí: šipka jste vy, H nemocnice, P policie, blikající tečky policejní auta, S sever. <kbd>X</kbd> si lehnete (sednete si a lehnete na záda) a znovu vstanete.</td></tr>
        <tr><td>Letadlo</td><td>Malé letadlo začíná ve vzduchu nad centrem. <kbd>W</kbd> nebo <kbd>↑</kbd>: nahoru (stoupat), <kbd>S</kbd> nebo <kbd>↓</kbd>: dolů (klesat), <kbd>A</kbd><kbd>D</kbd> nebo <kbd>←</kbd><kbd>→</kbd>: náklon a zatáčení, <kbd>E</kbd> a <kbd>Q</kbd>: víc a míň plynu, <kbd>mezerník</kbd>: brzdy na zemi, <kbd>R</kbd>: nový start. Pod asi 85 km/h letadlo přestává nést. Přistát jde na každé volné ploše: <kbd>Q</kbd> ubrat plyn, mírně klesat, těsně nad zemí srovnat a křídla držet rovně; po dosednutí <kbd>mezerník</kbd> brzdí a <kbd>F</kbd> vystoupíte. Do domů se dá narazit. Na louce u Olše (v nabídce míst „Letadlo na louce“) stojí letadlo: dojděte k němu, <kbd>F</kbd> nastoupíte a nastartujete, <kbd>E</kbd> přidáte plyn a při 90 km/h <kbd>W</kbd> vzlétnete. Ve hře je to krádež. Ve vzduchu (výš než 25 m) <kbd>F</kbd> vyskočíte s padákem: po chvilce volného pádu se otevře sám (nebo dřív <kbd>mezerníkem</kbd>), <kbd>A</kbd><kbd>D</kbd> zatáčíte, <kbd>W</kbd> rychleji dolů, <kbd>S</kbd> brzdíte a těsně nad zemí podrovnáte. Letadlo letí dál samo, dokud nespadne.</td></tr>
@@ -68,6 +109,22 @@ index 4591a2d..ca4ba00 100644
    <div id="speedo" class="hud glass" hidden aria-live="off"><b id="spV">0</b><i>km/h</i><span id="spX"></span></div>
    <div id="hint" class="hud glass">Tažením se rozhlížíte · WASD let · Shift rychleji · H nápověda</div>
    <div id="stats" class="hud glass"></div>
+ 
++  <div id="startMenu" hidden>
++    <div class="box">
++      <h1>Karviná 3D</h1>
++      <p class="lead">Živé 3D město: auta, chodci, autobusy podle jízdního řádu a počasí podle skutečnosti. Vyberte, co chcete dělat.</p>
++      <div class="modes">
++        <button type="button" class="mode" id="mMap"><b>Mapa</b><span>Prohlížejte si město jako v mapách, jen se vším, co se v něm děje: tažením posouváte mapu, kolečkem nebo štípnutím přibližujete, pravým tlačítkem (nebo dvěma prsty) otáčíte a naklápíte. Začínáte na Masarykově náměstí.</span></button>
++        <button type="button" class="mode" id="mGame"><b>Hra</b><span>Jako GTA: pěšky, autem nebo letadlem kdekoli ve městě. Střílejte, kraďte auta, uhýbejte policii. Před začátkem si zvolíte, jak začnete, a na minimapě kde (výchozí je Masarykovo náměstí).</span></button>
++      </div>
++      <div class="set"><button type="button" class="btn" id="mSettings">Nastavení: počasí, provoz, čas</button></div>
++    </div>
++  </div>
++
+   <div id="loader"><div class="box">
+     <h1>Karviná</h1>
+     <p>Stavím město z otevřených mapových dat, ulici po ulici, dům po domu.</p>
 diff --git a/js/actors.js b/js/actors.js
 index 7a96217..7cc077e 100644
 --- a/js/actors.js
@@ -690,10 +747,19 @@ index 64e8322..2662d3e 100644
    document.head.appendChild(css);
    const root = document.createElement('div'); root.id = 'gal';
 diff --git a/js/gta.js b/js/gta.js
-index 601a671..799407e 100644
+index 601a671..a7ae466 100644
 --- a/js/gta.js
 +++ b/js/gta.js
-@@ -340,8 +340,8 @@ export class Game {
+@@ -82,6 +82,8 @@ export class Game {
+   }
+   showMenu(on) { this.menu.hidden = !on; if (on) this.mapShow(); }
+   open() { this.state = this.state === 'off' ? 'idle' : this.state; this.showMenu(true); }
++  // the start place in the menu (the pin and the middle of its map); Masarykovo náměstí is the origin
++  setStart(x, z) { this.pin = { x, z }; if (this.mv) { this.mv.cx = x; this.mv.cz = z; } const w = this.menu.querySelector('#gWhere'); if (w) w.value = '-1'; try { if (this.mapImg) this.mapView(); } catch (e) { /* the map is drawn later */ } }
+   // ---- the map in the menu: where to start (the pin); drawn the first time the menu opens (minimap.js, via main.js)
+   mapInit() {
+     const box = this.menu.querySelector('#gMap'), inn = this.menu.querySelector('#gMapIn');
+@@ -340,8 +342,8 @@ export class Game {
      S.scare(W.x, W.z, 38);
      if (h.kind === 'person') {
        // shot: down, and stays down (taken away only when nobody is looking, after a while)
@@ -749,7 +815,7 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..1a074f0 100644
+index 3b05a23..82d8bba 100644
 --- a/js/main.js
 +++ b/js/main.js
 @@ -25,12 +25,21 @@ const GradeShader = {
@@ -884,7 +950,16 @@ index 3b05a23..1a074f0 100644
    liveBuses = new LiveBuses(U); scene.add(liveBuses.group);
    liveBounds = m.bounds;
    birds = new Birds(U, 700); scene.add(birds.mesh);
-@@ -377,7 +409,8 @@ async function init() {
+@@ -364,7 +396,7 @@ async function init() {
+   env = new Environment(scene, renderer, U);
+   controls = new Controls(camera, canvas, heightAt);
+   const mapFeatures = () => townMap || (townMap = mapData(B, R, A));      // (the plain map's features: minimap.js, decoded once)
+-  try { game = new Game({ scene, U, controls, traffic, peds, plane, chute, police, fx, sirens, camera, heightAt, canvas: renderer.domElement, groundY: GY, marks: (() => { try { const m = new BulletMarks(); scene.add(m.group); return m; } catch (e) { console.error('bullet marks failed', e); return null; } })(), f3d: () => city.f3d, ground: (x, z) => T(x, z), waterAt: (x, z) => (waterlife ? waterlife.waterAt(x, z) : undefined), benches: F.benches, places: buildGotos(), followPos, minimap: () => drawMinimap(mapFeatures(), m.bounds), onQuit: () => setViewMode('fly') }); } catch (err) { console.error('game failed', err); }
++  try { game = new Game({ scene, U, controls, traffic, peds, plane, chute, police, fx, sirens, camera, heightAt, canvas: renderer.domElement, groundY: GY, marks: (() => { try { const m = new BulletMarks(); scene.add(m.group); return m; } catch (e) { console.error('bullet marks failed', e); return null; } })(), f3d: () => city.f3d, ground: (x, z) => T(x, z), waterAt: (x, z) => (waterlife ? waterlife.waterAt(x, z) : undefined), benches: F.benches, places: buildGotos(), followPos, minimap: () => drawMinimap(mapFeatures(), m.bounds), onQuit: () => showStartMenu() }); } catch (err) { console.error('game failed', err); }
+   // the game's minimap in the corner (radar.js): the same drawn map as the menu's; hospitals from the map data, the station
+   try { const hosp = (m.pois || []).filter((p) => p.c === 'hospital').map((p) => ({ x: p.x, z: p.z, kind: 'hospital', name: p.n }));
+     radar = new Radar(mapFeatures, [...(hosp.length ? hosp : [{ ...HOSPITAL, kind: 'hospital' }]), { ...STATION, kind: 'police' }]); } catch (e) { console.error('radar', e); }
+@@ -377,16 +409,70 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
@@ -892,12 +967,46 @@ index 3b05a23..1a074f0 100644
 +  window.__k = { real, F, get fenceProps() { return fenceProps; }, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
 +  if (touchDevice()) console.info('cpu copies of static geometry released after upload', releaseCpuCopies(scene, city.b && city.b.group) + ' attributes');      // (phones: see releaseCpuCopies)
    step('Hotovo', 1);
-   // opening shot: glide in towards Masarykovo náměstí from high above
-   camera.position.set(-1800, 1900, 2600);
-@@ -389,6 +422,34 @@ async function init() {
-   setTimeout(() => { $('hint').style.opacity = 0; }, 14000);
- }
- 
+-  // opening shot: glide in towards Masarykovo náměstí from high above
+-  camera.position.set(-1800, 1900, 2600);
+-  controls.yaw = -0.6; controls.pitch = -0.62;
+-  controls.animateFly(new THREE.Vector3(-260, 210, 430), -0.55, -0.36, 5.5);
++  // opening: the start menu (Mapa or Hra) over a slow view of Masarykovo náměstí; ?mode=map or ?mode=game goes straight in
++  setViewMode('orbit'); controls.anim = null; controls.target.set(0, 0, 0); controls.dist = 520; controls.az = 0.4; controls.el = 0.85;
+   envFirst = true;
+   requestAnimationFrame(loop);
+   setTimeout(() => $('loader').classList.add('done'), 250);
+-  setTimeout(() => { $('hint').style.opacity = 0; }, 14000);
++  setupStartMenu();
++  const qm = new URLSearchParams(location.search).get('mode');
++  if (qm === 'game') chooseGame(); else if (qm === 'map') chooseMap(); else showStartMenu();
++}
++
++// ---------------------------------------------------------------- the start menu: two ways to use the page
++let menuOpen = false, hintTimer = 0;
++const MAP_HINT = 'Tažením posouváte mapu · kolečkem nebo štípnutím přibližujete · pravé tlačítko (dva prsty) otáčí a naklání · dvojklik přiblíží';
++function showStartMenu() {
++  menuOpen = true; $('startMenu').hidden = false; document.body.classList.add('menuOn');
++  if (viewMode !== 'orbit') setViewMode('orbit');
++  const c = controls; c.anim = null; c.target.set(0, 0, 0); c.dist = 520; c.el = 0.85;       // (it turns slowly behind the menu: the loop)
++}
++function hideStartMenu() { menuOpen = false; $('startMenu').hidden = true; document.body.classList.remove('menuOn'); }
++function chooseMap() {
++  hideStartMenu(); setViewMode('orbit');
++  controls.animateOrbit(new THREE.Vector3(0, 0, 0), 430, 0, 1.0, 1.8);                      // north up, the square in the middle
++  const h = $('hint'); h.textContent = MAP_HINT; h.style.opacity = ''; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.style.opacity = 0; }, 14000);
++}
++function chooseGame() {
++  hideStartMenu(); $('hint').style.opacity = 0;
++  if (!game) { chooseMap(); return; }
++  setViewMode('game'); game.setStart(0, 0);                                                  // (the game's own start screen: on foot, in a car or in the plane, and where on the map)
++}
++function setupStartMenu() {
++  $('mMap').onclick = chooseMap; $('mGame').onclick = chooseGame;
++  $('mSettings').onclick = () => { if (!$('panel').classList.contains('open')) $('bPanel').click(); };
++  $('bMenu').onclick = () => { if (viewMode === 'game' && game) game.showMenu(false); showStartMenu(); };
++}
++
 +// a fence panel has just been broken by a car at speed vn: splinters or wire, and a clang
 +function fenceBroke(x, z, vn, kind) {
 +  const cols = kind === 'picket' ? [0x8a6a3a, 0x7a5434, 0xb09060] : kind === 'rail' ? [0xd6d8d9, 0xb8bcbf] : [0x9aa0a4, 0x5d6a62, 0x7d8a82];
@@ -924,12 +1033,10 @@ index 3b05a23..1a074f0 100644
 +    if (n > before && g.attributes.position && g.attributes.position.array) { if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); }
 +  });
 +  return n;
-+}
-+
+ }
+ 
  function setupComposer() {
-   const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: renderer.getPixelRatio() >= 1.75 ? 2 : 4 });
-   rt.depthTexture = new THREE.DepthTexture(2, 2); rt.depthTexture.type = THREE.UnsignedIntType;
-@@ -440,7 +501,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+@@ -440,7 +526,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
  function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
  
  // ---------------------------------------------------------------- UI
@@ -939,7 +1046,7 @@ index 3b05a23..1a074f0 100644
  function setupUI(B, R, N) {
    const panel = $('panel');
    const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
-@@ -485,6 +547,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +572,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -948,7 +1055,7 @@ index 3b05a23..1a074f0 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -511,7 +575,7 @@ function setupUI(B, R, N) {
+@@ -511,7 +600,7 @@ function setupUI(B, R, N) {
      else if (k === 'm') togglePanel();
      else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
    });
@@ -957,7 +1064,7 @@ index 3b05a23..1a074f0 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -541,7 +605,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
+@@ -541,7 +630,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
  let crew = null;                                   // police on foot, firefighters and fires (crew.js)
  let humans = null;                                 // the realistic figures (Rocketbox avatars, humans.js)
  let touchUI = null;                                // the on-screen stick and buttons on phones and tablets (touch.js)
@@ -966,7 +1073,7 @@ index 3b05a23..1a074f0 100644
  let overflight = null;   // a light aircraft crossing the sky now and then
  // a small plane stands on the meadow between the Olše and the railway (49.82431 N, 18.56954 E), facing the long clear run
  // to the north-west; anyone can start it and fly off (in the game that is stealing it)
-@@ -645,23 +709,13 @@ function flyToPlace(g) {
+@@ -645,23 +734,13 @@ function flyToPlace(g) {
  let transit = null, depot = null, bounds = null, townMap = null, radar = null;
  const radarLook = new THREE.Vector3();
  const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
@@ -991,7 +1098,7 @@ index 3b05a23..1a074f0 100644
  }
  // ride along with a bus or train of the timetable
  function followTransit(id) {
-@@ -694,26 +748,10 @@ function updateLive() {
+@@ -694,26 +773,10 @@ function updateLive() {
      el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
    }
    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
@@ -1019,7 +1126,7 @@ index 3b05a23..1a074f0 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,14 +852,18 @@ function loop(now) {
+@@ -814,14 +877,18 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -1040,7 +1147,15 @@ index 3b05a23..1a074f0 100644
      env.setWeather(curWeatherName, envFirst);
    }
    curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
-@@ -876,7 +918,7 @@ function loop(now) {
+@@ -869,6 +936,7 @@ function loop(now) {
+     { const tu = (c) => c && traffic && traffic.sim.models[c.mi].tuned ? ':tuned' : '';
+       touchUI.set(busy ? null : viewMode === 'game' ? (game && game.menu.hidden && ['foot', 'car', 'plane'].includes(game.state) ? 'game:' + game.state + (game.state === 'car' ? tu(game.car) : '') : null) : viewMode === 'walk' || viewMode === 'car' || viewMode === 'plane' ? viewMode + (viewMode === 'car' ? tu(driveCar) : '') : controls.mode === 'fly' ? 'fly' : null); }
+   }
++  if (menuOpen) controls.az += dt * 0.035;
+   controls.update(dt);
+   controls.focusPoint(focus);
+   if (AERIAL) ortho.update(focus, camera.position.y);
+@@ -876,7 +944,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -1049,7 +1164,7 @@ index 3b05a23..1a074f0 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -901,6 +943,7 @@ function loop(now) {
+@@ -901,6 +969,7 @@ function loop(now) {
        if (car.manual) { const tu = traffic.sim.models[car.mi].tuned; car.input.t = t; car.input.s = st; car.input.hb = K.has('Space') ? 1 : 0; car.input.nos = !!tu && (K.has('ShiftLeft') || K.has('ShiftRight')); if (K.has('KeyR')) traffic.sim.release(car); }
      }
    }
@@ -1057,7 +1172,7 @@ index 3b05a23..1a074f0 100644
    traffic.update(dt, focus, camera.position, { density: S.cars * q.cars * act.cars * weatherCars, speedFactor: 1 - 0.35 * U.uSnow.value - 0.1 * w.rain, time: U.uTime.value, moto: curTemp > 7 && U.uSnow.value < 0.05 && w.rain < 0.6, noBus: liveOn, walker: (viewMode === 'walk' || (viewMode === 'game' && game && game.state === 'foot')) && controls.walk.show ? controls.walk : null });
    // the nitro: flames out of the tuned cars' tailpipes, its roar, and the view widening as the car shoots forward
    { const mine = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null, on = !!(mine && mine.live && mine.nos);
-@@ -995,6 +1038,8 @@ function loop(now) {
+@@ -995,6 +1064,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -1066,7 +1181,7 @@ index 3b05a23..1a074f0 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1062,7 @@ function loop(now) {
+@@ -1017,7 +1088,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);

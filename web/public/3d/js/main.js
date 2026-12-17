@@ -396,7 +396,7 @@ async function init() {
   env = new Environment(scene, renderer, U);
   controls = new Controls(camera, canvas, heightAt);
   const mapFeatures = () => townMap || (townMap = mapData(B, R, A));      // (the plain map's features: minimap.js, decoded once)
-  try { game = new Game({ scene, U, controls, traffic, peds, plane, chute, police, fx, sirens, camera, heightAt, canvas: renderer.domElement, groundY: GY, marks: (() => { try { const m = new BulletMarks(); scene.add(m.group); return m; } catch (e) { console.error('bullet marks failed', e); return null; } })(), f3d: () => city.f3d, ground: (x, z) => T(x, z), waterAt: (x, z) => (waterlife ? waterlife.waterAt(x, z) : undefined), benches: F.benches, places: buildGotos(), followPos, minimap: () => drawMinimap(mapFeatures(), m.bounds), onQuit: () => setViewMode('fly') }); } catch (err) { console.error('game failed', err); }
+  try { game = new Game({ scene, U, controls, traffic, peds, plane, chute, police, fx, sirens, camera, heightAt, canvas: renderer.domElement, groundY: GY, marks: (() => { try { const m = new BulletMarks(); scene.add(m.group); return m; } catch (e) { console.error('bullet marks failed', e); return null; } })(), f3d: () => city.f3d, ground: (x, z) => T(x, z), waterAt: (x, z) => (waterlife ? waterlife.waterAt(x, z) : undefined), benches: F.benches, places: buildGotos(), followPos, minimap: () => drawMinimap(mapFeatures(), m.bounds), onQuit: () => showStartMenu() }); } catch (err) { console.error('game failed', err); }
   // the game's minimap in the corner (radar.js): the same drawn map as the menu's; hospitals from the map data, the station
   try { const hosp = (m.pois || []).filter((p) => p.c === 'hospital').map((p) => ({ x: p.x, z: p.z, kind: 'hospital', name: p.n }));
     radar = new Radar(mapFeatures, [...(hosp.length ? hosp : [{ ...HOSPITAL, kind: 'hospital' }]), { ...STATION, kind: 'police' }]); } catch (e) { console.error('radar', e); }
@@ -412,14 +412,39 @@ async function init() {
   window.__k = { real, F, get fenceProps() { return fenceProps; }, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
   if (touchDevice()) console.info('cpu copies of static geometry released after upload', releaseCpuCopies(scene, city.b && city.b.group) + ' attributes');      // (phones: see releaseCpuCopies)
   step('Hotovo', 1);
-  // opening shot: glide in towards Masarykovo náměstí from high above
-  camera.position.set(-1800, 1900, 2600);
-  controls.yaw = -0.6; controls.pitch = -0.62;
-  controls.animateFly(new THREE.Vector3(-260, 210, 430), -0.55, -0.36, 5.5);
+  // opening: the start menu (Mapa or Hra) over a slow view of Masarykovo náměstí; ?mode=map or ?mode=game goes straight in
+  setViewMode('orbit'); controls.anim = null; controls.target.set(0, 0, 0); controls.dist = 520; controls.az = 0.4; controls.el = 0.85;
   envFirst = true;
   requestAnimationFrame(loop);
   setTimeout(() => $('loader').classList.add('done'), 250);
-  setTimeout(() => { $('hint').style.opacity = 0; }, 14000);
+  setupStartMenu();
+  const qm = new URLSearchParams(location.search).get('mode');
+  if (qm === 'game') chooseGame(); else if (qm === 'map') chooseMap(); else showStartMenu();
+}
+
+// ---------------------------------------------------------------- the start menu: two ways to use the page
+let menuOpen = false, hintTimer = 0;
+const MAP_HINT = 'Tažením posouváte mapu · kolečkem nebo štípnutím přibližujete · pravé tlačítko (dva prsty) otáčí a naklání · dvojklik přiblíží';
+function showStartMenu() {
+  menuOpen = true; $('startMenu').hidden = false; document.body.classList.add('menuOn');
+  if (viewMode !== 'orbit') setViewMode('orbit');
+  const c = controls; c.anim = null; c.target.set(0, 0, 0); c.dist = 520; c.el = 0.85;       // (it turns slowly behind the menu: the loop)
+}
+function hideStartMenu() { menuOpen = false; $('startMenu').hidden = true; document.body.classList.remove('menuOn'); }
+function chooseMap() {
+  hideStartMenu(); setViewMode('orbit');
+  controls.animateOrbit(new THREE.Vector3(0, 0, 0), 430, 0, 1.0, 1.8);                      // north up, the square in the middle
+  const h = $('hint'); h.textContent = MAP_HINT; h.style.opacity = ''; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.style.opacity = 0; }, 14000);
+}
+function chooseGame() {
+  hideStartMenu(); $('hint').style.opacity = 0;
+  if (!game) { chooseMap(); return; }
+  setViewMode('game'); game.setStart(0, 0);                                                  // (the game's own start screen: on foot, in a car or in the plane, and where on the map)
+}
+function setupStartMenu() {
+  $('mMap').onclick = chooseMap; $('mGame').onclick = chooseGame;
+  $('mSettings').onclick = () => { if (!$('panel').classList.contains('open')) $('bPanel').click(); };
+  $('bMenu').onclick = () => { if (viewMode === 'game' && game) game.showMenu(false); showStartMenu(); };
 }
 
 // a fence panel has just been broken by a car at speed vn: splinters or wire, and a clang
@@ -911,6 +936,7 @@ function loop(now) {
     { const tu = (c) => c && traffic && traffic.sim.models[c.mi].tuned ? ':tuned' : '';
       touchUI.set(busy ? null : viewMode === 'game' ? (game && game.menu.hidden && ['foot', 'car', 'plane'].includes(game.state) ? 'game:' + game.state + (game.state === 'car' ? tu(game.car) : '') : null) : viewMode === 'walk' || viewMode === 'car' || viewMode === 'plane' ? viewMode + (viewMode === 'car' ? tu(driveCar) : '') : controls.mode === 'fly' ? 'fly' : null); }
   }
+  if (menuOpen) controls.az += dt * 0.035;
   controls.update(dt);
   controls.focusPoint(focus);
   if (AERIAL) ortho.update(focus, camera.position.y);

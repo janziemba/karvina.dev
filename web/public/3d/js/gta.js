@@ -82,6 +82,8 @@ export class Game {
   }
   showMenu(on) { this.menu.hidden = !on; if (on) this.mapShow(); }
   open() { this.state = this.state === 'off' ? 'idle' : this.state; this.showMenu(true); }
+  // the start place in the menu (the pin and the middle of its map); Masarykovo náměstí is the origin
+  setStart(x, z) { this.pin = { x, z }; if (this.mv) { this.mv.cx = x; this.mv.cz = z; } const w = this.menu.querySelector('#gWhere'); if (w) w.value = '-1'; try { if (this.mapImg) this.mapView(); } catch (e) { /* the map is drawn later */ } }
   // ---- the map in the menu: where to start (the pin); drawn the first time the menu opens (minimap.js, via main.js)
   mapInit() {
     const box = this.menu.querySelector('#gMap'), inn = this.menu.querySelector('#gMapIn');

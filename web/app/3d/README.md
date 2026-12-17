@@ -151,3 +151,14 @@ Měřeno bezhlavým krokováním simulace na 20 rovných volných místech pro k
 
 `treeGrid` v `sim.js` bral jako překážku (kmen, poloměr 0,32 m) každý strom nad 3,5 m, **i keř** (typ 2 v `nature.json`): z 7 773 keřů jich je 5 187 vyšších než 3,5 m (medián 3,7 m), takže auto v keři uvízlo jako ve stromě. Keře se z mřížky vynechají. Změřeno krokováním (auto 8 m/s, 8 m před překážkou, ze 4 směrů): **keře** auto propustí (17 z 19 jízd přes keř; 2 jízdy na jednom místě se zastavily dřív, než k němu dojely, příčina nezjišťována),
 **stromy** ho zastaví (19 z 19 jízd, u kmene, rychlost 0). Jízda keřem nic nezpomalí ani nepoškodí (ani nemění zvuk).
+
+## Úvodní menu: Mapa nebo Hra
+
+Po načtení stránka místo dřívějšího přeletu ukáže **úvodní menu** (`#startMenu`, `showStartMenu()` v `main.js`) nad pomalu se otáčejícím pohledem na Masarykovo náměstí:
+
+- **Mapa** (`chooseMap`): pohled `orbit` se středem na Masarykově náměstí, sever nahoře, 430 m, náklon 1,0 rad. Ovládání už bylo jako v mapách a zůstalo: tažením se posouvá po zemi (bod pod kurzorem zůstává pod ním), kolečko přibližuje ke kurzoru, pravé tlačítko nebo Ctrl otáčí a naklání, dva prsty přibližují a otáčejí, dvojklik přiblíží.
+  Vidíte tam všechno, co ve městě běží (auta, chodci, autobusy, počasí).
+- **Hra** (`chooseGame`): otevře startovní obrazovku hry (`gta.js`: **Pěšky / V autě / V letadle** a minimapa, kde začnete; výchozí pin `game.setStart(0, 0)` je Masarykovo náměstí). Konec hry (Esc → Konec) vrací do úvodního menu.
+- **Nastavení** otevře stávající panel (počasí, provoz, čas, kvalita…) nad menu; tlačítko ☰ vlevo nahoře vrací z mapy i ze hry do menu. `?mode=map` nebo `?mode=game` v adrese menu přeskočí.
+- Ostatní pohledy (let, chůze, auto, letadlo, vlak, ptáci) zůstaly, jen jsou v panelu pod rozbalovátkem „Další pohledy“ a na klávesách 1–6.
+Ověřeno bezhlavým prohlížečem: start, Nastavení, Mapa (cíl 0/0, 430 m, sever nahoře), zpět, Hra (menu hry, pin 0/0), zpět; bez chyb. **Neověřeno** na dotykovém zařízení (tlačítka jsou velká, rozložení se pod 560 px zalomí do jednoho sloupce) a pravé tlačítko myši na Macu (Ctrl + tažení).

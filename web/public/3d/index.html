@@ -77,6 +77,20 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
 .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font:600 14px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.5);will-change:transform;padding-bottom:6px}
 .lbl.big{font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#f4f1e8}
 .lbl.poi::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:rgba(255,255,255,.7)}
+#startMenu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(8,12,14,.55),rgba(8,12,14,.30) 45%,rgba(8,12,14,.72));overflow:auto}
+#startMenu[hidden]{display:none}
+#startMenu .box{width:min(760px,100%);text-align:center}
+#startMenu h1{margin:0 0 6px;font:700 52px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+#startMenu .lead{margin:0 auto 22px;max-width:560px;color:var(--mute);font-size:16px;line-height:1.45}
+#startMenu .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){#startMenu .modes{grid-template-columns:1fr}#startMenu h1{font-size:40px}}
+#startMenu .mode{display:flex;flex-direction:column;gap:8px;text-align:left;padding:20px 22px;border-radius:var(--r);border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer;font:500 15px/1.4 Barlow,sans-serif;min-height:150px}
+#startMenu .mode:hover,#startMenu .mode:focus-visible{border-color:var(--acc);outline:none}
+#startMenu .mode b{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--acc)}
+#startMenu .mode span{color:var(--mute)}
+#startMenu .set{margin-top:16px}
+body.menuOn #toolbar,body.menuOn #panel{z-index:40}
+#panel details.more{margin:0 0 6px}#panel details.more>summary{cursor:pointer;color:var(--mute);font-size:13px;padding:4px 0}
 #loader{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 120%,#1d3a33 0,#0b0f12 60%);transition:opacity .8s}
 #loader.done{opacity:0;pointer-events:none}
 #loader .box{width:min(460px,86vw)}
@@ -119,6 +133,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
   </button>
 
   <div id="toolbar" class="hud">
+    <button class="tbtn" id="bMenu" title="Úvodní menu (Mapa nebo Hra)" aria-label="Úvodní menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="tbtn" id="bPanel" title="Nastavení (M)" aria-label="Otevřít nastavení" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     <button class="tbtn" id="bPlay" title="Zastavit / pustit čas (P)" aria-label="Zastavit nebo pustit čas"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     <button class="tbtn" id="bHelp" title="Ovládání (H)" aria-label="Zobrazit ovládání">?</button>
@@ -133,6 +148,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
     <div class="sub" id="pSub">Model města z otevřených dat</div>
 
     <div class="sec"><h3>Pohled</h3>
+      <details class="more"><summary>Další pohledy (let, chůze, auto, letadlo, vlak…)</summary>
       <div class="chips" id="modes">
         <button class="chip" data-mode="fly" aria-pressed="true">Let</button>
         <button class="chip" data-mode="orbit" aria-pressed="false">Mapa</button>
@@ -143,6 +159,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
         <button class="chip" data-mode="birds" aria-pressed="false">S ptáky</button>
         <button class="chip" data-mode="game" aria-pressed="false">Hra</button>
       </div>
+      </details>
       <div class="row"><label for="goto">Přejít na</label><select id="goto"></select></div>
     </div>
 
@@ -216,6 +233,18 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
   <div id="speedo" class="hud glass" hidden aria-live="off"><b id="spV">0</b><i>km/h</i><span id="spX"></span></div>
   <div id="hint" class="hud glass">Tažením se rozhlížíte · WASD let · Shift rychleji · H nápověda</div>
   <div id="stats" class="hud glass"></div>
+
+  <div id="startMenu" hidden>
+    <div class="box">
+      <h1>Karviná 3D</h1>
+      <p class="lead">Živé 3D město: auta, chodci, autobusy podle jízdního řádu a počasí podle skutečnosti. Vyberte, co chcete dělat.</p>
+      <div class="modes">
+        <button type="button" class="mode" id="mMap"><b>Mapa</b><span>Prohlížejte si město jako v mapách, jen se vším, co se v něm děje: tažením posouváte mapu, kolečkem nebo štípnutím přibližujete, pravým tlačítkem (nebo dvěma prsty) otáčíte a naklápíte. Začínáte na Masarykově náměstí.</span></button>
+        <button type="button" class="mode" id="mGame"><b>Hra</b><span>Jako GTA: pěšky, autem nebo letadlem kdekoli ve městě. Střílejte, kraďte auta, uhýbejte policii. Před začátkem si zvolíte, jak začnete, a na minimapě kde (výchozí je Masarykovo náměstí).</span></button>
+      </div>
+      <div class="set"><button type="button" class="btn" id="mSettings">Nastavení: počasí, provoz, čas</button></div>
+    </div>
+  </div>
 
   <div id="loader"><div class="box">
     <h1>Karviná</h1>
