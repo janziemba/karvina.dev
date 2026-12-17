@@ -92,11 +92,11 @@ function policeTex() {
   _policeTex = new THREE.CanvasTexture(c); _policeTex.colorSpace = THREE.NoColorSpace; _policeTex.minFilter = THREE.LinearMipmapLinearFilter; _policeTex.generateMipmaps = true; _policeTex.anisotropy = 4;
   return _policeTex;
 }
-function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1) {
+function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1, atlasX = 3) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.85, metalness: 0, alphaTest: 0.42, side: THREE.DoubleSide });
   m.normalScale.set(1, -1);
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F }; sh.uniforms.uTxt = { value: policeTex() }; sh.uniforms.uHH = { value: hh }; sh.uniforms.uHairOn = { value: hairOn };
+    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F }; sh.uniforms.uTxt = { value: policeTex() }; sh.uniforms.uHH = { value: hh }; sh.uniforms.uHairOn = { value: hairOn }; sh.uniforms.uAtlasX = { value: atlasX };
     if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
     sh.vertexShader = 'varying float vHStyle; varying vec3 vHP; uniform float uHH;\n' + SKIN_PARS + sh.vertexShader
       .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w; vHP = position;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
@@ -112,27 +112,33 @@ function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1) 
     //   1 the patrol of the Czech police: nearly black navy with a black load-bearing vest;  2 the traffic police: a lime high-visibility jacket with silver
     //   bands, dark trousers and the dark cap; both of the State Police carry POLICIE across the back;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
     // Skin is red-orange, so it is left as it is.
-    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP; uniform sampler2D uTxt; uniform float uHH, uHairOn;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP; uniform sampler2D uTxt; uniform float uHH, uHairOn, uAtlasX;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       #ifdef USE_MAP
       float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
       float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-      float stl = floor(vHStyle), hsd = fract(vHStyle) / 0.45, hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
+      float stl0 = floor(vHStyle), civ = step(9.5, stl0), stl = stl0 - 10. * civ, hsd = fract(vHStyle) / 0.45, hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
+      float sn = 1.811 / uHH, yy = vHP.y * sn, ax = abs(vHP.x) * sn;                    // (the height and the width in the metres of the 1.81 m police figure all the thresholds below are in)
+      // the atlas tiles of an ordinary figure: the body, the head, and the hair (an alpha card); uAtlasX is 0 for the figures with a 3x2 atlas (police, fire)
+      float tcol = floor(vMapUv.x * uAtlasX), has = step(0.5, uAtlasX), bodyT = has * (1. - step(0.5, tcol)), headT = has * step(0.5, tcol) * step(tcol, 1.5), opT = has * step(1.5, tcol);
       // the skin a little lighter or darker, and the hair of the colour that is this person's (the hair of uniformed crews is under their caps and left alone)
       float skin = step(diffuseColor.g + 0.015, diffuseColor.r) * step(diffuseColor.b + 0.01, diffuseColor.g) * smoothstep(0.16, 0.28, satc) * smoothstep(0.2, 0.34, lumc);
       diffuseColor.rgb *= mix(vec3(1.), vec3(1. + (hs2 - 0.5) * 0.26, 1. + (hs2 - 0.5) * 0.18, 1. + (hs2 - 0.5) * 0.1), skin);
-      float hairM = uHairOn * step(0.86 * uHH, vHP.y) * (1. - smoothstep(0.2, 0.32, lumc)) * smoothstep(0.045, 0.1, lumc) * (1. - cloth) * (1. - skin);
+      float headHair = (has > 0.5 ? headT : step(0.86 * uHH, vHP.y)) * step(1.69, yy) * (1. - smoothstep(0.2, 0.32, lumc)) * smoothstep(0.045, 0.1, lumc) * (1. - cloth) * (1. - skin);
+      float hairM = uHairOn * min(1., opT + headHair);
       vec3 hcol = hs3 < 0.12 ? vec3(0.06, 0.055, 0.05) : hs3 < 0.42 ? vec3(0.24, 0.14, 0.08) : hs3 < 0.7 ? vec3(0.36, 0.22, 0.11) : hs3 < 0.85 ? vec3(0.52, 0.37, 0.2) : hs3 < 0.95 ? vec3(0.8, 0.62, 0.34) : hs3 < 0.985 ? vec3(0.66, 0.24, 0.09) : vec3(0.55);
       diffuseColor.rgb = mix(diffuseColor.rgb, hcol * (0.4 + 2. * lumc), hairM * 0.9 * step(0.001, fract(vHStyle)));
+      // an ordinary figure in uniform (styles 11, 12, 14, 13: the same as 1, 2, 4, 3 on the police figure): not the blue cloth but the whole body tile is the uniform, the head and the hands are not
+      if (civ > 0.5) { cloth = bodyT * step(0.1, yy) * step(yy, 1.51) * (1. - smoothstep(0.5, 0.56, ax)); lumc = clamp(lumc, 0.1, 0.45); }
       if (stl > 0.5) {
-        float yy = vHP.y, ax = abs(vHP.x), top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
+        float top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
         float torso = body * step(yy, 1.47) * (1. - smoothstep(0.17, 0.21, ax));              // (not the arms: in the bind pose they hang out to the sides)
         float chestBand = step(1.26, yy) * step(yy, 1.305) + step(1.07, yy) * step(yy, 1.115);
         // POLICIE across the back, between the shoulder blades (the State Police: styles 1 and 2; the municipal police have no such line here)
-        float backText = cloth * step(vHP.z, 0.) * step(ax, 0.165) * step(1.31, yy) * step(yy, 1.415) * step(stl, 2.5) * texture2D(uTxt, vec2(0.5 - vHP.x / 0.33, (yy - 1.31) / 0.105)).a;
+        float backText = cloth * step(vHP.z * sn, 0.) * step(ax, 0.165) * step(1.31, yy) * step(yy, 1.415) * step(stl, 2.5) * texture2D(uTxt, vec2(0.5 - vHP.x / 0.33, (yy - 1.31) / 0.105)).a;
         vec3 navy = vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), lime = vec3(0.5, 0.68, 0.02) * (0.55 + 1.5 * lumc), silver = vec3(0.5, 0.52, 0.53);
         if (stl < 1.5) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.022, 0.04) * (0.7 + 2.2 * lumc), cloth);
-          float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
+          float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * sn * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.007, 0.008, 0.01) * (1. + 2. * pouch), cloth * torso);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.8, 0.75), backText);
         } else if (stl < 2.5) {
@@ -141,17 +147,28 @@ function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1) 
           diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
           diffuseColor.rgb = mix(diffuseColor.rgb, jacket, cloth * body);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.018, 0.045), backText);
-        } else if (stl > 2.5 && stl < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
+        } else if (stl > 2.5 && stl < 3.5) {
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
+          float panel = civ * cloth * (body * step(1.34, yy) * step(yy, 1.47) * step(ax, 0.3) + (1. - top) * (step(0.4, yy) * step(yy, 0.47) + step(0.72, yy) * step(yy, 0.79)) * 0.6);      // (a rescue worker's lime shoulders, and bands on the trousers)
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(lime, silver, step(0.5, 1. - top)), panel * 0.9);
+        }
         else {
           float vband = step(0.05, ax) * step(ax, 0.095) * step(1.13, yy) * step(yy, 1.45);
           vec3 vest = mix(lime, silver, max(chestBand, vband));
           diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
           diffuseColor.rgb = mix(diffuseColor.rgb, vest, cloth * torso);
         }
+        // the caps and boots and the belt of an ordinary figure: the hair on top of the head becomes the cap, the shoes are black, a belt round the waist
+        if (civ > 0.5) {
+          float capC = min(1., headT * step(1.73, yy) * (1. - skin) + opT * step(1.69, yy)), capOn = 1. - step(2.5, stl) * step(stl, 3.5), capK = stl < 1.5 ? 0.45 : 1.;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.045, 0.09) * capK * (0.7 + 2.2 * lumc), capC * capOn);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.01), bodyT * step(yy, 0.1));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008), cloth * step(0.98, yy) * step(yy, 1.04));
+        }
       }
       #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
   };
-  m.customProgramCacheKey = () => 'human5' + (lo ? 'lo' : 'hi');
+  m.customProgramCacheKey = () => 'human6' + (lo ? 'lo' : 'hi');
   return m;
 }
 function humanDepth(map, bones, rag, F) {
@@ -175,6 +192,7 @@ const RARE_W = 0.017;
 // still about, but seldom - a tenth of the weight of the others (the user's wish: the town as its people are)
 const RARE = new Set(['Business_Female_01', 'Business_Female_03', 'Female_Adult_03', 'Female_Adult_11', 'Female_Adult_12', 'Business_Male_02', 'Male_Adult_04', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Child_02', 'Fire_Male_02']);
 const weightOf = (id) => (RARE.has(id) ? RARE_W : 1);
+const CREW_NOT = new Set(['Male_Adult_18']);                    // (not for a uniform: its hood hangs over the collar)
 const hash = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 // What the avatars wear (judged by eye from a picture of each one): LIGHT = short sleeves, a sleeveless top or shorts; WARM = a jacket, a
 // hoodie or a coat; the rest (a shirt or blouse with long sleeves, a jumper, a blazer, a suit) is fine in any weather. In the cold or in
@@ -248,7 +266,7 @@ export class Humans {
     };
     const mk = (lvl, n) => {
       const g = geo(lvl), ia = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iAnim', ia);
-      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F, a.height, a.kind === 'copm' || a.kind === 'copf' || a.kind === 'fire' ? 0 : 1), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F, a.height, a.kind === 'copm' || a.kind === 'copf' || a.kind === 'fire' ? 0 : 1, a.atlas && a.atlas[1] === 1 ? a.atlas[0] : 0), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.customDepthMaterial = humanDepth(ctex, bones, rag, F); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.renderOrder = this.order; mesh.count = 0; mesh.visible = false; this.group.add(mesh); return mesh;
     };
     // room for as many of this one as can be about at once (the children share a few avatars: a school yard is full of them);
@@ -292,15 +310,18 @@ export class Humans {
     const wx = this.wx === undefined ? 0 : this.wx;
     if (p.rbA !== undefined) {
       if (!p.rbA) return null;
-      if (p.rbW === wx || dressOk(p.rbA, wx)) { p.rbW = wx; return this.byId[p.rbA] || null; }
+      if (p.rbW === wx || p.t.crew || dressOk(p.rbA, wx)) { p.rbW = wx; return this.byId[p.rbA] || null; }      // (a crew keeps its uniform and face whatever the weather)
       if (!this.canSwap(p)) return this.byId[p.rbA] || null;       // (it keeps its clothes until it is out of sight)
       p.rbA = undefined;                                           // dressed wrongly and out of sight: chosen again below
     }
     const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
     let pool;
-    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; const r = hash(p.i * 13 + 5); p.rbS = r < 0.45 ? 2 : r < 0.8 ? 1 : 4; }   // (the one blue uniform becomes, by the shader: traffic police 45 %, patrol 35 %, municipal police 20 %)
+    // The police and the rescue service are ordinary figures of the town (each with a face of its own) in uniform: the shader paints the uniform over their clothes
+    // (styles +10, see humanMaterial); the police figure with its own equipment (belt, holster) is one of them. Not before all avatars are in (the faces would be those of the first few).
+    const crewPool = () => { const all = sex === 'f' ? POOLS.f : POOLS.m; return all.filter((id) => this.byId[id] && !CREW_NOT.has(id)).concat(sex === 'f' || !this.byId.Police_Male_01 ? [] : ['Police_Male_01']); };
+    if (t.crew === 'cop') { if (!this.ready) return null; pool = crewPool(); const r = hash(p.i * 13 + 5); p.rbS = r < 0.45 ? 2 : r < 0.8 ? 1 : 4; }   // (the uniform: traffic police 45 %, patrol 35 %, municipal police 20 %)
     else if (t.crew === 'fire') { pool = POOLS.fire.includes('Fire_Male_07') ? ['Fire_Male_07'] : POOLS.fire; }                // (the dark suit with yellow reflective stripes and a yellow helmet, as the Czech brigades wear)
-    else if (t.crew === 'medic') { pool = POOLS.copm; p.rbS = 3; }                                                           // (the same figure, recoloured red: the rescue service)
+    else if (t.crew === 'medic') { if (!this.ready) return null; pool = crewPool(); p.rbS = 3; }                              // (red, with lime shoulders: the rescue service)
     else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
     if (!pool || !pool.length) return null;
     if (!t.crew) { const ok = pool.filter((id) => dressOk(id, wx)); if (ok.length) pool = ok; }                    // (dressed for the weather)
@@ -308,7 +329,7 @@ export class Humans {
     let tw = 0; for (const id of pool) tw += wt(id);
     let x = hash(p.i * 7 + (p.gen || 0)) * tw, k = 0; for (; k < pool.length - 1; k++) { x -= wt(pool[k]); if (x <= 0) break; }
     const mate = p.buddy && p.buddy.rbA; if (mate && pool[k] === mate && pool.length > 1) { let j = k; do { j = (j + 1) % pool.length; } while (j !== k && RARE.has(pool[j])); k = j; }     // no twins walking together
-    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; p.rbW = wx; return this.byId[id];
+    const id = pool[k]; if (!this.byId[id]) return null; if ((t.crew === 'cop' || t.crew === 'medic') && id !== 'Police_Male_01') p.rbS += 10; p.rbA = id; p.rbW = wx; return this.byId[id];
   }
   begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } for (const k in this.carry) this.carry[k].count = 0; }
   // ---- ragdolls (ragdoll.js), one per key (a person, the player)
@@ -375,7 +396,7 @@ export class Humans {
     this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
     _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
     mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style + 0.45 * hash(seed * 3 + 11)], i * 4);
-    if (CARRY_MODES.has(mode) && !umb && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
+    if (CARRY_MODES.has(mode) && !umb && !style && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
     if (near) A.nh++; else A.nl++;
     return true;
   }

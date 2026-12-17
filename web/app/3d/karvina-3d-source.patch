@@ -1,8 +1,16 @@
 diff --git a/index.html b/index.html
-index 4591a2d..e861043 100644
+index 4591a2d..e0ba5c8 100644
 --- a/index.html
 +++ b/index.html
-@@ -68,21 +68,28 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -2,6 +2,7 @@
+ <html lang="cs">
+ <head>
+ <meta charset="utf-8">
++<base href="/3d/">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Karviná 3D</title>
+ <link rel="icon" href="data:,">
+@@ -68,21 +69,28 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
  #speedo span{color:var(--mute);font-size:13.5px;margin-left:8px}
  #speedo span.warn{color:#ffb454}
  #hint{left:50%;bottom:16px;transform:translateX(-50%);padding:8px 14px;font-size:13.5px;color:var(--mute);white-space:nowrap;transition:opacity .6s}
@@ -40,7 +48,7 @@ index 4591a2d..e861043 100644
  #loader{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 120%,#1d3a33 0,#0b0f12 60%);transition:opacity .8s}
  #loader.done{opacity:0;pointer-events:none}
  #loader .box{width:min(460px,86vw)}
-@@ -125,6 +132,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -125,6 +133,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
    </button>
  
    <div id="toolbar" class="hud">
@@ -48,7 +56,7 @@ index 4591a2d..e861043 100644
      <button class="tbtn" id="bPanel" title="Nastavení (M)" aria-label="Otevřít nastavení" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
      <button class="tbtn" id="bPlay" title="Zastavit / pustit čas (P)" aria-label="Zastavit nebo pustit čas"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
      <button class="tbtn" id="bHelp" title="Ovládání (H)" aria-label="Zobrazit ovládání">?</button>
-@@ -139,6 +147,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -139,6 +148,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      <div class="sub" id="pSub">Model města z otevřených dat</div>
  
      <div class="sec"><h3>Pohled</h3>
@@ -56,7 +64,7 @@ index 4591a2d..e861043 100644
        <div class="chips" id="modes">
          <button class="chip" data-mode="fly" aria-pressed="true">Let</button>
          <button class="chip" data-mode="orbit" aria-pressed="false">Mapa</button>
-@@ -149,6 +158,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -149,6 +159,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
          <button class="chip" data-mode="birds" aria-pressed="false">S ptáky</button>
          <button class="chip" data-mode="game" aria-pressed="false">Hra</button>
        </div>
@@ -64,7 +72,7 @@ index 4591a2d..e861043 100644
        <div class="row"><label for="goto">Přejít na</label><select id="goto"></select></div>
      </div>
  
-@@ -169,7 +179,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -169,7 +180,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
        <div class="chips" id="weathers"></div>
        <div class="row"><label for="snow">Sníh</label><input type="range" id="snow" min="0" max="1" step="0.01"><span class="val" id="snowV">auto</span></div>
        <div class="row"><button class="btn" id="bSnowAuto">Sníh automaticky</button></div>
@@ -73,7 +81,7 @@ index 4591a2d..e861043 100644
      </div>
  
      <div class="sec"><h3>Život</h3>
-@@ -180,7 +190,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -180,7 +191,7 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      </div>
  
      <div class="sec"><h3>Mapa</h3>
@@ -82,7 +90,7 @@ index 4591a2d..e861043 100644
      </div>
  
      <div class="sec"><h3>Kvalita</h3>
-@@ -195,6 +205,8 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -195,6 +206,8 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
      <div class="sec"><h3>O modelu</h3>
        <p class="small" id="about"></p>
        <p class="small">Mapová data © <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>, licence ODbL. Letecké snímky © <a href="https://geoportal.cuzk.cz">ČÚZK</a> (Ortofoto ČR), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, pokud jsou součástí. Hranice města a městských částí: registr RÚIAN © ČÚZK (CC BY 4.0); části obce v registru nemají vlastní plochy, jsou složené ze základních sídelních jednotek podle adres budov. Textury povrchů a skeny listů z <a href="https://ambientcg.com">ambientCG</a> (CC0), místy z <a href="https://polyhaven.com">Poly Haven</a> (CC0). Obrázky stromů ze <a href="https://github.com/StrandedKitty/streets-gl">Streets GL</a> (licence MIT); holé zimní stromy a koruny jsou generované. Povrchy fasád z ambientCG (CC0). Jízdní řády autobusů a vlaků: celostátní informační systém CIS JŘ, jako GTFS z <a href="https://github.com/tangero/jizdni-rady-czech-republic">jizdni-rady-czech-republic</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), přenesené na ulice a koleje modelu; autobusy a vlaky podle nich jezdí, jízdní řád platí do 12. prosince 2026 (ostatní dny jedou podle běžného týdne tohoto řádu). Fasády zámku Fryštát, fary, domů na Masarykově náměstí 3 a 4, domu u radnice, Lottyhausu a hlavního nádraží jsou nakreslené (okna, římsy, pilastry, šambrány, portály, hodiny) podle fotografií z <a href="https://commons.wikimedia.org/wiki/Category:Karvin%C3%A1">Wikimedia Commons</a>: zámek, fara, Masarykovo náměstí 3 a dům u radnice od autora Michal Klajban, nádraží od autora ŠJů (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), Masarykovo náměstí 4 od autora Marcin Konsek a Lottyhaus od autora Hons084 (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); fotografie samotné v modelu nejsou, seznam s odkazy je v data/facades.json. Stejně jsou nakreslená i průčelí dalších 18 domů kolem Masarykova náměstí včetně radnice (věž radnice je upravená podle týchž fotografií) podle fotografií z Commons od autorů Hellooo (volné dílo), Ikcur, Marcin Konsek a Txllxt TxllxT (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) a Michal Klajban (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), domy jsou přiřazené podle adresních bodů z OSM; která fotografie patří ke kterému domu, je v data/photos.json; barvy stěn a střech asi 80 dalších budov byly změřeny na fotografiích z Commons. Fasády většiny paneláků jsou nakreslené (barvy, okenní pole, velikosti a rozteče oken) podle čtyř fotografií z Commons: <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_03.jpg">Orlová, Masarykova třída 03</a>, <a href="https://commons.wikimedia.org/wiki/File:Orlov%C3%A1,_Masarykova_t%C5%99%C3%ADda_08.jpg">Orlová, Masarykova třída 08</a> a <a href="https://commons.wikimedia.org/wiki/File:Ludge%C5%99ovice_05-2025,_Hlu%C4%8D%C3%ADnsk%C3%A1,_panelov%C3%BD_d%C5%AFm.jpg">Ludgeřovice 05-2025, Hlučínská, panelový dům</a> (autor Tadeáš Bednarz) a <a href="https://commons.wikimedia.org/wiki/File:Karvin%C3%A1_11.jpg">Karviná 11</a> (autor RomanLindner), všechny <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; fotografie samotné v modelu nejsou, seznam je v tex/panel/index.json. Barevná schémata ostatních zateplených paneláků jsou odečtená z fotografií sídlišť v Orlové, Ludgeřovicích (Tadeáš Bednarz) a Karviné (RomanLindner), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; kostel Povýšení sv. Kříže a Šikmý kostel jsou postavené ručně podle obrysu z katastru, modelu povrchu ČÚZK a fotografií z Commons (jen jako předloha). Půdorysy budov: katastr ČÚZK (INSPIRE Buildings) a OSM; výšky a tvary střech jsou rekonstruované z modelu povrchu ČÚZK DMP OK a terénu DMR 5G. Barvy a materiály fasád vycházejí z veřejných fotografií Karviné na Wikimedia Commons; rozložení oken a pouliční lampy jsou generované; okna, dveře, vstupní schodiště, stříšky, balkony a lodžie jsou v okolí kamery skutečně vymodelované. Stromy (poloha, výška a šířka koruny) jsou změřené v modelu povrchu ČÚZK DMP OK proti terénu DMR 5G, mimo jeho dosah zůstaly stromy z mapových dat. Postavy lidí (chodci, policisté, hasiči) jsou avatary a pohyby zachycené kamerami z knihovny <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, © 2020 Microsoft, <a href="humans/LICENSE.txt">licence MIT</a> (převedené pro tento model; na rukávu policisty je místo původní nášivky nápis POLICIE); kde avatar ještě není načtený, kreslí se postava zjednodušená. Osobní auta jsou modely z balíčku <a href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5">Generic passenger car pack</a> od autora <a href="https://sketchfab.com/comrade1280">Comrade1280</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (obecná auta bez značek; převedená pro tento model: barvy laku, světla, kola, poškození a jednodušší kopie do dálky). Policejní auta, taxi, vytuningované auto, dodávky, nákladní auta a autobusy jsou vymodelované zde.</p>
@@ -91,7 +99,7 @@ index 4591a2d..e861043 100644
      </div>
    </aside>
  
-@@ -208,19 +220,31 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
+@@ -208,19 +221,31 @@ kbd{font:600 12px/1 "Barlow Condensed",sans-serif;border:1px solid rgba(255,255,
        <tr><td>Řízení auta</td><td>Režim Jízda autem vybere auto poblíž centra. Převezmete ho klávesami <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> nebo šipkami: <kbd>W</kbd> plyn, <kbd>S</kbd> brzda a zpátečka, <kbd>A</kbd><kbd>D</kbd> volant, <kbd>mezerník</kbd> ruční brzda (auto jde do smyku). Auto se naklání podle terénu: do kopce ztrácí rychlost, z kopce ji nabírá a puštěné ve svahu se samo rozjede (drží ho ruční brzda). V rychle projeté zatáčce auto dostane smyk (zadek se vytočí, protisměrem volantu ho chytíte); prudké brzdění, smyk i ruční brzda nechávají na silnici stopy pneumatik. Přes mosty se jezdí po mostovce. Na trávě a poli auto zapadá do kolejí, které za sebou nechává, a od kol mu odlétá bláto; ve vodě stříká voda a v hluboké vodě se auto potopí (ve hře z něj vylezete a plavete). Do domů, stromů, jedoucích i zaparkovaných aut se dá narazit; značky, semafory a popelnice jdou porazit; chodci před autem uskakují. Klávesou <kbd>R</kbd> se auto vrátí na nejbližší ulici a jede zase samo. Občas potkáte vytuningované auto (nízké, s křídlem, pruhy a dvěma koncovkami výfuku); jedno občas stojí mezi garážemi na Mizerově (v nabídce míst „Garáže“). Má nitro: <kbd>Shift</kbd> (podržet) zapálí oheň z výfuku a auto na chvíli prudce zrychlí, láhev se pak sama doplní; <kbd>mezerník</kbd> zůstává ruční brzdou.</td></tr>
        <tr><td>Hra</td><td>Jako v GTA: pěšky, autem nebo letadlem kdekoli ve městě. Pěšky <kbd>G</kbd> úder, <kbd>V</kbd> kop; někteří lidé se po ráně brání a perou se, dokud je nesrazíte nebo neutečete. <kbd>Q</kbd> vytáhne pistoli (lidé kolem začnou utíkat): míříte kurzorem myši, zaměřovač ho sleduje a zčervená nad člověkem; tažením dál otáčíte pohled. Kliknutí nebo <kbd>G</kbd> vystřelí, <kbd>R</kbd> přebije (12 nábojů). Zastřelení lidé zůstanou ležet. Zasažené auto má popraskaná skla a rozbitá světla, prostřelená pneumatika ho táhne na stranu, po mnoha zásazích začne hořet a vybuchne. Ve zdech zůstávají díry po kulkách, zasažená okna praskají. Za rvačky, střelbu a krádeže přijede policie. Pěšky vás autem nepřejedou: zastaví kousek od vás, policisté vystoupí a jdou vás zatknout; když máte v ruce pistoli, střílejí. Přejet vás zkusí, jen když jste stříleli po policejním autě. Po zatčení vás pustí před policejní stanicí, po zranění se proberete před nemocnicí. V menu hry si v mapě klepnutím zvolíte, kde začnete, a u „V autě“ i jaké auto. Ve hře je vlevo dole mapka okolí: šipka jste vy, H nemocnice, P policie, blikající tečky policejní auta, S sever. <kbd>X</kbd> si lehnete (sednete si a lehnete na záda) a znovu vstanete.</td></tr>
        <tr><td>Letadlo</td><td>Malé letadlo začíná ve vzduchu nad centrem. <kbd>W</kbd> nebo <kbd>↑</kbd>: nahoru (stoupat), <kbd>S</kbd> nebo <kbd>↓</kbd>: dolů (klesat), <kbd>A</kbd><kbd>D</kbd> nebo <kbd>←</kbd><kbd>→</kbd>: náklon a zatáčení, <kbd>E</kbd> a <kbd>Q</kbd>: víc a míň plynu, <kbd>mezerník</kbd>: brzdy na zemi, <kbd>R</kbd>: nový start. Pod asi 85 km/h letadlo přestává nést. Přistát jde na každé volné ploše: <kbd>Q</kbd> ubrat plyn, mírně klesat, těsně nad zemí srovnat a křídla držet rovně; po dosednutí <kbd>mezerník</kbd> brzdí a <kbd>F</kbd> vystoupíte. Do domů se dá narazit. Na louce u Olše (v nabídce míst „Letadlo na louce“) stojí letadlo: dojděte k němu, <kbd>F</kbd> nastoupíte a nastartujete, <kbd>E</kbd> přidáte plyn a při 90 km/h <kbd>W</kbd> vzlétnete. Ve hře je to krádež. Ve vzduchu (výš než 25 m) <kbd>F</kbd> vyskočíte s padákem: po chvilce volného pádu se otevře sám (nebo dřív <kbd>mezerníkem</kbd>), <kbd>A</kbd><kbd>D</kbd> zatáčíte, <kbd>W</kbd> rychleji dolů, <kbd>S</kbd> brzdíte a těsně nad zemí podrovnáte. Letadlo letí dál samo, dokud nespadne.</td></tr>
@@ -603,7 +611,7 @@ index 0000000..da3da8d
 +  }
 +}
 diff --git a/js/controls.js b/js/controls.js
-index 15204e6..1f00a61 100644
+index 15204e6..ae76200 100644
 --- a/js/controls.js
 +++ b/js/controls.js
 @@ -9,7 +9,7 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -641,7 +649,7 @@ index 15204e6..1f00a61 100644
      this.mode = m;
      this.onChange(m);
    }
-@@ -253,18 +254,23 @@ export class Controls {
+@@ -253,19 +254,24 @@ export class Controls {
        if (want.lengthSq() > 1) want.normalize();
        want.multiplyScalar(Wk.lock ? 0 : sp);
        this.vel.lerp(want, 1 - Math.exp(-dt * 8));
@@ -667,10 +675,12 @@ index 15204e6..1f00a61 100644
 +      if (first) cam.position.set(P.x, 1.7 + bob + (Wk.camDy || 0) + (Wk.roof || 0), P.z);
        else {
 -        const f = this.forward(tmpV), tx = P.x + rx * 0.38, ty = 1.62 + (Wk.camDy || 0), tz = P.z + rz * 0.38; let k = 1;
+-        for (let t = 0.15; t <= 1.001; t += 0.085) { const x = tx - f.x * this.wDist * t, y = ty - f.y * this.wDist * t, z = tz - f.z * this.wDist * t; if (y < 0.35 || this.heightAt(x, z) > y - 0.2) { k = Math.max(0.1, t - 0.085); break; } }
 +        const f = this.forward(tmpV), tx = P.x + rx * 0.38, ty = 1.62 + (Wk.camDy || 0) + (Wk.roof || 0), tz = P.z + rz * 0.38; let k = 1;
-         for (let t = 0.15; t <= 1.001; t += 0.085) { const x = tx - f.x * this.wDist * t, y = ty - f.y * this.wDist * t, z = tz - f.z * this.wDist * t; if (y < 0.35 || this.heightAt(x, z) > y - 0.2) { k = Math.max(0.1, t - 0.085); break; } }
++        for (let t = 0.15; t <= 1.001; t += 0.085) { const x = tx - f.x * this.wDist * t, y = ty - f.y * this.wDist * t, z = tz - f.z * this.wDist * t; if (y < 0.35 || ((Wk.roof || 0) > 0.05 ? this.supportAt(x, z) : this.heightAt(x, z)) > y - 0.2) { k = Math.max(0.1, t - 0.085); break; } }
          this.wK = this.wK === undefined ? k : (k < this.wK ? k : this.wK + (k - this.wK) * (1 - Math.exp(-dt * 4)));
          cam.position.set(tx - f.x * this.wDist * this.wK, Math.max(0.35, ty - f.y * this.wDist * this.wK), tz - f.z * this.wDist * this.wK);
+       }
 diff --git a/js/crew.js b/js/crew.js
 index ff47125..563ec82 100644
 --- a/js/crew.js
@@ -1064,10 +1074,10 @@ index 601a671..6bafbdf 100644
      if (!c.fireT) { c.fireT = 0.001; c.fireE = this.X.fx.smoker(() => (c.live && !c.burnt ? { x: c.x + Math.sin(c.yaw) * 1.4, y: (c.y || 0) + 0.9, z: c.z + Math.cos(c.yaw) * 1.4 } : null), 2, 0.8); }
      c.fireT += dt;
 diff --git a/js/humans.js b/js/humans.js
-index fc0c2a6..5451867 100644
+index fc0c2a6..b1f6e65 100644
 --- a/js/humans.js
 +++ b/js/humans.js
-@@ -83,19 +83,75 @@ const SKIN_MAT = /* glsl */`
+@@ -83,19 +83,92 @@ const SKIN_MAT = /* glsl */`
    if (iAnim.z > 0.002) hSK = hSK * (1. - iAnim.z) + hSkin(int(iAnim.y + 0.5)) * iAnim.z;
    #endif
  `;
@@ -1081,12 +1091,12 @@ index fc0c2a6..5451867 100644
 +  _policeTex = new THREE.CanvasTexture(c); _policeTex.colorSpace = THREE.NoColorSpace; _policeTex.minFilter = THREE.LinearMipmapLinearFilter; _policeTex.generateMipmaps = true; _policeTex.anisotropy = 4;
 +  return _policeTex;
 +}
-+function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1) {
++function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1, atlasX = 3) {
    const m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.85, metalness: 0, alphaTest: 0.42, side: THREE.DoubleSide });
    m.normalScale.set(1, -1);
    m.onBeforeCompile = (sh) => {
 -    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
-+    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F }; sh.uniforms.uTxt = { value: policeTex() }; sh.uniforms.uHH = { value: hh }; sh.uniforms.uHairOn = { value: hairOn };
++    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F }; sh.uniforms.uTxt = { value: policeTex() }; sh.uniforms.uHH = { value: hh }; sh.uniforms.uHairOn = { value: hairOn }; sh.uniforms.uAtlasX = { value: atlasX };
      if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
 -    sh.vertexShader = SKIN_PARS + sh.vertexShader
 -      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
@@ -1106,27 +1116,33 @@ index fc0c2a6..5451867 100644
 +    //   1 the patrol of the Czech police: nearly black navy with a black load-bearing vest;  2 the traffic police: a lime high-visibility jacket with silver
 +    //   bands, dark trousers and the dark cap; both of the State Police carry POLICIE across the back;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
 +    // Skin is red-orange, so it is left as it is.
-+    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP; uniform sampler2D uTxt; uniform float uHH, uHairOn;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
++    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP; uniform sampler2D uTxt; uniform float uHH, uHairOn, uAtlasX;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 +      #ifdef USE_MAP
 +      float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
 +      float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-+      float stl = floor(vHStyle), hsd = fract(vHStyle) / 0.45, hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
++      float stl0 = floor(vHStyle), civ = step(9.5, stl0), stl = stl0 - 10. * civ, hsd = fract(vHStyle) / 0.45, hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
++      float sn = 1.811 / uHH, yy = vHP.y * sn, ax = abs(vHP.x) * sn;                    // (the height and the width in the metres of the 1.81 m police figure all the thresholds below are in)
++      // the atlas tiles of an ordinary figure: the body, the head, and the hair (an alpha card); uAtlasX is 0 for the figures with a 3x2 atlas (police, fire)
++      float tcol = floor(vMapUv.x * uAtlasX), has = step(0.5, uAtlasX), bodyT = has * (1. - step(0.5, tcol)), headT = has * step(0.5, tcol) * step(tcol, 1.5), opT = has * step(1.5, tcol);
 +      // the skin a little lighter or darker, and the hair of the colour that is this person's (the hair of uniformed crews is under their caps and left alone)
 +      float skin = step(diffuseColor.g + 0.015, diffuseColor.r) * step(diffuseColor.b + 0.01, diffuseColor.g) * smoothstep(0.16, 0.28, satc) * smoothstep(0.2, 0.34, lumc);
 +      diffuseColor.rgb *= mix(vec3(1.), vec3(1. + (hs2 - 0.5) * 0.26, 1. + (hs2 - 0.5) * 0.18, 1. + (hs2 - 0.5) * 0.1), skin);
-+      float hairM = uHairOn * step(0.86 * uHH, vHP.y) * (1. - smoothstep(0.2, 0.32, lumc)) * smoothstep(0.045, 0.1, lumc) * (1. - cloth) * (1. - skin);
++      float headHair = (has > 0.5 ? headT : step(0.86 * uHH, vHP.y)) * step(1.69, yy) * (1. - smoothstep(0.2, 0.32, lumc)) * smoothstep(0.045, 0.1, lumc) * (1. - cloth) * (1. - skin);
++      float hairM = uHairOn * min(1., opT + headHair);
 +      vec3 hcol = hs3 < 0.12 ? vec3(0.06, 0.055, 0.05) : hs3 < 0.42 ? vec3(0.24, 0.14, 0.08) : hs3 < 0.7 ? vec3(0.36, 0.22, 0.11) : hs3 < 0.85 ? vec3(0.52, 0.37, 0.2) : hs3 < 0.95 ? vec3(0.8, 0.62, 0.34) : hs3 < 0.985 ? vec3(0.66, 0.24, 0.09) : vec3(0.55);
 +      diffuseColor.rgb = mix(diffuseColor.rgb, hcol * (0.4 + 2. * lumc), hairM * 0.9 * step(0.001, fract(vHStyle)));
++      // an ordinary figure in uniform (styles 11, 12, 14, 13: the same as 1, 2, 4, 3 on the police figure): not the blue cloth but the whole body tile is the uniform, the head and the hands are not
++      if (civ > 0.5) { cloth = bodyT * step(0.1, yy) * step(yy, 1.51) * (1. - smoothstep(0.5, 0.56, ax)); lumc = clamp(lumc, 0.1, 0.45); }
 +      if (stl > 0.5) {
-+        float yy = vHP.y, ax = abs(vHP.x), top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
++        float top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
 +        float torso = body * step(yy, 1.47) * (1. - smoothstep(0.17, 0.21, ax));              // (not the arms: in the bind pose they hang out to the sides)
 +        float chestBand = step(1.26, yy) * step(yy, 1.305) + step(1.07, yy) * step(yy, 1.115);
 +        // POLICIE across the back, between the shoulder blades (the State Police: styles 1 and 2; the municipal police have no such line here)
-+        float backText = cloth * step(vHP.z, 0.) * step(ax, 0.165) * step(1.31, yy) * step(yy, 1.415) * step(stl, 2.5) * texture2D(uTxt, vec2(0.5 - vHP.x / 0.33, (yy - 1.31) / 0.105)).a;
++        float backText = cloth * step(vHP.z * sn, 0.) * step(ax, 0.165) * step(1.31, yy) * step(yy, 1.415) * step(stl, 2.5) * texture2D(uTxt, vec2(0.5 - vHP.x / 0.33, (yy - 1.31) / 0.105)).a;
 +        vec3 navy = vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), lime = vec3(0.5, 0.68, 0.02) * (0.55 + 1.5 * lumc), silver = vec3(0.5, 0.52, 0.53);
 +        if (stl < 1.5) {
 +          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.022, 0.04) * (0.7 + 2.2 * lumc), cloth);
-+          float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
++          float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * sn * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
 +          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.007, 0.008, 0.01) * (1. + 2. * pouch), cloth * torso);
 +          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.8, 0.75), backText);
 +        } else if (stl < 2.5) {
@@ -1135,22 +1151,33 @@ index fc0c2a6..5451867 100644
 +          diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
 +          diffuseColor.rgb = mix(diffuseColor.rgb, jacket, cloth * body);
 +          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.018, 0.045), backText);
-+        } else if (stl > 2.5 && stl < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
++        } else if (stl > 2.5 && stl < 3.5) {
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
++          float panel = civ * cloth * (body * step(1.34, yy) * step(yy, 1.47) * step(ax, 0.3) + (1. - top) * (step(0.4, yy) * step(yy, 0.47) + step(0.72, yy) * step(yy, 0.79)) * 0.6);      // (a rescue worker's lime shoulders, and bands on the trousers)
++          diffuseColor.rgb = mix(diffuseColor.rgb, mix(lime, silver, step(0.5, 1. - top)), panel * 0.9);
++        }
 +        else {
 +          float vband = step(0.05, ax) * step(ax, 0.095) * step(1.13, yy) * step(yy, 1.45);
 +          vec3 vest = mix(lime, silver, max(chestBand, vband));
 +          diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
 +          diffuseColor.rgb = mix(diffuseColor.rgb, vest, cloth * torso);
 +        }
++        // the caps and boots and the belt of an ordinary figure: the hair on top of the head becomes the cap, the shoes are black, a belt round the waist
++        if (civ > 0.5) {
++          float capC = min(1., headT * step(1.73, yy) * (1. - skin) + opT * step(1.69, yy)), capOn = 1. - step(2.5, stl) * step(stl, 3.5), capK = stl < 1.5 ? 0.45 : 1.;
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.045, 0.09) * capK * (0.7 + 2.2 * lumc), capC * capOn);
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.01), bodyT * step(yy, 0.1));
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008), cloth * step(0.98, yy) * step(yy, 1.04));
++        }
 +      }
 +      #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
    };
 -  m.customProgramCacheKey = () => 'human' + (lo ? 'lo' : 'hi');
-+  m.customProgramCacheKey = () => 'human5' + (lo ? 'lo' : 'hi');
++  m.customProgramCacheKey = () => 'human6' + (lo ? 'lo' : 'hi');
    return m;
  }
  function humanDepth(map, bones, rag, F) {
-@@ -112,11 +168,40 @@ function humanDepth(map, bones, rag, F) {
+@@ -112,11 +185,41 @@ function humanDepth(map, bones, rag, F) {
  // kinds: m / f adults, mk / fk children, police m/f, fire; the player's own figure
  const POOLS = { f: [], m: [], fk: [], mk: [], copm: [], copf: [], fire: [] };      // filled from the manifest (kind of each avatar)
  const ME = 'Male_Adult_06';
@@ -1162,6 +1189,7 @@ index fc0c2a6..5451867 100644
  const RARE = new Set(['Business_Female_01', 'Business_Female_03', 'Female_Adult_03', 'Female_Adult_11', 'Female_Adult_12', 'Business_Male_02', 'Male_Adult_04', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Child_02', 'Fire_Male_02']);
 -const weightOf = (id) => (RARE.has(id) ? 0.1 : 1);
 +const weightOf = (id) => (RARE.has(id) ? RARE_W : 1);
++const CREW_NOT = new Set(['Male_Adult_18']);                    // (not for a uniform: its hood hangs over the collar)
  const hash = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 +// What the avatars wear (judged by eye from a picture of each one): LIGHT = short sleeves, a sleeveless top or shorts; WARM = a jacket, a
 +// hoodie or a coat; the rest (a shirt or blouse with long sleeves, a jumper, a blazer, a suit) is fine in any weather. In the cold or in
@@ -1192,7 +1220,7 @@ index fc0c2a6..5451867 100644
  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
  const _q3 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
  
-@@ -124,6 +209,10 @@ export class Humans {
+@@ -124,6 +227,10 @@ export class Humans {
    // renderer: to choose the texture format; U: the world's uniforms (uTime)
    constructor(renderer, U, opts = {}) {
      this.R = renderer; this.U = U; this.group = new THREE.Group(); this.group.name = 'humans'; this.ready = false; this.av = []; this.byId = {};
@@ -1203,12 +1231,12 @@ index fc0c2a6..5451867 100644
      // drawn after the flat ground layers (city.js ORDER.world), which are pulled towards the eye and would cover the feet
      this.order = opts.order ?? 10;
      this.capHi = opts.capHi || 12; this.capLo = opts.capLo || 40; this.nearR2 = (opts.near || 32) ** 2; this.mobile = !!opts.mobile;
-@@ -159,29 +248,69 @@ export class Humans {
+@@ -159,29 +266,72 @@ export class Humans {
      };
      const mk = (lvl, n) => {
        const g = geo(lvl), ia = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iAnim', ia);
 -      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-+      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F, a.height, a.kind === 'copm' || a.kind === 'copf' || a.kind === 'fire' ? 0 : 1), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
++      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F, a.height, a.kind === 'copm' || a.kind === 'copf' || a.kind === 'fire' ? 0 : 1, a.atlas && a.atlas[1] === 1 ? a.atlas[0] : 0), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
        mesh.customDepthMaterial = humanDepth(ctex, bones, rag, F); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.renderOrder = this.order; mesh.count = 0; mesh.visible = false; this.group.add(mesh); return mesh;
      };
      // room for as many of this one as can be about at once (the children share a few avatars: a school yard is full of them);
@@ -1253,16 +1281,19 @@ index fc0c2a6..5451867 100644
 +    const wx = this.wx === undefined ? 0 : this.wx;
 +    if (p.rbA !== undefined) {
 +      if (!p.rbA) return null;
-+      if (p.rbW === wx || dressOk(p.rbA, wx)) { p.rbW = wx; return this.byId[p.rbA] || null; }
++      if (p.rbW === wx || p.t.crew || dressOk(p.rbA, wx)) { p.rbW = wx; return this.byId[p.rbA] || null; }      // (a crew keeps its uniform and face whatever the weather)
 +      if (!this.canSwap(p)) return this.byId[p.rbA] || null;       // (it keeps its clothes until it is out of sight)
 +      p.rbA = undefined;                                           // dressed wrongly and out of sight: chosen again below
 +    }
      const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
      let pool;
 -    if (t.crew === 'cop') pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; else if (t.crew === 'fire') pool = POOLS.fire;
-+    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; const r = hash(p.i * 13 + 5); p.rbS = r < 0.45 ? 2 : r < 0.8 ? 1 : 4; }   // (the one blue uniform becomes, by the shader: traffic police 45 %, patrol 35 %, municipal police 20 %)
++    // The police and the rescue service are ordinary figures of the town (each with a face of its own) in uniform: the shader paints the uniform over their clothes
++    // (styles +10, see humanMaterial); the police figure with its own equipment (belt, holster) is one of them. Not before all avatars are in (the faces would be those of the first few).
++    const crewPool = () => { const all = sex === 'f' ? POOLS.f : POOLS.m; return all.filter((id) => this.byId[id] && !CREW_NOT.has(id)).concat(sex === 'f' || !this.byId.Police_Male_01 ? [] : ['Police_Male_01']); };
++    if (t.crew === 'cop') { if (!this.ready) return null; pool = crewPool(); const r = hash(p.i * 13 + 5); p.rbS = r < 0.45 ? 2 : r < 0.8 ? 1 : 4; }   // (the uniform: traffic police 45 %, patrol 35 %, municipal police 20 %)
 +    else if (t.crew === 'fire') { pool = POOLS.fire.includes('Fire_Male_07') ? ['Fire_Male_07'] : POOLS.fire; }                // (the dark suit with yellow reflective stripes and a yellow helmet, as the Czech brigades wear)
-+    else if (t.crew === 'medic') { pool = POOLS.copm; p.rbS = 3; }                                                           // (the same figure, recoloured red: the rescue service)
++    else if (t.crew === 'medic') { if (!this.ready) return null; pool = crewPool(); p.rbS = 3; }                              // (red, with lime shoulders: the rescue service)
      else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
      if (!pool || !pool.length) return null;
 -    let tw = 0; for (const id of pool) tw += weightOf(id);
@@ -1273,14 +1304,14 @@ index fc0c2a6..5451867 100644
 +    let x = hash(p.i * 7 + (p.gen || 0)) * tw, k = 0; for (; k < pool.length - 1; k++) { x -= wt(pool[k]); if (x <= 0) break; }
      const mate = p.buddy && p.buddy.rbA; if (mate && pool[k] === mate && pool.length > 1) { let j = k; do { j = (j + 1) % pool.length; } while (j !== k && RARE.has(pool[j])); k = j; }     // no twins walking together
 -    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; return this.byId[id];
-+    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; p.rbW = wx; return this.byId[id];
++    const id = pool[k]; if (!this.byId[id]) return null; if ((t.crew === 'cop' || t.crew === 'medic') && id !== 'Police_Male_01') p.rbS += 10; p.rbA = id; p.rbW = wx; return this.byId[id];
    }
 -  begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } }
 +  begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } for (const k in this.carry) this.carry[k].count = 0; }
    // ---- ragdolls (ragdoll.js), one per key (a person, the player)
    ragGet(key) { return (this.rags && this.rags.get(key)) || null; }
    // A: the avatar, row: the clip frame it is in, x y z yaw h: where and how tall, vel: the blow, opts: ground, inside, kind
-@@ -205,7 +334,7 @@ export class Humans {
+@@ -205,7 +355,7 @@ export class Humans {
      const near = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (c.y - cam.y) ** 2 < this.nearR2 && A.nh < A.capHi;
      const mesh = near ? A.hi : A.lo, i = near ? A.nh : A.nl; if (!near && i >= A.capLo) return false;
      _m.makeTranslation(r.ax, 0, r.az); mesh.setMatrixAt(i, _m);
@@ -1289,7 +1320,7 @@ index fc0c2a6..5451867 100644
      if (near) A.nh++; else A.nl++;
      return true;
    }
-@@ -226,7 +355,8 @@ export class Humans {
+@@ -226,7 +376,8 @@ export class Humans {
    // one person: x, y, z, yaw, height wanted (m), what it does; returns false when it cannot be drawn this way
    // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
    // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
@@ -1299,13 +1330,13 @@ index fc0c2a6..5451867 100644
      const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
      const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
      if (mode === 0 || mode === 7) { c = umb && C.umb ? C.umb : speed < 1.02 ? (C.slow || C.walk) : speed > 1.45 ? (C.fast || C.walk) : C.walk; t = step(c); }
-@@ -244,11 +374,13 @@ export class Humans {
+@@ -244,11 +395,13 @@ export class Humans {
      const f = (t - Math.floor(t)) * c.n, fa = Math.floor(f) % c.n, fb = (fa + 1) % c.n, s = h / A.height;
      this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
      _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
 -    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, 0], i * 4);
 +    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style + 0.45 * hash(seed * 3 + 11)], i * 4);
-+    if (CARRY_MODES.has(mode) && !umb && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
++    if (CARRY_MODES.has(mode) && !umb && !style && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
      if (near) A.nh++; else A.nl++;
      return true;
    }
