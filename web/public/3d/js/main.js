@@ -30,6 +30,8 @@ import { Closures } from './closures.js';
 import { ContainerMarks } from './containermarks.js';
 import { buildSigns, priorityPoints } from './signs.js';
 import { fixSigns } from './signfix.js';
+import { clearRoadTrees } from './roadtrees.js';
+import { buildParkPads } from './parkpads.js';
 import { buildLampProps } from './lampprops.js';
 import { Environment, WEATHER, climateWeather, temperatureAt, applySeason } from './env.js';
 import { RealWeather } from './realweather.js';
@@ -291,6 +293,7 @@ async function init() {
   try { const r = await fetch('data/terrain.png'); initTerrain(r.ok ? await unwrapPng(await r.arrayBuffer()) : null); } catch { initTerrain(null); }
   const [m, B, R, A, N, G, F] = await Promise.all(Object.keys(files).map(f => loadJSON(f, onBytes)));
   meta = m; const places = await placesReady;
+  const gDrive = new Graph(G.drive, 'drive');       // (made here: the trees and the signs are put right by the roads before they are built)
   const cityInfo = applyCityData(await cityReady, N, F); if (cityInfo) { console.info('city data', cityInfo); $('cityCredit').hidden = false; }
   step('Načítám letecké snímky', 0.46);
   orthoOK = await orthoReady;
@@ -319,6 +322,7 @@ async function init() {
   if (city.b.walls) { const t0 = performance.now(); city.details = buildDetails(city.b.walls, city.b.roofAt, (x, z) => heightAt(x, z) > 0); scene.add(city.details); city.details.userData.ms = Math.round(performance.now() - t0); city.b.walls = null; }
   try { const t0 = performance.now(); city.f3d = new Facade3D(scene, city.b.group, U, { radius: facadeRadius(), groundAt: (x, z) => T(x, z) }); city.f3d.stats.init = Math.round(performance.now() - t0); } catch (e) { console.warn('3-D windows failed', e); city.f3d = null; }
   step(`Sázím ${(N.trees.length / 4).toLocaleString('cs')} stromů`, 0.77); await frame();
+  try { console.info('trees on roads ' + JSON.stringify(clearRoadTrees(N, gDrive))); } catch (err) { console.error('road trees failed', err); }      // (roadtrees.js)
   city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
   scene.add(city.trees.group);
   step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -328,7 +332,7 @@ async function init() {
   try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
   city.structures = buildStructures(N.structures, R.power, U);
   scene.add(city.structures);
-  const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
+  const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds };
   shared.plan = signalPlan(gDrive, F);
   const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
   const gWalk = new Graph(wr.graph, 'walk');
@@ -357,7 +361,8 @@ async function init() {
     closures.setEnabled(S.closures); closures.load('live/closures');
   } catch (err) { console.error('closures failed', err); }
   { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
-  if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
+  try { city.pads = buildParkPads(F.parked, A, U); scene.add(city.pads); for (const p of city.pads.userData.parts) farParts.push(p); console.info('parking pads ' + city.pads.userData.pads + ' of ' + F.parked.length / 4 + ' places'); } catch (err) { console.error('parking pads failed', err); }      // (parkpads.js)
+  if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh, ...(city.pads ? city.pads.children : [])], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
   // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
   try { let n = 0; for (const mm of [city.roads.flatMesh, city.areas.landMesh, city.rails.mesh]) n += chunkMesh(mm); n += chunkMesh(city.roads.kerbMesh, 500, 650); city.chunked = n; } catch (err) { console.error('chunks failed', err); }
   await carsReady;
