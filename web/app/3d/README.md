@@ -106,3 +106,12 @@ Data mají u každé lavičky náhodný směr (z 63 laviček jich 30 stálo zád
 **natočí podél nejbližší cesty nebo ulice sedákem k ní** a lavičky stojící u téže cesty na téže straně do 14 m od sebe **postaví do řady**: společná vzdálenost od cesty (medián, aspoň půl šířky cesty + 0,9 m), rozestup aspoň 2,3 m
 (posun podél cesty nejvýš 2 m, kolmo nejvýš 3 m, nikdy dovnitř budovy). Měřeno na datech: 62 z 63 laviček má nejbližší cestu, všech 62 je s ní rovnoběžných a hledí k ní (dřív 32 : 30), blízké dvojice mají stejnou osu 27 z 32 (dřív 4),
 posunuto bylo 29 laviček nejvýš o 0,72 m, 12 řad. Odpadkové koše u laviček jdou za nimi. **Neřeší se:** lavičky u cesty, kterou data nemají, a to, jestli by lavička v parku měla hledět spíš na vodu nebo na výhled než na cestu.
+
+## Auta jedou vpravo (vícepruhové silnice)
+
+Na jednosměrné ulici se dvěma a více pruhy (jedna vozovka dělené silnice) jela auta skoro všechna v **levém** pruhu (měřeno: 0 % z 1 534 vzorků vpravo; pruh se při spawnu losoval, ale auta vjížděla z jednopruhových ulic s `lane = 0` a drželi si ho).
+Teď platí (`laneChoice`, `exitLane`, `turnAt` v `sim.js`): **auto jede vpravo**; **odbočující doleva** se řadí do levého pruhu, hned při vjezdu, když je ulice krátká (do 120 m) nebo hustá, jinak se přeřadí v posledních 90 m, vždy o jeden pruh a jen do mezery;
+**odbočující doprava** do pravého; **při hustém provozu** (pravý pruh zabírá aspoň pětinu délky ulice, nebo stojí fronta na jejím začátku) **jezdí rovně oběma pruhy**, nejdřív tím prázdnějším. Volba je jedna na auto a ulici (`c.lc`), aby se shodoval odhad pruhu pro zámky křižovatek s tím, co auto skutečně udělá.
+Autobusy jízdního řádu jezdí vpravo jako dřív.
+Měřeno bezhlavým krokováním simulace (6 míst, 420 kroků po 0,1 s): při hustotě 0,35 je 87–90 % vzorků vpravo (dřív 0–20 %), 100 % aut jedoucích rovně k blízké křižovatce je vpravo a odbočující doleva (27 ze 27) vlevo; při 1,0 jede oběma pruhy ~15–20 % aut.
+Průjezdnost se nezhoršila nad šum mezi běhy (podíl stojících aut při 1,5: nové 27–33 % proti starým 15–31 %, rozdíl v důvodech stání nepatrný). **Neřeší se:** objíždění stojícího autobusu přeřazením do levého pruhu, návrat vpravo po předjetí.

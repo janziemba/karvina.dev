@@ -1313,7 +1313,7 @@ index 0000000..714b399
 +  return out;
 +}
 diff --git a/js/sim.js b/js/sim.js
-index f7ac516..be00de1 100644
+index f7ac516..3ec8c00 100644
 --- a/js/sim.js
 +++ b/js/sim.js
 @@ -130,6 +130,22 @@ export class Router {
@@ -1339,6 +1339,15 @@ index f7ac516..be00de1 100644
  // ---------------------------------------------------------------- traffic
  const TYPE_W = [8, 8, 7, 5, 3.5, 1.6, 1, 0.3, 0.25, 0.05, 0, 0, 0, 0, 0, 1, 1];
  const IDM = { car: [1.9, 2.6, 1.25], van: [1.6, 2.4, 1.35], truck: [0.9, 2.0, 1.7], bus: [1.0, 2.0, 1.6], moto: [2.8, 3.0, 1.0] };
+@@ -140,7 +156,7 @@ const GARAGE = { x: 1791.2, z: -170.5, yaw: Math.PI / 2 };
+ export const PICK = [['p_compact', 'Malé auto'], ['p_hatchback', 'Hatchback'], ['p_wagon', 'Kombi'], ['p_sedan', 'Sedan'], ['p_suv', 'SUV'], ['p_offroad', 'Terénní auto'], ['p_minivan', 'MPV'],
+   ['p_coupe', 'Kupé'], ['p_sport', 'Sporťák'], ['p_pickup', 'Pick-up'], ['hatch', 'Hatchback'], ['estate', 'Kombi'], ['suv', 'SUV'], ['liftback', 'Liftback'],
+   ['tuned', 'Vytuningované auto (nitro)'], ['police', 'Policejní auto'], ['taxi', 'Taxi'], ['ambulance', 'Sanitka'], ['firetruck', 'Hasičské auto'], ['van', 'Dodávka'], ['bus', 'Autobus']];
+-const blankCar = () => ({ i: 0, mi: 0, cls: '', len: 0, wb: 0, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: undefined, pk: undefined,
++const blankCar = () => ({ i: 0, mi: 0, cls: '', len: 0, wb: 0, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: undefined, pk: undefined,
+   why: 0, whyP: 0, blk: null, gv: null, lk: null, jWait: 0, lockWait: 0, lockGo: 0, bodyGo: 0, bodyWait: 0, bcK: undefined, bcD: 0, bcV: 0, bcB: null, crossGo: 0, crossWait: 0, pedGo: 0, pedWait: 0, pedLong: 0, pedPush: 0, tripT: 0, pit: 0, bank: 0,
+   yT: undefined, em: undefined, emPass: undefined, work: undefined, siren: undefined, sig: undefined, stuck: undefined, rk: undefined, gT: undefined, home: undefined, held: undefined, ring: undefined,
+   man: undefined, manual: undefined, park: undefined, retry: undefined, retryAt: undefined, input: undefined, fresh: undefined, wreck: undefined, rest: undefined, steer: undefined, vx: undefined, vz: undefined, om: undefined, deckT: undefined, yTo: undefined, obs: undefined, hlD: undefined, hwD: undefined,
 @@ -212,17 +228,8 @@ export function signalPlan(g, F) {
    const deg = (nd) => (inc.get(nd) || []).length;
    const clusters = new Map(); for (let i = 0; i < n; i++) { const r = find(i); let c = clusters.get(r); if (!c) clusters.set(r, c = []); c.push(i); }
@@ -1370,7 +1379,60 @@ index f7ac516..be00de1 100644
      for (const e of g.edges) { e.cross = []; e.sig = []; e.stops = []; }
      // pedestrian crossings, traffic lights and bus stops along the edges
      shared.cross = []; const C = F.crossings || [];
-@@ -471,7 +479,7 @@ export class TrafficSim {
+@@ -310,7 +318,7 @@ export class TrafficSim {
+     for (let i = 0; i < max; i++) {
+       let x = (i + R()) / max * tw, mi = 0; for (; mi < models.length - 1; mi++) { x -= models[mi].w; if (x <= 0) break; }
+       const m = models[mi];
+-      this.cars.push({ i, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true });
++      this.cars.push({ i, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true });
+     }
+     // the emergency services always have a few vehicles of their own, whatever the size of the pool
+     // ... and two articulated lorries pass along the main roads now and then (place() keeps them to those)
+@@ -322,14 +330,14 @@ export class TrafficSim {
+     // cars that set out from a parking place (setParking): a few of the commonest models, on the road only while they drive away
+     { const pm = models.map((m, mi) => [m, mi]).filter(([m]) => m.cls === 'car' && !m.noPark && m.len <= 5.0 && !SERVICE[m.id] && m.id !== 'taxi').sort((a, b) => b[0].w - a[0].w).slice(0, 8);
+       for (let k = 0; k < extraPark && pm.length; k++) { const [m, mi] = pm[k % pm.length];
+-        this.cars.push({ i: max + 1000 + k, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true, pk: true }); } }
++        this.cars.push({ i: max + 1000 + k, mi, cls: m.cls, len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 0.86 + R() * 0.26, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true, pk: true }); } }
+     // a tuned car that stands now and then in the lane between the garages east of the centre (garageStep)
+     { const mi = models.findIndex(m => m.tuned); if (mi >= 0) { const m = models[mi]; this.cars.push(Object.assign(blankCar(), { i: max + 3000, mi, cls: m.cls, len: m.len, wb: m.wb, extra: true, garage: true })); } }
+     // buses of the timetable (transit.js): these, and the buses of the pool, then come and go by the timetable
+     const bm = models.findIndex(m => m.id === 'bus'), mm = models.findIndex(m => m.id === 'midibus');
+     for (let k = 0; k < extraBus && bm >= 0; k++) {
+       const mi = k % 6 === 5 && mm >= 0 ? mm : bm, m = models[mi];
+-      this.cars.push({ i: max + k, mi, cls: 'bus', len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true });
++      this.cars.push({ i: max + k, mi, cls: 'bus', len: m.len, wb: m.wb, live: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, v: 0, dist: 0, brake: 0, route: null, ri: 0, s: 0, off: 0, lane: 0, lc: null, lcT: 0, fx: 0, fz: 0, rx: 0, rz: 0, drv: 1, wait: 0, go: 0, dwell: 0, dwellT: 8, lastStop: -1, followed: false, e: null, dir: 1, dEnd: 0, newColor: true, extra: true });
+     }
+     // the player's pick in the game's menu (gta.js): one car of each of these models kept off the roads until asked for
+     for (const [id] of PICK) { const mi = models.findIndex((m) => m.id === id); if (mi < 0) continue; const m = models[mi]; this.cars.push(Object.assign(blankCar(), { i: max + 4000 + mi, mi, cls: m.cls, len: m.len, wb: m.wb, extra: true, reserve: true })); }
+@@ -402,7 +410,7 @@ export class TrafficSim {
+   lockFree(c, k, depth) {
+     const r = c.route, a = r[k], b = r[k + 1]; if (!b) return null;
+     const n = nodeOf(a.e, a.dir, true); if (this.incident(n).length < 3) return null;
+-    const m = this.movement(a.e, a.dir, b.e, b.dir), L = this.locks.get(n), ln = a.e.oneway && a.e.lanes > 1 ? Math.min(c.lane, a.e.lanes - 1) : 0, lo = b.e.oneway && b.e.lanes > 1 ? (c.plan ? b.e.lanes - 1 : Math.min(c.lane, b.e.lanes - 1)) : 0;
++    const m = this.movement(a.e, a.dir, b.e, b.dir), L = this.locks.get(n), ln = a.e.oneway && a.e.lanes > 1 ? (k === c.ri ? Math.min(c.lane, a.e.lanes - 1) : this.laneChoice(c, k)) : 0, lo = this.laneChoice(c, k + 1);
+     if (L) for (const h of L) if (h.c !== c && this.clash(m, ln, lo, h)) return h.c;
+     if (depth < 2 && r[k + 2] && b.e.L < m.so + this.setback(b.e, b.dir) + c.len + 4) return this.lockFree(c, k + 1, depth + 1);
+     return null;
+@@ -410,7 +418,7 @@ export class TrafficSim {
+   lockTake(c, k, depth, time) {
+     const r = c.route, a = r[k], b = r[k + 1]; if (!b) return;
+     const n = nodeOf(a.e, a.dir, true); if (this.incident(n).length < 3) return;
+-    const m = this.movement(a.e, a.dir, b.e, b.dir), ln = a.e.oneway && a.e.lanes > 1 ? Math.min(c.lane, a.e.lanes - 1) : 0, lo = b.e.oneway && b.e.lanes > 1 ? (c.plan ? b.e.lanes - 1 : Math.min(c.lane, b.e.lanes - 1)) : 0;
++    const m = this.movement(a.e, a.dir, b.e, b.dir), ln = a.e.oneway && a.e.lanes > 1 ? (k === c.ri ? Math.min(c.lane, a.e.lanes - 1) : this.laneChoice(c, k)) : 0, lo = this.laneChoice(c, k + 1);
+     const h = { c, m, ph: depth ? 0 : 1, past: 0, t: time, ln, lo }; let L = this.locks.get(n); if (!L) this.locks.set(n, L = []);
+     L.push(h); (c.lk || (c.lk = [])).push(h);
+     if (depth < 2 && r[k + 2] && b.e.L < m.so + this.setback(b.e, b.dir) + c.len + 4) this.lockTake(c, k + 1, depth + 1, time);
+@@ -418,7 +426,7 @@ export class TrafficSim {
+   // After a long wait at a junction with no gap: those on their way to it who can still stop let it go first.
+   preempt(c, k) {
+     const r = c.route, a = r[k], b = r[k + 1], n = nodeOf(a.e, a.dir, true), m = this.movement(a.e, a.dir, b.e, b.dir), L = this.locks.get(n); if (!L) return true;
+-    const ln = a.e.oneway && a.e.lanes > 1 ? Math.min(c.lane, a.e.lanes - 1) : 0, lo = b.e.oneway && b.e.lanes > 1 ? (c.plan ? b.e.lanes - 1 : Math.min(c.lane, b.e.lanes - 1)) : 0;
++    const ln = a.e.oneway && a.e.lanes > 1 ? (k === c.ri ? Math.min(c.lane, a.e.lanes - 1) : this.laneChoice(c, k)) : 0, lo = this.laneChoice(c, k + 1);
+     if (r[k + 2] && b.e.L < m.so + this.setback(b.e, b.dir) + c.len + 4 && this.lockFree(c, k + 1, 1)) return false;
+     for (const h of L) { if (h.c === c || !this.clash(m, ln, lo, h)) continue; const q = h.c; if (h.ph !== 1 || (q.e.L - q.s) - h.m.si < q.v * q.v / 9 + 3) return false; }
+     for (let j = L.length - 1; j >= 0; j--) { const h = L[j]; if (h.c === c || !this.clash(m, ln, lo, h)) continue; const q = h.c; for (let i = q.lk.length - 1; i >= 0; i--) if (q.lk[i].ph < 2) this.lockDrop(q, i); if (j > L.length) j = L.length; }
+@@ -471,14 +479,14 @@ export class TrafficSim {
        if (Math.hypot(px - cam.x, pz - cam.z) < minDist) continue;
        const es = g.edgesNear(px, pz, 160); if (!es.length) continue;
        const heavy = c.cls === 'bus' || c.cls === 'truck';
@@ -1379,6 +1441,23 @@ index f7ac516..be00de1 100644
        let tw = 0; for (const e of es) tw += (no(e) ? 0 : TYPE_W[e.type] || 0) * e.L; if (tw <= 0) continue;
        let x = R() * tw, e = null; for (const q of es) { x -= (no(q) ? 0 : TYPE_W[q.type] || 0) * q.L; if (x <= 0) { e = q; break; } } if (!e) continue;
        const dir = e.oneway ? 1 : (R() < 0.5 ? 1 : -1), s = R() * e.L * 0.8;
+       let clash = false; for (const b of this.cars) if (b.live && b !== c && b.e === e && b.dir === dir && Math.abs(b.s - s) < 16) { clash = true; break; } if (clash) continue;
+       const rest = this.trip(c, nodeOf(e, dir, true), e); if (!rest) continue;
+       c.route = [{ e, dir }, ...rest]; c.ri = 0; c.s = s; c.e = e; c.dir = dir;
+-      c.lane = e.oneway && e.lanes > 1 ? Math.floor(R() * e.lanes) : 0; c.off = this.laneOff(c, e);
++      c.lane = this.laneChoice(c, 0); c.off = this.laneOff(c, e);
+       g.sample(e, c.s, dir, this.o); const o = this.o;
+       c.fx = o.x - o.tz * c.off; c.fz = o.z + o.tx * c.off; c.rx = c.fx - o.tx * c.wb; c.rz = c.fz - o.tz * c.wb; c.y = o.y || 0;
+       c.v = Math.min(e.speed, 12) * 0.7; c.live = true; c.wait = 0; c.dwell = 0; c.lastStop = -1; c.newColor = true; c.brake = 0; c.roll = 0; c.tyaw = undefined;
+@@ -554,7 +562,7 @@ export class TrafficSim {
+     c.manual = false; c.wreck = 0; c.roll = 0; if (this.shared.driver === c) this.shared.driver = null; const ne = nearestEdge(this.g, c.x, c.z, 80, (e) => e.type <= 8); if (!ne) { c.live = false; c.followed = false; return; }
+     const e = ne.e, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw), sp = clamp(ne.pr.s, 0.5, e.L - 0.5); this.g.sample(e, sp, 1, this.o);
+     const dir = e.oneway || this.o.tx * hx + this.o.tz * hz >= 0 ? 1 : -1, rest = this.trip(c, nodeOf(e, dir, true), e) || this.trip(c, nodeOf(e, dir, true), null) || [];
+-    c.route = [{ e, dir }, ...rest]; c.ri = 0; c.e = e; c.dir = dir; c.s = dir > 0 ? sp : e.L - sp; c.lane = 0; c.off = this.laneOff(c, e); c.v = clamp(c.v, 0, 8); c.wait = 0; c.go = 0;
++    c.route = [{ e, dir }, ...rest]; c.ri = 0; c.e = e; c.dir = dir; c.s = dir > 0 ? sp : e.L - sp; c.lane = this.laneChoice(c, 0); c.off = this.laneOff(c, e); c.v = clamp(c.v, 0, 8); c.wait = 0; c.go = 0;
+   }
+   // A car for the 'Jízda autem' view near a place: one that drives there already, or one set down on a street close by.
+   carNear(x, z, skip = null) {
 @@ -686,8 +694,9 @@ export class TrafficSim {
      }
      // trees stop it like a wall. Signs and traffic lights hold against a slow push and break off at speed; bins and
@@ -1412,6 +1491,78 @@ index f7ac516..be00de1 100644
            const lp = PG && PG.g.get(key); if (lp) for (let q = lp.length - 1; q >= 0; q--) round(lp[q].x, lp[q].z, lp[q].r, lp[q]); }
        } }
      // other cars on the road
+@@ -868,7 +880,7 @@ export class TrafficSim {
+       this.lanePoint(c, e, dir, P.bs[i], fwd ? 4 : -3.4, o); const rest = this.trip(c, nodeOf(e, dir, true), e); if (!rest) continue;
+       const m = fwd ? 1 : -1, k = 3.1;
+       c.man = { t: 0, T: fwd ? 3.6 : 5.2, rev: !fwd, bay: -1, x: [bx, bx + hbx * m * k, o.px - o.tx * m * 2.6, o.px], z: [bz, bz + hbz * m * k, o.pz - o.tz * m * 2.6, o.pz], y1: o.y || 0, wait: fwd ? 0.6 : 1.2 };
+-      c.route = [{ e, dir }, ...rest]; c.ri = 0; c.e = e; c.dir = dir; c.s = o.s; c.lane = 0; c.off = this.laneOff(c, e); c.v = 0; c.live = true; c.park = -1;
++      c.route = [{ e, dir }, ...rest]; c.ri = 0; c.e = e; c.dir = dir; c.s = o.s; c.lane = this.laneChoice(c, 0); c.off = this.laneOff(c, e); c.v = 0; c.live = true; c.park = -1;
+       c.x = bx; c.z = bz; c.yaw = P.yaw[i]; c.y = 0; c.fx = bx + hbx * c.wb / 2; c.fz = bz + hbz * c.wb / 2; c.rx = bx - hbx * c.wb / 2; c.rz = bz - hbz * c.wb / 2;
+       c.paint = [P.paint[i * 3], P.paint[i * 3 + 1], P.paint[i * 3 + 2]]; c.newColor = false; c.em = false; c.siren = false; c.work = false; c.wait = 0; c.dwell = 0; c.brake = 0; c.roll = 0; c.yT = 0;
+       P.flip(i, false); return true;
+@@ -909,6 +921,39 @@ export class TrafficSim {
+     return null;
+   }
+   // (s: how far along the street; without it, where the vehicle is)
++  // Which lane a car takes on a one-way street with two or more lanes (a carriageway of a divided road). Offsets count to the right, so the
++  // last lane is the right-hand one. Cars keep right. When the right lane is busy (a fifth of the street taken up by it, or a queue at its
++  // start) they use the lanes evenly, the emptier one first. The choice is made once per car and street (c.lc, by route) so that the
++  // junction locks, which look one street ahead, and the car itself agree. A left turn at the end of a short or busy street starts in the left lane;
++  // on a long street the car moves over in its last 90 m (exitLane).
++  laneChoice(c, ri) {
++    const r = c.route, q = r && r[ri]; if (!q) return 0; const e = q.e;
++    if (!(e.oneway && e.lanes > 1)) return 0;
++    const R = e.lanes - 1; if (c.plan) return R;
++    let lc = c.lc; if (!lc || lc.r !== r) lc = c.lc = { r, m: new Map() };
++    let v = lc.m.get(ri);
++    if (v === undefined) {
++      const cnt = new Array(e.lanes).fill(0); let queue = 0; const l = this.occ.get(e.i * 2 + (q.dir > 0 ? 1 : 0));
++      if (l) for (const b of l) { if (b === c) continue; const k = Math.min(b.lane, R); cnt[k]++; if (k === R && b.v < 1 && b.s < 60) queue++; }
++      const busy = cnt[R] * 9 / Math.max(e.L, 45) > 0.2 || queue >= 2, turn = this.turnAt(c, ri);
++      v = R;
++      if (turn < 0 && (busy || e.L < 120)) v = 0;                                          // a left turn at the end of a short or busy street: into the left lane at once (there is no gap to change in later)
++      else if (busy && turn === 0) for (let k = R - 1; k >= 0; k--) if (cnt[k] < cnt[v]) v = k;
++      lc.m.set(ri, v);
++    }
++    return v;
++  }
++  // How the route turns at the end of its street number ri: -1 to the left, 1 to the right, 0 straight on (or the way ends there).
++  turnAt(c, ri) {
++    const a = c.route && c.route[ri], b = c.route && c.route[ri + 1]; if (!a || !b) return 0;
++    const h = endT(a.e, a.dir), t = startT(b.e, b.dir), cross = h[0] * t[1] - h[1] * t[0];        // > 0: to the right
++    return cross < -0.4 ? -1 : cross > 0.4 ? 1 : 0;
++  }
++  // The lane a car wants for the end of the street it is on: the left one to turn left, the right one to turn right, -1 (no wish) to go on.
++  exitLane(c) {
++    if (!(c.e.oneway && c.e.lanes > 1)) return -1;
++    const t = this.turnAt(c, c.ri); return t < 0 ? 0 : t > 0 ? c.e.lanes - 1 : -1;
++  }
+   laneOff(c, e, s) {
+     if (!e.oneway) return twoOff(e.w) * (c.cls === 'moto' ? 0.85 : 1);
+     let o = e.lanes > 1 ? (Math.min(c.lane, e.lanes - 1) - (e.lanes - 1) / 2) * 3.1 : 0;
+@@ -1181,11 +1226,21 @@ let g2, lit = false;
+           c.s -= c.e.L; c.route = nr; c.ri = 0;
+         } else { c.s -= c.e.L; c.ri++; }
+         const ne = c.route[c.ri]; c.e = ne.e; c.dir = ne.dir;
+-        c.lane = ne.e.oneway && ne.e.lanes > 1 ? (c.plan ? ne.e.lanes - 1 : Math.min(c.lane, ne.e.lanes - 1)) : 0;
++        c.lane = this.laneChoice(c, c.ri);
+         c.off = this.sideOff(c, c.e, time);                    // into its lane of the new street at once (the front axle is steered across, see below): never out on the wrong side
+       }
+       if (!c.live) continue;
+       g.sample(c.e, c.s, c.dir, o);
++      // keeping to the right-hand lane: into the left one in good time before a left turn (and back to the right one for a right turn),
++      // a lane at a time and only into a gap
++      if (c.e.oneway && c.e.lanes > 1 && !c.plan && !c.manual && !c.em && c.lcT <= time && c.e.L - c.s < 90 && c.v > 1) {
++        c.lcT = time + 1.5; const R = c.e.lanes - 1, ln = Math.min(c.lane, R), want = this.exitLane(c);
++        if (want >= 0 && want !== ln) {
++          const step = want > ln ? ln + 1 : ln - 1, l = this.occ.get(c.e.i * 2 + (c.dir > 0 ? 1 : 0)); let free = true;
++          if (l) for (const b of l) if (b !== c && Math.min(b.lane, R) === step && Math.abs(b.s - c.s) < c.len / 2 + 7 + (b.len || 4) / 2) { free = false; break; }
++          if (free) c.lane = step;
++        }
++      }
+       // sideways only while rolling: a standing vehicle does not slide (or swing round) on the spot
+       const to = this.sideOff(c, c.e, time); c.off += (to - c.off) * (1 - Math.exp(-dt * (c.dodgeY > time ? 3.2 : c.plan ? 1.0 : 1.8))) * Math.min(1, Math.max(c.v / 1.5, yld || c.dodgeY > time ? 0.45 : 0));
+       // where one street's line ends and the next begins the target steps sideways by a metre or two: the front axle is steered
 diff --git a/js/touch.js b/js/touch.js
 index 699831f..76bac21 100644
 --- a/js/touch.js
