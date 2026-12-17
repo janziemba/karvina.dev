@@ -8,6 +8,8 @@
 //  - fires: a car or the airplane gone up in flames, or now and then a fire in a building somewhere in town. A fire engine
 //    comes with its siren, the firefighters get out, put the fire out with their hoses (the water flies in an arc into the
 //    flames, steam rises, the flames die down), go back and drive off.
+//  - the rescue service: to every fire and to a hard crash of a car an ambulance comes with its siren, stops by the scene, two
+//    paramedics (red, with reflective bands) get out, walk to the place, stay a while, go back and the ambulance drives off.
 const R = Math.random, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -18,6 +20,7 @@ export class Crew {
     this.fires = []; this.P = null; this.grab = false; this.patrolT = 0; this.nextPatrol = 60 + R() * 120; this.bfT = 240 + R() * 360;
     this.step = (p, dt) => this.stepOne(p, dt);
     this.fmi = this.T.models.findIndex((m) => m.id === 'firetruck');
+    this.ami = this.T.models.findIndex((m) => m.id === 'ambulance'); this.crashes = [];
   }
   // ---- people of the crews
   take(ids, x, z, yaw) {
@@ -98,6 +101,7 @@ export class Crew {
   stepOne(p, dt) {
     const s = p.cs || (p.cs = {}); s.t = (s.t || 0) + dt;
     if (p.crew === 'fire') return this.stepFire(p, s, dt);
+    if (p.crew === 'medic') return this.stepMedic(p, s, dt);
     const P = this.P, G = this.X.game(), pol = this.police, stars = G ? pol.stars : 0;
     if (s.st === 'board') {                                            // back to the car, and in
       const c = s.car; if (!c || !c.live || c.wreck || c.burnt) { this.offCar(p); s.car = null; s.st = stars ? 'chase' : 'leave'; return; }
@@ -142,7 +146,7 @@ export class Crew {
   // ---- fires and the fire brigade
   // a fire at (x, z), flames from y m above the ground; scale: how big; hp: how much water it takes (1 ≈ 3 hoses for half a minute)
   fire(x, z, y = 0.5, scale = 1, kind = 'car', hp = 1) {
-    const f = { x, z, y, scale, kind, hp, hp0: hp, t: 0, out: 0, st: 'burn', truck: null, men: [], tryT: 3 + R() * 4, nx: 0, nz: 0 };
+    const f = { x, z, y, scale, kind, hp, hp0: hp, t: 0, out: 0, st: 'burn', truck: null, men: [], tryT: 3 + R() * 4, nx: 0, nz: 0, amb: null, ambT: 14 + R() * 14, ambDone: false, medics: [] };
     f.em = this.fx.smoker(() => (f.st === 'gone' ? null : { x: f.x, y: f.y, z: f.z }), 1, 1); f.em.scale = scale; this.fires.push(f); return f;
   }
   fireStep(dt, cam, ctx) {
@@ -154,8 +158,13 @@ export class Crew {
       if (f.t > (f.kind === 'building' ? 480 : 300)) f.hp -= dt * 0.01;          // burns out by itself after a while
       const e = f.em; e.fire = clamp(f.hp / Math.max(0.3, f.hp0) * 1.15, 0, 1); e.smoke = f.hp > 0 ? 1 : Math.max(0, 1 - f.out / 18);
       if (f.hp <= 0) { f.out += dt; if (f.out > 22 && !f.men.length && (!f.truck || f.st === 'gone')) f.st = 'gone'; }
-      if (f.st === 'gone' && !f.men.length && !f.truck) { this.fires.splice(i, 1); continue; }
+      if (f.st === 'gone' && !f.men.length && !f.truck && !f.amb && !f.medics.length) { this.fires.splice(i, 1); continue; }
       this.truckStep(f, dt, cam);
+      this.ambStep(f, dt, cam, f.kind === 'building' ? 8 : 6);
+    }
+    for (let i = this.crashes.length - 1; i >= 0; i--) {                                        // hard crashes: the ambulance alone
+      const a = this.crashes[i]; a.t += dt; this.ambStep(a, dt, cam, 2.8);
+      if (a.ambDone && !a.amb && !a.medics.length) this.crashes.splice(i, 1);
     }
   }
   buildingFire(focus, cam) {
@@ -226,6 +235,70 @@ export class Crew {
   done(f) {
     const c = f.truck; f.truck = null; if (f.hp <= 0) f.st = f.out > 22 ? 'gone' : f.st;
     if (c) { c.job = null; c.chase = false; c.ai = false; c.em = false; c.siren = false; c.followed = false; if (c.manual && c.live) this.T.release(c); c.tripT = 0; }
+  }
+  // ---- the rescue service: an ambulance to a fire or a hard crash (inc: a fire f of fire(), or a crash from accident())
+  accident(x, z) { if (this.crashes.some((a) => Math.hypot(a.x - x, a.z - z) < 30)) return null; const a = { x, z, t: 0, amb: null, ambT: 7 + R() * 7, ambDone: false, medics: [], kind: 'crash' }; this.crashes.push(a); return a; }
+  ambStep(inc, dt, cam, r) {
+    const sim = this.T; let c = inc.amb, A = inc.A;
+    if (!c) {
+      if (inc.ambDone || this.ami < 0) return;
+      inc.ambT -= dt; if (inc.ambT > 0) return; inc.ambT = 8;
+      c = this.dispatchAmb(inc, cam); if (!c) return; A = inc.A;
+    }
+    if (!c.live) { inc.amb = null; c.job = null; for (const p of inc.medics) this.drop(p); inc.medics = []; inc.ambDone = true; return; }
+    const d = Math.hypot(c.x - inc.x, c.z - inc.z);
+    A.age += dt;
+    // a safety net: nobody stays for ever (5 min on the way, 2.5 min at the scene): the paramedics are let go and the ambulance drives off
+    if ((c.manual ? this.time - A.arr > 150 : A.age > 300)) { for (const p of inc.medics) this.drop(p); inc.medics = []; this.ambLeave(inc); return; }
+    if (!c.manual) {                                                   // on the way, with the siren
+      c.em = true; c.siren = true; c.chase = true; A.rT -= dt;
+      if (d < A.best - 10) { A.best = d; A.prog = this.time; }
+      if (this.time - A.prog > 18 && d > 140 && !this.inView(c.x, c.z, 320)) { this.setDown(c, inc, cam); A.best = 1e9; A.prog = this.time; }
+      const atEnd = c.route && c.ri >= c.route.length - 1 && c.e && c.e.L - c.s < 25;
+      const passing = A.lastD !== undefined && c.v > 1 && d > A.lastD + 0.4 && A.lastD < 70; if (c.v > 1 || A.lastD === undefined) A.lastD = d;
+      if (d < 24 || passing || (atEnd && d < 160)) {                   // there: stop by the kerb, beacons on, the paramedics out
+        sim.takeOver(c); c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.em = true; c.siren = false; c.chase = true; c.followed = true; A.arr = this.time;
+        const fa = Math.atan2(inc.x - c.x, inc.z - c.z); let out = 0;
+        for (let k = 0; k < 2; k++) {
+          const sd = k % 2 ? -1 : 1, at = this.door(c, sd), p = this.take(k ? ['medic2', 'medic'] : ['medic', 'medic2'], at.x, at.z, c.yaw - sd * Math.PI / 2); if (!p) break;
+          let tx = 0, tz = 0; for (let t = 0; t < 8; t++) { const a = fa + Math.PI + (k ? 0.5 : -0.5) + (t % 2 ? 1 : -1) * t * 0.25, rr = r - t * 0.3; tx = inc.x + Math.sin(a) * rr; tz = inc.z + Math.cos(a) * rr; if (!this.S.shared.inside || !this.S.shared.inside(tx, tz)) break; }
+          p.cs = { st: 'go', inc, tx, tz, side: sd, delay: k * 0.9, wait: 20 + R() * 25 }; inc.medics.push(p); out++;
+        }
+        if (!out) this.ambLeave(inc);
+        return;
+      }
+      if (A.rT <= 0) { A.rT = 2; sim.chaseTo(c, inc.x, inc.z); }
+      return;
+    }
+    c.em = true; c.siren = false; c.input.t = 0; c.input.hb = 1;      // at the scene: beacons on; when the paramedics are back on board, off it goes
+    if (!inc.medics.length && this.time - A.arr > 6) this.ambLeave(inc);
+  }
+  ambLeave(inc) {
+    const c = inc.amb; inc.amb = null; inc.ambDone = true; if (!c) return;
+    c.job = null; c.chase = false; c.ai = false; c.em = false; c.siren = false; c.followed = false; if (c.manual && c.live) this.T.release(c); c.tripT = 0;
+  }
+  dispatchAmb(inc, cam) {
+    const sim = this.T; if (this.ami < 0) return null;
+    let c = null, bd = 1e9;
+    for (const q of sim.cars) { if (q.mi !== this.ami || q.job || q.manual || q.reserve) continue; const d = q.live ? Math.hypot(q.x - inc.x, q.z - inc.z) : 5e8; if (d < bd) { bd = d; c = q; } }
+    if (!c) return null;
+    if (!c.live || bd > 300) { if (!this.setDown(c, inc, cam)) return null; }
+    c.job = inc; c.em = true; c.siren = true; c.chase = true; c.ai = true; inc.amb = c; inc.A = { rT: 0, best: 1e9, prog: this.time, lastD: undefined, arr: this.time, age: 0 }; sim.chaseTo(c, inc.x, inc.z); return c;
+  }
+  stepMedic(p, s, dt) {
+    const inc = s.inc; if (!inc) { this.drop(p); return; }
+    const c = inc.amb;
+    if (s.st === 'go') {
+      if (s.delay > 0) { s.delay -= dt; p.mode = 1; p.amp = 0; return; }
+      const d = this.go(p, s.tx, s.tz, 2.6, dt, 0.4); if (d < 0.6) { s.st = 'tend'; s.tt = 0; } return;
+    }
+    if (s.st === 'tend') {                                             // stands by the scene, turned to it
+      this.face(p, Math.atan2(inc.x - p.x, inc.z - p.z), dt, 5); p.mode = 1; p.amp = 0; p.y = 0; s.tt += dt;
+      if (s.tt > s.wait) s.st = 'back'; return;
+    }
+    if (!c || !c.live) { s.st = 'leave'; if (s.t > 10 && !this.inView(p.x, p.z, 200)) { inc.medics = inc.medics.filter((q) => q !== p); this.drop(p); } else this.go(p, p.x + 30, p.z, 1.3, dt); return; }
+    const at = this.door(c, s.side || 1), d = this.go(p, at.x, at.z, 2.2, dt, 0.4);
+    if (d < 0.9) { inc.medics = inc.medics.filter((q) => q !== p); this.drop(p); }
   }
   stepFire(p, s, dt) {
     const f = s.fire; if (!f) { this.drop(p); return; }

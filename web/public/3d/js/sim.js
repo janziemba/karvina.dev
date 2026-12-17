@@ -1302,7 +1302,7 @@ export class CrowdSim {
       const ti = types.findIndex((t) => t.id === id); if (ti >= 0) for (let k = 0; k < cnt; k++) this.people.push(mk(this.people.length, ti, true));
     }
     // the crews (crew.js): city police on foot, police officers out of their cars, firefighters - never about by chance
-    for (const [id, cnt] of [['cop', 10], ['cop2', 6], ['fireman', 9]]) {
+    for (const [id, cnt] of [['cop', 10], ['cop2', 6], ['fireman', 9], ['medic', 5], ['medic2', 4]]) {
       const ti = types.findIndex((t) => t.id === id); if (ti >= 0) for (let k = 0; k < cnt; k++) { const p = mk(this.people.length, ti, false); p.crew = types[ti].crew; p.res = true; p.ext = null; p.cs = null; this.people.push(p); }
     }
     // where people go, and the grounds children play on

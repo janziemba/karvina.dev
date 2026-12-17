@@ -126,7 +126,7 @@ index 4591a2d..e861043 100644
      <h1>Karviná</h1>
      <p>Stavím město z otevřených mapových dat, ulici po ulici, dům po domu.</p>
 diff --git a/js/actors.js b/js/actors.js
-index 7a96217..7cc077e 100644
+index 7a96217..1b9b64a 100644
 --- a/js/actors.js
 +++ b/js/actors.js
 @@ -71,7 +71,7 @@ export class Traffic {
@@ -147,6 +147,15 @@ index 7a96217..7cc077e 100644
        if (!r) return false; p.ragOn = true;
      }
      const c = r.rd.centre(); p.x = r.ax + c.x; p.z = r.az + c.z;
+@@ -413,7 +413,7 @@ export class People {
+         if (p.dirty) { const c = p.col; c.topC = srgb(c.top); c.botC = srgb(c.bot); c.hairC = srgb(c.hair); c.accC = srgb(c.acc); c.dogC = srgb(c.dog); p.dirty = false; }
+         const step = md === 3 ? p.ph : p.ph * sc0 / (md === 2 ? 3.1 : 4.5), sk = p.mode === 5, ly = p.lie || 0;
+         if (A) H.tiltNext = ly ? -1.5 * ly : 0;
+-        if (A && H.draw(A, cam, p.x, p.y + (sk ? (p.t.yOff || 0) * sc0 : 0) + 0.12 * ly, p.z, p.yaw + (sk ? (p.t.yawOff || 0) : 0), 1.76 * sc0, md, step, p.speed || 1.3, p.i, !!(p.spot && p.spot.chat), umb)) {
++        if (A && H.draw(A, cam, p.x, p.y + (sk ? (p.t.yOff || 0) * sc0 : 0) + 0.12 * ly, p.z, p.yaw + (sk ? (p.t.yawOff || 0) : 0), 1.76 * sc0, md, step, p.speed || 1.3, p.i, !!(p.spot && p.spot.chat), umb, p.rbS || 0)) {
+           p.hRow = H.lastRow;
+           if (nu < 400 && Math.abs(p.x - cam.x) + Math.abs(p.z - cam.z) < 140) { m4.compose(v3.set(p.x, p.y + 0.05, p.z), q.identity(), s3.set(0.42 * sc0, 1, 0.42 * sc0)); this.under.setMatrixAt(nu++, m4); }
+           if (p.dog) nd = this.dogAt(p, nd, L, SEG, side);
 diff --git a/js/benchrows.js b/js/benchrows.js
 new file mode 100644
 index 0000000..6abda52
@@ -532,6 +541,130 @@ index 0000000..da3da8d
 +    }
 +  }
 +}
+diff --git a/js/crew.js b/js/crew.js
+index ff47125..563ec82 100644
+--- a/js/crew.js
++++ b/js/crew.js
+@@ -8,6 +8,8 @@
+ //  - fires: a car or the airplane gone up in flames, or now and then a fire in a building somewhere in town. A fire engine
+ //    comes with its siren, the firefighters get out, put the fire out with their hoses (the water flies in an arc into the
+ //    flames, steam rises, the flames die down), go back and drive off.
++//  - the rescue service: to every fire and to a hard crash of a car an ambulance comes with its siren, stops by the scene, two
++//    paramedics (red, with reflective bands) get out, walk to the place, stay a while, go back and the ambulance drives off.
+ const R = Math.random, TAU = Math.PI * 2;
+ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+ 
+@@ -18,6 +20,7 @@ export class Crew {
+     this.fires = []; this.P = null; this.grab = false; this.patrolT = 0; this.nextPatrol = 60 + R() * 120; this.bfT = 240 + R() * 360;
+     this.step = (p, dt) => this.stepOne(p, dt);
+     this.fmi = this.T.models.findIndex((m) => m.id === 'firetruck');
++    this.ami = this.T.models.findIndex((m) => m.id === 'ambulance'); this.crashes = [];
+   }
+   // ---- people of the crews
+   take(ids, x, z, yaw) {
+@@ -98,6 +101,7 @@ export class Crew {
+   stepOne(p, dt) {
+     const s = p.cs || (p.cs = {}); s.t = (s.t || 0) + dt;
+     if (p.crew === 'fire') return this.stepFire(p, s, dt);
++    if (p.crew === 'medic') return this.stepMedic(p, s, dt);
+     const P = this.P, G = this.X.game(), pol = this.police, stars = G ? pol.stars : 0;
+     if (s.st === 'board') {                                            // back to the car, and in
+       const c = s.car; if (!c || !c.live || c.wreck || c.burnt) { this.offCar(p); s.car = null; s.st = stars ? 'chase' : 'leave'; return; }
+@@ -142,7 +146,7 @@ export class Crew {
+   // ---- fires and the fire brigade
+   // a fire at (x, z), flames from y m above the ground; scale: how big; hp: how much water it takes (1 ≈ 3 hoses for half a minute)
+   fire(x, z, y = 0.5, scale = 1, kind = 'car', hp = 1) {
+-    const f = { x, z, y, scale, kind, hp, hp0: hp, t: 0, out: 0, st: 'burn', truck: null, men: [], tryT: 3 + R() * 4, nx: 0, nz: 0 };
++    const f = { x, z, y, scale, kind, hp, hp0: hp, t: 0, out: 0, st: 'burn', truck: null, men: [], tryT: 3 + R() * 4, nx: 0, nz: 0, amb: null, ambT: 14 + R() * 14, ambDone: false, medics: [] };
+     f.em = this.fx.smoker(() => (f.st === 'gone' ? null : { x: f.x, y: f.y, z: f.z }), 1, 1); f.em.scale = scale; this.fires.push(f); return f;
+   }
+   fireStep(dt, cam, ctx) {
+@@ -154,8 +158,13 @@ export class Crew {
+       if (f.t > (f.kind === 'building' ? 480 : 300)) f.hp -= dt * 0.01;          // burns out by itself after a while
+       const e = f.em; e.fire = clamp(f.hp / Math.max(0.3, f.hp0) * 1.15, 0, 1); e.smoke = f.hp > 0 ? 1 : Math.max(0, 1 - f.out / 18);
+       if (f.hp <= 0) { f.out += dt; if (f.out > 22 && !f.men.length && (!f.truck || f.st === 'gone')) f.st = 'gone'; }
+-      if (f.st === 'gone' && !f.men.length && !f.truck) { this.fires.splice(i, 1); continue; }
++      if (f.st === 'gone' && !f.men.length && !f.truck && !f.amb && !f.medics.length) { this.fires.splice(i, 1); continue; }
+       this.truckStep(f, dt, cam);
++      this.ambStep(f, dt, cam, f.kind === 'building' ? 8 : 6);
++    }
++    for (let i = this.crashes.length - 1; i >= 0; i--) {                                        // hard crashes: the ambulance alone
++      const a = this.crashes[i]; a.t += dt; this.ambStep(a, dt, cam, 2.8);
++      if (a.ambDone && !a.amb && !a.medics.length) this.crashes.splice(i, 1);
+     }
+   }
+   buildingFire(focus, cam) {
+@@ -227,6 +236,70 @@ export class Crew {
+     const c = f.truck; f.truck = null; if (f.hp <= 0) f.st = f.out > 22 ? 'gone' : f.st;
+     if (c) { c.job = null; c.chase = false; c.ai = false; c.em = false; c.siren = false; c.followed = false; if (c.manual && c.live) this.T.release(c); c.tripT = 0; }
+   }
++  // ---- the rescue service: an ambulance to a fire or a hard crash (inc: a fire f of fire(), or a crash from accident())
++  accident(x, z) { if (this.crashes.some((a) => Math.hypot(a.x - x, a.z - z) < 30)) return null; const a = { x, z, t: 0, amb: null, ambT: 7 + R() * 7, ambDone: false, medics: [], kind: 'crash' }; this.crashes.push(a); return a; }
++  ambStep(inc, dt, cam, r) {
++    const sim = this.T; let c = inc.amb, A = inc.A;
++    if (!c) {
++      if (inc.ambDone || this.ami < 0) return;
++      inc.ambT -= dt; if (inc.ambT > 0) return; inc.ambT = 8;
++      c = this.dispatchAmb(inc, cam); if (!c) return; A = inc.A;
++    }
++    if (!c.live) { inc.amb = null; c.job = null; for (const p of inc.medics) this.drop(p); inc.medics = []; inc.ambDone = true; return; }
++    const d = Math.hypot(c.x - inc.x, c.z - inc.z);
++    A.age += dt;
++    // a safety net: nobody stays for ever (5 min on the way, 2.5 min at the scene): the paramedics are let go and the ambulance drives off
++    if ((c.manual ? this.time - A.arr > 150 : A.age > 300)) { for (const p of inc.medics) this.drop(p); inc.medics = []; this.ambLeave(inc); return; }
++    if (!c.manual) {                                                   // on the way, with the siren
++      c.em = true; c.siren = true; c.chase = true; A.rT -= dt;
++      if (d < A.best - 10) { A.best = d; A.prog = this.time; }
++      if (this.time - A.prog > 18 && d > 140 && !this.inView(c.x, c.z, 320)) { this.setDown(c, inc, cam); A.best = 1e9; A.prog = this.time; }
++      const atEnd = c.route && c.ri >= c.route.length - 1 && c.e && c.e.L - c.s < 25;
++      const passing = A.lastD !== undefined && c.v > 1 && d > A.lastD + 0.4 && A.lastD < 70; if (c.v > 1 || A.lastD === undefined) A.lastD = d;
++      if (d < 24 || passing || (atEnd && d < 160)) {                   // there: stop by the kerb, beacons on, the paramedics out
++        sim.takeOver(c); c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.em = true; c.siren = false; c.chase = true; c.followed = true; A.arr = this.time;
++        const fa = Math.atan2(inc.x - c.x, inc.z - c.z); let out = 0;
++        for (let k = 0; k < 2; k++) {
++          const sd = k % 2 ? -1 : 1, at = this.door(c, sd), p = this.take(k ? ['medic2', 'medic'] : ['medic', 'medic2'], at.x, at.z, c.yaw - sd * Math.PI / 2); if (!p) break;
++          let tx = 0, tz = 0; for (let t = 0; t < 8; t++) { const a = fa + Math.PI + (k ? 0.5 : -0.5) + (t % 2 ? 1 : -1) * t * 0.25, rr = r - t * 0.3; tx = inc.x + Math.sin(a) * rr; tz = inc.z + Math.cos(a) * rr; if (!this.S.shared.inside || !this.S.shared.inside(tx, tz)) break; }
++          p.cs = { st: 'go', inc, tx, tz, side: sd, delay: k * 0.9, wait: 20 + R() * 25 }; inc.medics.push(p); out++;
++        }
++        if (!out) this.ambLeave(inc);
++        return;
++      }
++      if (A.rT <= 0) { A.rT = 2; sim.chaseTo(c, inc.x, inc.z); }
++      return;
++    }
++    c.em = true; c.siren = false; c.input.t = 0; c.input.hb = 1;      // at the scene: beacons on; when the paramedics are back on board, off it goes
++    if (!inc.medics.length && this.time - A.arr > 6) this.ambLeave(inc);
++  }
++  ambLeave(inc) {
++    const c = inc.amb; inc.amb = null; inc.ambDone = true; if (!c) return;
++    c.job = null; c.chase = false; c.ai = false; c.em = false; c.siren = false; c.followed = false; if (c.manual && c.live) this.T.release(c); c.tripT = 0;
++  }
++  dispatchAmb(inc, cam) {
++    const sim = this.T; if (this.ami < 0) return null;
++    let c = null, bd = 1e9;
++    for (const q of sim.cars) { if (q.mi !== this.ami || q.job || q.manual || q.reserve) continue; const d = q.live ? Math.hypot(q.x - inc.x, q.z - inc.z) : 5e8; if (d < bd) { bd = d; c = q; } }
++    if (!c) return null;
++    if (!c.live || bd > 300) { if (!this.setDown(c, inc, cam)) return null; }
++    c.job = inc; c.em = true; c.siren = true; c.chase = true; c.ai = true; inc.amb = c; inc.A = { rT: 0, best: 1e9, prog: this.time, lastD: undefined, arr: this.time, age: 0 }; sim.chaseTo(c, inc.x, inc.z); return c;
++  }
++  stepMedic(p, s, dt) {
++    const inc = s.inc; if (!inc) { this.drop(p); return; }
++    const c = inc.amb;
++    if (s.st === 'go') {
++      if (s.delay > 0) { s.delay -= dt; p.mode = 1; p.amp = 0; return; }
++      const d = this.go(p, s.tx, s.tz, 2.6, dt, 0.4); if (d < 0.6) { s.st = 'tend'; s.tt = 0; } return;
++    }
++    if (s.st === 'tend') {                                             // stands by the scene, turned to it
++      this.face(p, Math.atan2(inc.x - p.x, inc.z - p.z), dt, 5); p.mode = 1; p.amp = 0; p.y = 0; s.tt += dt;
++      if (s.tt > s.wait) s.st = 'back'; return;
++    }
++    if (!c || !c.live) { s.st = 'leave'; if (s.t > 10 && !this.inView(p.x, p.z, 200)) { inc.medics = inc.medics.filter((q) => q !== p); this.drop(p); } else this.go(p, p.x + 30, p.z, 1.3, dt); return; }
++    const at = this.door(c, s.side || 1), d = this.go(p, at.x, at.z, 2.2, dt, 0.4);
++    if (d < 0.9) { inc.medics = inc.medics.filter((q) => q !== p); this.drop(p); }
++  }
+   stepFire(p, s, dt) {
+     const f = s.fire; if (!f) { this.drop(p); return; }
+     const c = f.truck;
 diff --git a/js/details.js b/js/details.js
 index 6b25be7..e4e593c 100644
 --- a/js/details.js
@@ -747,7 +880,7 @@ index 64e8322..2662d3e 100644
    document.head.appendChild(css);
    const root = document.createElement('div'); root.id = 'gal';
 diff --git a/js/gta.js b/js/gta.js
-index 601a671..a7ae466 100644
+index 601a671..3ba5477 100644
 --- a/js/gta.js
 +++ b/js/gta.js
 @@ -82,6 +82,8 @@ export class Game {
@@ -770,11 +903,48 @@ index 601a671..a7ae466 100644
        sim.offence(p.crew === 'cop' ? 'cop' : 'person', 9, p.x, p.z);
      } else {
        if (h.kind === 'car') this.shotCar(h);
+@@ -432,7 +434,8 @@ export class Game {
+   }
+   // a car beaten too hard catches fire and, a few seconds later, goes up
+   burn(c, dt, away = false) {
+-    const d = c.dmg; if (!d || c.burnt) return; const tot = d[0] + d[1] + d[2] + d[3];
++    const d = c.dmg; if (!d) { c.accCalled = false; return; } if (c.burnt) return; const tot = d[0] + d[1] + d[2] + d[3];
++    if (tot >= 1.5 && !c.accCalled && this.X.crew) { c.accCalled = true; this.X.crew.accident(c.x, c.z); }       // a hard crash: the ambulance comes
+     if (tot < 2.9 && !(c.shotHits >= 12)) { c.fireT = 0; return; }       // (or shot through a dozen times)
+     if (!c.fireT) { c.fireT = 0.001; c.fireE = this.X.fx.smoker(() => (c.live && !c.burnt ? { x: c.x + Math.sin(c.yaw) * 1.4, y: (c.y || 0) + 0.9, z: c.z + Math.cos(c.yaw) * 1.4 } : null), 2, 0.8); }
+     c.fireT += dt;
 diff --git a/js/humans.js b/js/humans.js
-index fc0c2a6..e523727 100644
+index fc0c2a6..c460fc4 100644
 --- a/js/humans.js
 +++ b/js/humans.js
-@@ -112,11 +112,40 @@ function humanDepth(map, bones, rag, F) {
+@@ -89,13 +89,22 @@ function humanMaterial(map, normalMap, bones, lo, rag, F) {
+   m.onBeforeCompile = (sh) => {
+     sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
+     if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
+-    sh.vertexShader = SKIN_PARS + sh.vertexShader
+-      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
++    sh.vertexShader = 'varying float vHStyle;\n' + SKIN_PARS + sh.vertexShader
++      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
+       .replace('#include <begin_vertex>', 'vec3 transformed = (hSK * vec4(position, 1.)).xyz;');
+     // the specular level (normal map alpha) makes skin and fabric a little glossier than the rough cloth
+-    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
++    // uniform styles (iAnim.w, set per figure): 1 the police, the blue cloth goes dark navy; 3 the rescue service, it goes red. Skin is red-orange, so it is left as it is.
++    sh.fragmentShader = 'varying float vHStyle;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
++      #ifdef USE_MAP
++      if (vHStyle > 0.5) {
++        float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
++        float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
++        if (vHStyle < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), cloth);
++        else if (vHStyle > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
++      }
++      #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
+   };
+-  m.customProgramCacheKey = () => 'human' + (lo ? 'lo' : 'hi');
++  m.customProgramCacheKey = () => 'human2' + (lo ? 'lo' : 'hi');
+   return m;
+ }
+ function humanDepth(map, bones, rag, F) {
+@@ -112,11 +121,40 @@ function humanDepth(map, bones, rag, F) {
  // kinds: m / f adults, mk / fk children, police m/f, fire; the player's own figure
  const POOLS = { f: [], m: [], fk: [], mk: [], copm: [], copf: [], fire: [] };      // filled from the manifest (kind of each avatar)
  const ME = 'Male_Adult_06';
@@ -816,7 +986,7 @@ index fc0c2a6..e523727 100644
  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
  const _q3 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
  
-@@ -124,6 +153,10 @@ export class Humans {
+@@ -124,6 +162,10 @@ export class Humans {
    // renderer: to choose the texture format; U: the world's uniforms (uTime)
    constructor(renderer, U, opts = {}) {
      this.R = renderer; this.U = U; this.group = new THREE.Group(); this.group.name = 'humans'; this.ready = false; this.av = []; this.byId = {};
@@ -827,7 +997,7 @@ index fc0c2a6..e523727 100644
      // drawn after the flat ground layers (city.js ORDER.world), which are pulled towards the eye and would cover the feet
      this.order = opts.order ?? 10;
      this.capHi = opts.capHi || 12; this.capLo = opts.capLo || 40; this.nearR2 = (opts.near || 32) ** 2; this.mobile = !!opts.mobile;
-@@ -166,22 +199,60 @@ export class Humans {
+@@ -166,22 +208,62 @@ export class Humans {
      // one that does not fit would be drawn as the old simple figure, which looks like somebody else appearing
      const K = a.kind === 'fk' || a.kind === 'mk' ? 4 : 2.5, capHi = Math.round(this.capHi * K), capLo = Math.round(this.capLo * K);
      const A = { id: a.id, kind: a.kind, height: a.height, clips: a.clips, hi: mk('hi', capHi), lo: mk('lo', capLo), capHi, capLo, nh: 0, nl: 0, skel: a.skel, boneData: bones.image.data, boneCount: B, F, rag, slots: new Array(RAG_ROWS).fill(null) };
@@ -875,7 +1045,10 @@ index fc0c2a6..e523727 100644
 +    }
      const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
      let pool;
-     if (t.crew === 'cop') pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; else if (t.crew === 'fire') pool = POOLS.fire;
+-    if (t.crew === 'cop') pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; else if (t.crew === 'fire') pool = POOLS.fire;
++    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; p.rbS = 1; }                      // (the blue uniform is recoloured dark navy by the shader)
++    else if (t.crew === 'fire') { pool = POOLS.fire.includes('Fire_Male_07') ? ['Fire_Male_07'] : POOLS.fire; }                // (the dark suit with yellow reflective stripes and a yellow helmet, as the Czech brigades wear)
++    else if (t.crew === 'medic') { pool = POOLS.copm; p.rbS = 3; }                                                           // (the same figure, recoloured red: the rescue service)
      else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
      if (!pool || !pool.length) return null;
 -    let tw = 0; for (const id of pool) tw += weightOf(id);
@@ -893,18 +1066,31 @@ index fc0c2a6..e523727 100644
    // ---- ragdolls (ragdoll.js), one per key (a person, the player)
    ragGet(key) { return (this.rags && this.rags.get(key)) || null; }
    // A: the avatar, row: the clip frame it is in, x y z yaw h: where and how tall, vel: the blow, opts: ground, inside, kind
-@@ -227,6 +298,7 @@ export class Humans {
+@@ -205,7 +287,7 @@ export class Humans {
+     const near = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (c.y - cam.y) ** 2 < this.nearR2 && A.nh < A.capHi;
+     const mesh = near ? A.hi : A.lo, i = near ? A.nh : A.nl; if (!near && i >= A.capLo) return false;
+     _m.makeTranslation(r.ax, 0, r.az); mesh.setMatrixAt(i, _m);
+-    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, 0], i * 4);
++    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, (key && key.rbS) || 0], i * 4);
+     if (near) A.nh++; else A.nl++;
+     return true;
+   }
+@@ -226,7 +308,8 @@ export class Humans {
+   // one person: x, y, z, yaw, height wanted (m), what it does; returns false when it cannot be drawn this way
    // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
    // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
-   draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb) {
+-  draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb) {
++  draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb, style = 0) {
 +    this.cam = cam;
      const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
      const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
      if (mode === 0 || mode === 7) { c = umb && C.umb ? C.umb : speed < 1.02 ? (C.slow || C.walk) : speed > 1.45 ? (C.fast || C.walk) : C.walk; t = step(c); }
-@@ -245,10 +317,12 @@ export class Humans {
+@@ -244,11 +327,13 @@ export class Humans {
+     const f = (t - Math.floor(t)) * c.n, fa = Math.floor(f) % c.n, fb = (fa + 1) % c.n, s = h / A.height;
      this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
      _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
-     mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, 0], i * 4);
+-    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, 0], i * 4);
++    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style], i * 4);
 +    if (CARRY_MODES.has(mode) && !umb && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
      if (near) A.nh++; else A.nl++;
      return true;
@@ -1348,6 +1534,26 @@ index 3b05a23..c2671ec 100644
      const d = new THREE.Vector3(); camera.getWorldDirection(d);
      $('needle').setAttribute('transform', `rotate(${(Math.atan2(d.x, -d.z) * -180 / Math.PI).toFixed(1)})`);
      if (S.stats) { const info = renderer.info; $('stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${info.render.calls} vykreslení · ${(info.render.triangles / 1e6).toFixed(2)} mil. trojúhelníků · ${traffic.active} aut · ${peds.active} lidí · ${birds.count} ptáků${dynScale < 1 ? ` · rozlišení ${Math.round(dynScale * 100)} %` : ''}`; }
+diff --git a/js/people.js b/js/people.js
+index af60b89..f827ca8 100644
+--- a/js/people.js
++++ b/js/people.js
+@@ -342,11 +342,15 @@ export const PEOPLE = [
+   { id: 'cop', w: 0, speed: 1.15, scale: 1.0, crew: 'cop', uni: 'cop', opt: { sex: 'm', hair: 'short', hat: 'police', vest: 1, gun: 1, build: 1.06 } },
+   { id: 'cop2', w: 0, speed: 1.15, scale: 0.95, crew: 'cop', uni: 'cop', opt: { sex: 'f', hair: 'bun', hat: 'police', vest: 1, gun: 1 } },
+   { id: 'fireman', w: 0, speed: 1.3, scale: 1.02, crew: 'fire', uni: 'fire', opt: { sex: 'm', hair: 'short', hat: 'fire', build: 1.14, nozzle: 1 } },
++  { id: 'medic', w: 0, speed: 1.3, scale: 1.01, crew: 'medic', uni: 'medic', opt: { sex: 'm', hair: 'short', build: 1.08 } },
++  { id: 'medic2', w: 0, speed: 1.25, scale: 0.95, crew: 'medic', uni: 'medic', opt: { sex: 'f', hair: 'pony', build: 0.97 } },
+ ];
+ // the colours of a uniform: dark navy for the police (with the high-visibility vest), the dark suit of the fire brigade
+ // (its reflective bands: flag 256); long sleeves and trousers always
+ export function uniformColors(t) {
+   if (t.uni === 'fire') return { flags: 3 | 256, col: { top: '#1c2130', bot: '#1c2130', acc: '#202020', dog: '#000000', shoe: 0.05, tights: 0, umbDark: 1 } };
++  // the paramedics of the rescue service: a red jacket and trousers with reflective bands (the Czech crews wear red with fluorescent yellow-green panels)
++  if (t.uni === 'medic') return { flags: 3 | 256, col: { top: '#c4232b', bot: '#a31f27', acc: '#2a2a2a', dog: '#000000', shoe: 0.05, tights: 0, umbDark: 1 } };
+   return { flags: 3, col: { top: '#1f2a3e', bot: '#171c27', acc: '#151515', dog: '#000000', shoe: 0.08, tights: 0, umbDark: 1 } };
+ }
+ export function personGeometry(t, lod = 1) { const m = buildHuman(t.opt, lod); if (t.prop) t.prop(m); return m.geometry(); }
 diff --git a/js/radar.js b/js/radar.js
 index e5fae00..637582b 100644
 --- a/js/radar.js
@@ -1737,7 +1943,7 @@ index 0000000..714b399
 +  return out;
 +}
 diff --git a/js/sim.js b/js/sim.js
-index f7ac516..e98be8c 100644
+index f7ac516..95981a4 100644
 --- a/js/sim.js
 +++ b/js/sim.js
 @@ -43,10 +43,10 @@ export function estateZones(B, inside, gDrive, max = 420) {
@@ -2018,6 +2224,15 @@ index f7ac516..e98be8c 100644
        // sideways only while rolling: a standing vehicle does not slide (or swing round) on the spot
        const to = this.sideOff(c, c.e, time); c.off += (to - c.off) * (1 - Math.exp(-dt * (c.dodgeY > time ? 3.2 : c.plan ? 1.0 : 1.8))) * Math.min(1, Math.max(c.v / 1.5, yld || c.dodgeY > time ? 0.45 : 0));
        // where one street's line ends and the next begins the target steps sideways by a metre or two: the front axle is steered
+@@ -1238,7 +1302,7 @@ export class CrowdSim {
+       const ti = types.findIndex((t) => t.id === id); if (ti >= 0) for (let k = 0; k < cnt; k++) this.people.push(mk(this.people.length, ti, true));
+     }
+     // the crews (crew.js): city police on foot, police officers out of their cars, firefighters - never about by chance
+-    for (const [id, cnt] of [['cop', 10], ['cop2', 6], ['fireman', 9]]) {
++    for (const [id, cnt] of [['cop', 10], ['cop2', 6], ['fireman', 9], ['medic', 5], ['medic2', 4]]) {
+       const ti = types.findIndex((t) => t.id === id); if (ti >= 0) for (let k = 0; k < cnt; k++) { const p = mk(this.people.length, ti, false); p.crew = types[ti].crew; p.res = true; p.ext = null; p.cs = null; this.people.push(p); }
+     }
+     // where people go, and the grounds children play on
 diff --git a/js/touch.js b/js/touch.js
 index 699831f..76bac21 100644
 --- a/js/touch.js

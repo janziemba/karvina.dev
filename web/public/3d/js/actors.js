@@ -413,7 +413,7 @@ export class People {
         if (p.dirty) { const c = p.col; c.topC = srgb(c.top); c.botC = srgb(c.bot); c.hairC = srgb(c.hair); c.accC = srgb(c.acc); c.dogC = srgb(c.dog); p.dirty = false; }
         const step = md === 3 ? p.ph : p.ph * sc0 / (md === 2 ? 3.1 : 4.5), sk = p.mode === 5, ly = p.lie || 0;
         if (A) H.tiltNext = ly ? -1.5 * ly : 0;
-        if (A && H.draw(A, cam, p.x, p.y + (sk ? (p.t.yOff || 0) * sc0 : 0) + 0.12 * ly, p.z, p.yaw + (sk ? (p.t.yawOff || 0) : 0), 1.76 * sc0, md, step, p.speed || 1.3, p.i, !!(p.spot && p.spot.chat), umb)) {
+        if (A && H.draw(A, cam, p.x, p.y + (sk ? (p.t.yOff || 0) * sc0 : 0) + 0.12 * ly, p.z, p.yaw + (sk ? (p.t.yawOff || 0) : 0), 1.76 * sc0, md, step, p.speed || 1.3, p.i, !!(p.spot && p.spot.chat), umb, p.rbS || 0)) {
           p.hRow = H.lastRow;
           if (nu < 400 && Math.abs(p.x - cam.x) + Math.abs(p.z - cam.z) < 140) { m4.compose(v3.set(p.x, p.y + 0.05, p.z), q.identity(), s3.set(0.42 * sc0, 1, 0.42 * sc0)); this.under.setMatrixAt(nu++, m4); }
           if (p.dog) nd = this.dogAt(p, nd, L, SEG, side);

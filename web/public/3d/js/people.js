@@ -342,11 +342,15 @@ export const PEOPLE = [
   { id: 'cop', w: 0, speed: 1.15, scale: 1.0, crew: 'cop', uni: 'cop', opt: { sex: 'm', hair: 'short', hat: 'police', vest: 1, gun: 1, build: 1.06 } },
   { id: 'cop2', w: 0, speed: 1.15, scale: 0.95, crew: 'cop', uni: 'cop', opt: { sex: 'f', hair: 'bun', hat: 'police', vest: 1, gun: 1 } },
   { id: 'fireman', w: 0, speed: 1.3, scale: 1.02, crew: 'fire', uni: 'fire', opt: { sex: 'm', hair: 'short', hat: 'fire', build: 1.14, nozzle: 1 } },
+  { id: 'medic', w: 0, speed: 1.3, scale: 1.01, crew: 'medic', uni: 'medic', opt: { sex: 'm', hair: 'short', build: 1.08 } },
+  { id: 'medic2', w: 0, speed: 1.25, scale: 0.95, crew: 'medic', uni: 'medic', opt: { sex: 'f', hair: 'pony', build: 0.97 } },
 ];
 // the colours of a uniform: dark navy for the police (with the high-visibility vest), the dark suit of the fire brigade
 // (its reflective bands: flag 256); long sleeves and trousers always
 export function uniformColors(t) {
   if (t.uni === 'fire') return { flags: 3 | 256, col: { top: '#1c2130', bot: '#1c2130', acc: '#202020', dog: '#000000', shoe: 0.05, tights: 0, umbDark: 1 } };
+  // the paramedics of the rescue service: a red jacket and trousers with reflective bands (the Czech crews wear red with fluorescent yellow-green panels)
+  if (t.uni === 'medic') return { flags: 3 | 256, col: { top: '#c4232b', bot: '#a31f27', acc: '#2a2a2a', dog: '#000000', shoe: 0.05, tights: 0, umbDark: 1 } };
   return { flags: 3, col: { top: '#1f2a3e', bot: '#171c27', acc: '#151515', dog: '#000000', shoe: 0.08, tights: 0, umbDark: 1 } };
 }
 export function personGeometry(t, lod = 1) { const m = buildHuman(t.opt, lod); if (t.prop) t.prop(m); return m.geometry(); }

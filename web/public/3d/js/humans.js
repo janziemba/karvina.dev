@@ -89,13 +89,22 @@ function humanMaterial(map, normalMap, bones, lo, rag, F) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
     if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
-    sh.vertexShader = SKIN_PARS + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
+    sh.vertexShader = 'varying float vHStyle;\n' + SKIN_PARS + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
       .replace('#include <begin_vertex>', 'vec3 transformed = (hSK * vec4(position, 1.)).xyz;');
     // the specular level (normal map alpha) makes skin and fabric a little glossier than the rough cloth
-    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
+    // uniform styles (iAnim.w, set per figure): 1 the police, the blue cloth goes dark navy; 3 the rescue service, it goes red. Skin is red-orange, so it is left as it is.
+    sh.fragmentShader = 'varying float vHStyle;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      #ifdef USE_MAP
+      if (vHStyle > 0.5) {
+        float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
+        float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        if (vHStyle < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), cloth);
+        else if (vHStyle > 2.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
+      }
+      #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
   };
-  m.customProgramCacheKey = () => 'human' + (lo ? 'lo' : 'hi');
+  m.customProgramCacheKey = () => 'human2' + (lo ? 'lo' : 'hi');
   return m;
 }
 function humanDepth(map, bones, rag, F) {
@@ -242,7 +251,9 @@ export class Humans {
     }
     const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
     let pool;
-    if (t.crew === 'cop') pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; else if (t.crew === 'fire') pool = POOLS.fire;
+    if (t.crew === 'cop') { pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; p.rbS = 1; }                      // (the blue uniform is recoloured dark navy by the shader)
+    else if (t.crew === 'fire') { pool = POOLS.fire.includes('Fire_Male_07') ? ['Fire_Male_07'] : POOLS.fire; }                // (the dark suit with yellow reflective stripes and a yellow helmet, as the Czech brigades wear)
+    else if (t.crew === 'medic') { pool = POOLS.copm; p.rbS = 3; }                                                           // (the same figure, recoloured red: the rescue service)
     else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
     if (!pool || !pool.length) return null;
     if (!t.crew) { const ok = pool.filter((id) => dressOk(id, wx)); if (ok.length) pool = ok; }                    // (dressed for the weather)
@@ -276,7 +287,7 @@ export class Humans {
     const near = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (c.y - cam.y) ** 2 < this.nearR2 && A.nh < A.capHi;
     const mesh = near ? A.hi : A.lo, i = near ? A.nh : A.nl; if (!near && i >= A.capLo) return false;
     _m.makeTranslation(r.ax, 0, r.az); mesh.setMatrixAt(i, _m);
-    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, 0], i * 4);
+    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, (key && key.rbS) || 0], i * 4);
     if (near) A.nh++; else A.nl++;
     return true;
   }
@@ -297,7 +308,7 @@ export class Humans {
   // one person: x, y, z, yaw, height wanted (m), what it does; returns false when it cannot be drawn this way
   // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
   // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
-  draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb) {
+  draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb, style = 0) {
     this.cam = cam;
     const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
     const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
@@ -316,7 +327,7 @@ export class Humans {
     const f = (t - Math.floor(t)) * c.n, fa = Math.floor(f) % c.n, fb = (fa + 1) % c.n, s = h / A.height;
     this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
     _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
-    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, 0], i * 4);
+    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style], i * 4);
     if (CARRY_MODES.has(mode) && !umb && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
     if (near) A.nh++; else A.nl++;
     return true;

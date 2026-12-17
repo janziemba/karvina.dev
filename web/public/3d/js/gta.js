@@ -434,7 +434,8 @@ export class Game {
   }
   // a car beaten too hard catches fire and, a few seconds later, goes up
   burn(c, dt, away = false) {
-    const d = c.dmg; if (!d || c.burnt) return; const tot = d[0] + d[1] + d[2] + d[3];
+    const d = c.dmg; if (!d) { c.accCalled = false; return; } if (c.burnt) return; const tot = d[0] + d[1] + d[2] + d[3];
+    if (tot >= 1.5 && !c.accCalled && this.X.crew) { c.accCalled = true; this.X.crew.accident(c.x, c.z); }       // a hard crash: the ambulance comes
     if (tot < 2.9 && !(c.shotHits >= 12)) { c.fireT = 0; return; }       // (or shot through a dozen times)
     if (!c.fireT) { c.fireT = 0.001; c.fireE = this.X.fx.smoker(() => (c.live && !c.burnt ? { x: c.x + Math.sin(c.yaw) * 1.4, y: (c.y || 0) + 0.9, z: c.z + Math.cos(c.yaw) * 1.4 } : null), 2, 0.8); }
     c.fireT += dt;
