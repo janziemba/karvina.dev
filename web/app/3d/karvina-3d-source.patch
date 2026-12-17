@@ -90,6 +90,71 @@ index 7a96217..7cc077e 100644
        if (!r) return false; p.ragOn = true;
      }
      const c = r.rd.centre(); p.x = r.ax + c.x; p.z = r.az + c.z;
+diff --git a/js/benchrows.js b/js/benchrows.js
+new file mode 100644
+index 0000000..6abda52
+--- /dev/null
++++ b/js/benchrows.js
+@@ -0,0 +1,59 @@
++// Benches stand in rows. The bench data gives every bench a random direction (a quarter of them with their backs to the path, no two
++// neighbours alike), so a promenade looked like a scatter of furniture. Here, before the street furniture is built (and before the
++// crowd picks seats on it), each bench is turned along the nearest path or street with its seat towards it; benches that stand
++// together along the same path are put at one distance from it, in a row, and kept apart far enough not to overlap.
++// F.benches: x, z (dm), yaw (1/1000 rad) per bench, changed in place. A bench is 1.8 m long along (cos a, -sin a) and looks towards
++// (sin a, cos a). graphs: [walking graph, drive graph]; inside(x, z): true inside a building. Returns counts.
++const TAU = Math.PI * 2, REACH = 25, ROW_GAP = 14, MIN_GAP = 2.3, MAX_MOVE = 3, MAX_ALONG = 2, FROM_EDGE = 0.9, PATH_R = 10;
++
++function nearest(g, x, z) {
++  let best = null, bd = REACH;
++  for (const e of g.edgesNear(x, z, REACH)) {
++    const p = e.pts;
++    for (let i = 0; i + 3 < p.length; i += 2) {
++      const ax = p[i], az = p[i + 1], bx = p[i + 2] - ax, bz = p[i + 3] - az, l2 = bx * bx + bz * bz; if (l2 < 1e-6) continue;
++      const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / l2)), cx = ax + bx * t, cz = az + bz * t, d = Math.hypot(x - cx, z - cz);
++      if (d < bd) { const l = Math.sqrt(l2); bd = d; best = { e, d, cx, cz, tx: bx / l, tz: bz / l, s: (e.cum[i / 2] || 0) + t * l, w: e.w || 2 }; }
++    }
++  }
++  return best;
++}
++
++export function alignBenches(F, graphs, inside) {
++  const B = F.benches; if (!B || !B.length) return { n: 0, turned: 0, rows: 0, moved: 0 };
++  const [gw, gd] = graphs, items = [];
++  for (let i = 0; i < B.length; i += 3) {
++    const x = B[i] / 10, z = B[i + 1] / 10, w = nearest(gw, x, z), d = nearest(gd, x, z), n = w && (!d || w.d <= d.d + 3) ? w : d;
++    if (!n) continue;
++    const a0 = B[i + 2] / 1000, px = -n.tz, pz = n.tx;                              // a perpendicular of the path
++    let sgn = px * (n.cx - x) + pz * (n.cz - z);                                     // + : that perpendicular points to the path
++    if (Math.abs(sgn) < 0.3) sgn = px * Math.sin(a0) + pz * Math.cos(a0);            // on the path itself: keep the side it faced
++    const fx = (sgn >= 0 ? 1 : -1) * px, fz = (sgn >= 0 ? 1 : -1) * pz;             // the direction the bench looks (towards the path)
++    items.push({ i, x, z, n, fx, fz, side: sgn >= 0 ? 1 : -1, key: '' });
++  }
++  // the graph an edge belongs to is part of its identity (the two graphs number their edges alike)
++  for (const it of items) it.key = (gw.edges[it.n.e.i] === it.n.e ? 'w' : 'd') + it.n.e.i + ':' + it.side;
++  // turn every bench
++  let turned = 0; for (const it of items) { const a = ((Math.atan2(it.fx, it.fz) % TAU) + TAU) % TAU; if (Math.abs(a - B[it.i + 2] / 1000) > 0.02) turned++; B[it.i + 2] = Math.round(a * 1000); }
++  // rows: benches by the same path on the same side, close together along it
++  const groups = new Map(); for (const it of items) if (it.n.d <= PATH_R) { let l = groups.get(it.key); if (!l) groups.set(it.key, l = []); l.push(it); }
++  let rows = 0, moved = 0;
++  for (const list of groups.values()) {
++    list.sort((p, q) => p.n.s - q.n.s);
++    let from = 0;
++    for (let k = 1; k <= list.length; k++) {
++      if (k < list.length && list[k].n.s - list[k - 1].n.s <= ROW_GAP) continue;
++      const row = list.slice(from, k); from = k; if (row.length < 2) continue; rows++;
++      const ds = row.map((r) => r.n.d).sort((p, q) => p - q), med = ds[row.length >> 1], dRow = Math.max(med, (row[0].n.w || 2) / 2 + FROM_EDGE);
++      let sPrev = -1e9;
++      for (const r of row) {
++        let along = 0; const s = Math.max(r.n.s, sPrev + MIN_GAP); if (s - r.n.s <= MAX_ALONG) along = s - r.n.s; sPrev = r.n.s + along;
++        if (Math.abs(dRow - r.n.d) > MAX_MOVE) continue;
++        const nx = r.n.cx - r.fx * dRow + r.n.tx * along, nz = r.n.cz - r.fz * dRow + r.n.tz * along;     // (the bench is on the far side from where it looks)
++        if (inside && inside(nx, nz)) continue;
++        B[r.i] = Math.round(nx * 10); B[r.i + 1] = Math.round(nz * 10); moved++;
++      }
++    }
++  }
++  return { n: B.length / 3, aligned: items.length, turned, rows, moved };
++}
 diff --git a/js/city.js b/js/city.js
 index 0714c20..ac4d9d9 100644
 --- a/js/city.js
@@ -596,10 +661,10 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..adf43e9 100644
+index 3b05a23..6b03210 100644
 --- a/js/main.js
 +++ b/js/main.js
-@@ -25,12 +25,19 @@ const GradeShader = {
+@@ -25,12 +25,20 @@ const GradeShader = {
  };
  import { AOPass } from './ao.js';
  import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
@@ -618,10 +683,11 @@ index 3b05a23..adf43e9 100644
 -import { activity, signalPlan, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
 +import { activity, signalPlan, roundaboutRings, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
 +import { walkAroundRings } from './roundabout.js';
++import { alignBenches } from './benchrows.js';
  import { Controls } from './controls.js';
  import { Ortho } from './ortho.js';
  import { foliageTexture, needleTexture, detailTexture } from './textures.js';
-@@ -51,7 +58,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
+@@ -51,7 +59,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
  import { Crew } from './crew.js';
  import { TouchUI, touchDevice } from './touch.js';
  import { Humans } from './humans.js';
@@ -630,7 +696,7 @@ index 3b05a23..adf43e9 100644
  import { buildBoundaries } from './boundary.js';
  import { loadPanels } from './panels.js';
  import { Facade3D } from './facade3d.js';
-@@ -117,7 +124,7 @@ const S = {
+@@ -117,7 +125,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
    trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
@@ -639,7 +705,7 @@ index 3b05a23..adf43e9 100644
  };
  
  let composer, bloomPass, aoPass, gradePass;
-@@ -148,11 +155,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
+@@ -148,11 +156,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
  function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
    if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
    const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
@@ -653,7 +719,7 @@ index 3b05a23..adf43e9 100644
      part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
      part.frustumCulled = true; grp.add(part);
      if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
-@@ -275,10 +283,12 @@ async function init() {
+@@ -275,10 +284,12 @@ async function init() {
    const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -666,7 +732,7 @@ index 3b05a23..adf43e9 100644
    step('Načítám letecké snímky', 0.46);
    orthoOK = await orthoReady;
    step('Připravuji textury povrchů', 0.465);
-@@ -309,7 +319,7 @@ async function init() {
+@@ -309,7 +320,7 @@ async function init() {
    city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
    scene.add(city.trees.group);
    step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -675,13 +741,14 @@ index 3b05a23..adf43e9 100644
    scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
    // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
    try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
-@@ -317,14 +327,29 @@ async function init() {
+@@ -317,14 +328,30 @@ async function init() {
    scene.add(city.structures);
    const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
    shared.plan = signalPlan(gDrive, F);
 -  const gWalk = new Graph(G.walk, 'walk');
 +  const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
 +  const gWalk = new Graph(wr.graph, 'walk');
++  console.info('benches', alignBenches(F, [gWalk, gDrive], shared.inside));      // (benches along the paths, in rows: benchrows.js; before anything reads F.benches)
    city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
 +  // the city's traffic signs on their posts (data/city/signs.json)
 +  if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }
@@ -706,7 +773,7 @@ index 3b05a23..adf43e9 100644
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
    if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,12 +361,14 @@ async function init() {
+@@ -336,12 +363,14 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -721,16 +788,16 @@ index 3b05a23..adf43e9 100644
    // greens between the blocks of flats where children play out of school hours
    try { const ez = estateZones(B, shared.inside, gDrive); if (!shared.places) shared.places = { poi: [], zones: [] }; shared.places = { ...shared.places, zones: [...(shared.places.zones || []), ...ez] }; } catch (err) { console.error('estate greens failed', err); }
    peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);
-@@ -377,7 +404,7 @@ async function init() {
+@@ -377,7 +406,7 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
 -  window.__k = { get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
-+  window.__k = { real, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
++  window.__k = { real, F, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
    step('Hotovo', 1);
    // opening shot: glide in towards Masarykovo náměstí from high above
    camera.position.set(-1800, 1900, 2600);
-@@ -440,7 +467,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+@@ -440,7 +469,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
  function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
  
  // ---------------------------------------------------------------- UI
@@ -740,7 +807,7 @@ index 3b05a23..adf43e9 100644
  function setupUI(B, R, N) {
    const panel = $('panel');
    const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
-@@ -485,6 +513,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +515,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -749,7 +816,7 @@ index 3b05a23..adf43e9 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -511,7 +541,7 @@ function setupUI(B, R, N) {
+@@ -511,7 +543,7 @@ function setupUI(B, R, N) {
      else if (k === 'm') togglePanel();
      else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
    });
@@ -758,7 +825,7 @@ index 3b05a23..adf43e9 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -645,23 +675,13 @@ function flyToPlace(g) {
+@@ -645,23 +677,13 @@ function flyToPlace(g) {
  let transit = null, depot = null, bounds = null, townMap = null, radar = null;
  const radarLook = new THREE.Vector3();
  const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
@@ -783,7 +850,7 @@ index 3b05a23..adf43e9 100644
  }
  // ride along with a bus or train of the timetable
  function followTransit(id) {
-@@ -694,26 +714,10 @@ function updateLive() {
+@@ -694,26 +716,10 @@ function updateLive() {
      el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
    }
    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
@@ -811,7 +878,7 @@ index 3b05a23..adf43e9 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,14 +818,18 @@ function loop(now) {
+@@ -814,14 +820,18 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -832,7 +899,7 @@ index 3b05a23..adf43e9 100644
      env.setWeather(curWeatherName, envFirst);
    }
    curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
-@@ -876,7 +884,7 @@ function loop(now) {
+@@ -876,7 +886,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -841,7 +908,7 @@ index 3b05a23..adf43e9 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -995,6 +1003,8 @@ function loop(now) {
+@@ -995,6 +1005,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -850,7 +917,7 @@ index 3b05a23..adf43e9 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1027,7 @@ function loop(now) {
+@@ -1017,7 +1029,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);

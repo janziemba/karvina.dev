@@ -38,6 +38,7 @@ import { Traffic, Parked, People, LiveBuses, DepotBuses, Plane, Overflight } fro
 import { LiveTransit } from './live.js';
 import { activity, signalPlan, roundaboutRings, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
 import { walkAroundRings } from './roundabout.js';
+import { alignBenches } from './benchrows.js';
 import { Controls } from './controls.js';
 import { Ortho } from './ortho.js';
 import { foliageTexture, needleTexture, detailTexture } from './textures.js';
@@ -329,6 +330,7 @@ async function init() {
   shared.plan = signalPlan(gDrive, F);
   const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
   const gWalk = new Graph(wr.graph, 'walk');
+  console.info('benches', alignBenches(F, [gWalk, gDrive], shared.inside));      // (benches along the paths, in rows: benchrows.js; before anything reads F.benches)
   city.furniture = buildFurniture(F, U, shared.plan, places, shared.inside, gDrive, crossingAxes(F, gWalk), B); scene.add(city.furniture);
   // the city's traffic signs on their posts (data/city/signs.json)
   if (F.citySigns) { try { city.signs = buildSigns(F.citySigns, { texts: !touchDevice() }); scene.add(city.signs); for (const p of city.signs.userData.parts) farParts.push(p); console.info('signs ' + JSON.stringify(city.signs.userData.counts)); } catch (err) { console.error('signs failed', err); } }
@@ -404,7 +406,7 @@ async function init() {
   setupUI(B, R, N);
   setupLabels();
   setupLive();
-  window.__k = { real, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
+  window.__k = { real, F, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
   step('Hotovo', 1);
   // opening shot: glide in towards Masarykovo náměstí from high above
   camera.position.set(-1800, 1900, 2600);

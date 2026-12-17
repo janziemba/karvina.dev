@@ -99,3 +99,10 @@ Chodci nechodí přes kruhový objezd. V datech jsou stezky, které vedou střed
 která má bod uvnitř okruhu (osa jednosměrného okruhu: ostrůvek a vnitřní půlka vozovky); přechody na ramenech mimo okruh a chodník kolem dokola zůstávají. Okruhy najde `roundaboutRings()` v `sim.js`
 (stejný kód, který dřív jen sloužil k tomu, aby se křižovatka s kruhovým objezdem nedostala semafory). Naměřeno: 10 okruhů, vyřazeno 66 z 7 020 stezek, na zbylé síti (635 076 vzorků po metru) není uvnitř okruhu ani jeden bod.
 **Neřeší se:** chodec, který se dostane na okruh jinak než po stezce (hra: hráč chodí kudy chce), a stezky těsně u okruhu, které se vyřadily i s přechodem, pokud ten sám zasahuje dovnitř (u nejmenších okruhů).
+
+## Lavičky v řadách
+
+Data mají u každé lavičky náhodný směr (z 63 laviček jich 30 stálo zády k nejbližší cestě, ze 32 blízkých dvojic mělo stejnou osu jen 4). `js/benchrows.js` je před stavbou mobiliáře (a dřív než si je vybere dav pro sezení, hra a srážky)
+**natočí podél nejbližší cesty nebo ulice sedákem k ní** a lavičky stojící u téže cesty na téže straně do 14 m od sebe **postaví do řady**: společná vzdálenost od cesty (medián, aspoň půl šířky cesty + 0,9 m), rozestup aspoň 2,3 m
+(posun podél cesty nejvýš 2 m, kolmo nejvýš 3 m, nikdy dovnitř budovy). Měřeno na datech: 62 z 63 laviček má nejbližší cestu, všech 62 je s ní rovnoběžných a hledí k ní (dřív 32 : 30), blízké dvojice mají stejnou osu 27 z 32 (dřív 4),
+posunuto bylo 29 laviček nejvýš o 0,72 m, 12 řad. Odpadkové koše u laviček jdou za nimi. **Neřeší se:** lavičky u cesty, kterou data nemají, a to, jestli by lavička v parku měla hledět spíš na vodu nebo na výhled než na cestu.
