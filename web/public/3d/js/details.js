@@ -288,6 +288,7 @@ export function buildFences(types, rings, graphs, inside) {
     if (!p.ok || inside(p.x, p.z)) continue; count++;
     const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); let cell = cells.get(k); if (!cell) cells.set(k, cell = {});
     const a = cell[p.style] || (cell[p.style] = { m: [], c: [] });
+    p.rec = a; p.idx = a.c.length / 3;                                  // (which instance of which cell and style: fenceprops.js moves it when a car breaks it)
     m4.set(p.dx * p.len, 0, -p.dz, p.x, 0, p.h, 0, 0, p.dz * p.len, 0, p.dx, p.z, 0, 0, 0, 1); a.m.push(...m4.elements);
     const c = p.style === 'mesh' ? (p.hs < 0.6 ? [0.3, 0.4, 0.33] : [0.45, 0.47, 0.48]) : p.style === 'rail' ? [0.82, 0.83, 0.84] : p.style === 'wall' ? WALL[Math.floor(p.hs * 3)] : PICK[Math.floor(p.hs * PICK.length)]; a.c.push(c[0], c[1], c[2]);
   }
@@ -297,10 +298,10 @@ export function buildFences(types, rings, graphs, inside) {
     for (const type in cell) {
       const a = cell[type], n = a.c.length / 3, mk = (geo, material, shadow) => { const mesh = new THREE.InstancedMesh(geo, material, n); mesh.instanceMatrix.array.set(a.m); mesh.castShadow = shadow; mesh.receiveShadow = shadow; mesh.renderOrder = shadow ? ORDER.world : ORDER.world + 1; mesh.computeBoundingSphere(); mesh.userData.c = cxz; group.add(mesh); list.push(mesh); return mesh; };
       const mesh = mk(G[type], mat, true); for (let i = 0; i < n; i++) mesh.setColorAt(i, col.setRGB(a.c[3 * i], a.c[3 * i + 1], a.c[3 * i + 2]));
-      if (type === 'mesh') mk(sheetG, sheetMat, false);
+      a.meshes = [mesh]; if (type === 'mesh') a.meshes.push(mk(sheetG, sheetMat, false));
     }
   }
-  group.userData.count = count;
+  group.userData.count = count; group.userData.panels = P.filter((p) => p.rec);       // (the panels that were built: fenceprops.js)
   group.userData.update = (cam) => { for (const m of list) { const d = Math.hypot(cam.x - m.userData.c[0], cam.z - m.userData.c[1]) - CELL * 0.71; m.visible = Math.hypot(d, cam.y) < 900; } };
   return group;
 }

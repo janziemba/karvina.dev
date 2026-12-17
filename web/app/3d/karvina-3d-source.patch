@@ -475,6 +475,31 @@ index 0000000..da3da8d
 +    }
 +  }
 +}
+diff --git a/js/details.js b/js/details.js
+index 6b25be7..e4e593c 100644
+--- a/js/details.js
++++ b/js/details.js
+@@ -288,6 +288,7 @@ export function buildFences(types, rings, graphs, inside) {
+     if (!p.ok || inside(p.x, p.z)) continue; count++;
+     const k = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL); let cell = cells.get(k); if (!cell) cells.set(k, cell = {});
+     const a = cell[p.style] || (cell[p.style] = { m: [], c: [] });
++    p.rec = a; p.idx = a.c.length / 3;                                  // (which instance of which cell and style: fenceprops.js moves it when a car breaks it)
+     m4.set(p.dx * p.len, 0, -p.dz, p.x, 0, p.h, 0, 0, p.dz * p.len, 0, p.dx, p.z, 0, 0, 0, 1); a.m.push(...m4.elements);
+     const c = p.style === 'mesh' ? (p.hs < 0.6 ? [0.3, 0.4, 0.33] : [0.45, 0.47, 0.48]) : p.style === 'rail' ? [0.82, 0.83, 0.84] : p.style === 'wall' ? WALL[Math.floor(p.hs * 3)] : PICK[Math.floor(p.hs * PICK.length)]; a.c.push(c[0], c[1], c[2]);
+   }
+@@ -297,10 +298,10 @@ export function buildFences(types, rings, graphs, inside) {
+     for (const type in cell) {
+       const a = cell[type], n = a.c.length / 3, mk = (geo, material, shadow) => { const mesh = new THREE.InstancedMesh(geo, material, n); mesh.instanceMatrix.array.set(a.m); mesh.castShadow = shadow; mesh.receiveShadow = shadow; mesh.renderOrder = shadow ? ORDER.world : ORDER.world + 1; mesh.computeBoundingSphere(); mesh.userData.c = cxz; group.add(mesh); list.push(mesh); return mesh; };
+       const mesh = mk(G[type], mat, true); for (let i = 0; i < n; i++) mesh.setColorAt(i, col.setRGB(a.c[3 * i], a.c[3 * i + 1], a.c[3 * i + 2]));
+-      if (type === 'mesh') mk(sheetG, sheetMat, false);
++      a.meshes = [mesh]; if (type === 'mesh') a.meshes.push(mk(sheetG, sheetMat, false));
+     }
+   }
+-  group.userData.count = count;
++  group.userData.count = count; group.userData.panels = P.filter((p) => p.rec);       // (the panels that were built: fenceprops.js)
+   group.userData.update = (cam) => { for (const m of list) { const d = Math.hypot(cam.x - m.userData.c[0], cam.z - m.userData.c[1]) - CELL * 0.71; m.visible = Math.hypot(d, cam.y) < 900; } };
+   return group;
+ }
 diff --git a/js/env.js b/js/env.js
 index bb2d259..6b36802 100644
 --- a/js/env.js
@@ -505,6 +530,69 @@ index bb2d259..6b36802 100644
      this.snowCover += (snowTarget - this.snowCover) * (1 - Math.exp(-dt * (opts.snowMode === 'auto' ? 0.08 : 1.5)));
      U.uSnow.value = this.snowCover;
      U.uWet.value = Math.min(1, this.wet * (1 - this.snowCover * 0.7));
+diff --git a/js/fenceprops.js b/js/fenceprops.js
+new file mode 100644
+index 0000000..fe582c5
+--- /dev/null
++++ b/js/fenceprops.js
+@@ -0,0 +1,57 @@
++// What a car does to a fence. Until now the fences (details.js buildFences) were only to look at: a car drove through them. Now a
++// panel is a thing of the sim: a car that hits it slowly is stopped (it holds, like a bus shelter's frame), one that hits it hard
++// enough breaks it: the panel falls the way the car pushed it, the car loses some speed (sim.js round: p.holdV, p.m), and there are
++// splinters or wire and a clang (hooks.broke). A brick or concrete wall (style 'wall') does not break: it is a wall, like a tree
++// trunk (shared.solid). A panel is 2.5 m long, so it is three circles; they break together (p.group). Like the lamps and the signs,
++// the objects are sim.js Props ({ x, z, r, m, kind: 'pole', down, tilt, dir, place() }).
++import * as THREE from 'three';
++
++// style -> [speed (m/s) at which a car breaks it, mass (kg)]; the 3 m ball cage on a court is a mesh as well, but stiffer
++const KIND = { picket: [3.2, 40], rail: [2.6, 30], mesh: [5.0, 70], cage: [6.5, 130] };
++const R_PANEL = 0.45, R_WALL = 0.28, SPREAD = 0.95;
++const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), AX = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4();
++
++// panels: city.fences.userData.panels; shared: { props (Props), solid (Map or undefined) }; hooks.broke(x, z, speed, style): debris and sound.
++// There are 26,000 panels (74,000 circles), so a panel gets its objects only when somebody drives near: update(x, z) from the main loop for
++// the car the viewer drives (a car of the traffic never breaks a fence, the traffic keeps to the roads). Cells of CELL m, built once.
++const CELL = 48, NEAR = 1;
++export function buildFenceProps(panels, shared, hooks = {}) {
++  const solid = shared.solid || (shared.solid = new Map());
++  const key = (x, z) => Math.floor(x / 8) * 8192 + Math.floor(z / 8);
++  const setAt = (p, m) => { const a = p.rec; for (const mesh of a.meshes) { mesh.setMatrixAt(p.idx, m); mesh.instanceMatrix.needsUpdate = true; } };
++  const cells = new Map(), done = new Set(); let made = 0, walls = 0, breakable = 0;
++  for (const p of panels) { const k = Math.floor(p.x / CELL) * 4096 + Math.floor(p.z / CELL); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(p); }
++  const make = (p) => {
++    if (p.style === 'wall') {                                              // solid: a row of posts the car stops at
++      for (let t = -p.len / 2 + 0.4; t <= p.len / 2 - 0.35; t += 0.8) { const x = p.x + p.dx * t, z = p.z + p.dz * t, k = key(x, z); let l = solid.get(k); if (!l) solid.set(k, l = []); l.push(x, z, R_WALL); }
++      walls++; return;
++    }
++    const kind = p.style === 'mesh' && p.h > 3 ? 'cage' : p.style, [holdV, mass] = KIND[kind] || KIND.mesh;
++    const nxz = [-p.dz, p.dx];                                             // the panel's normal: the way its top goes when it tips towards it
++    const base = { r: R_PANEL, m: mass, kind: 'pole', down: false, tilt: 0, dir: 0, holdV };
++    const main = {
++      ...base, x: p.x, z: p.z,
++      place() {                                                            // upright, or lying down towards dir (tilt 0 ... 1)
++        if (this.tilt <= 0) return;
++        const s = (nxz[0] * Math.sin(this.dir) + nxz[1] * Math.cos(this.dir)) >= 0 ? 1 : -1;
++        AX.set(p.dx, 0, p.dz); Q.setFromAxisAngle(AX, s * this.tilt * Math.PI / 2 * 0.97);
++        X.set(p.dx * p.len, 0, p.dz * p.len).applyQuaternion(Q); Y.set(0, p.h, 0).applyQuaternion(Q); Z.set(-p.dz, 0, p.dx).applyQuaternion(Q);
++        M.makeBasis(X, Y, Z); P.set(this.x, 0.03 * this.tilt, this.z); M.setPosition(P); setAt(p, M);
++      },
++      onBreak(vn) { if (hooks.broke) hooks.broke(this.x, this.z, vn, kind); },
++    };
++    const side = [-1, 1].map((o) => ({ ...base, x: p.x + p.dx * o * SPREAD, z: p.z + p.dz * o * SPREAD, place() {} }));
++    const group = [main, ...side]; for (const o of group) { o.group = group; shared.props.add(o); }
++    p.prop = main;                                                         // (so that a test, or the debugger, can find the object of a panel)
++    breakable++;
++  };
++  return {
++    panels: panels.length,
++    // the panels within one cell of (x, z) get their objects (once)
++    update(x, z) {
++      const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
++      for (let i = -NEAR; i <= NEAR; i++) for (let j = -NEAR; j <= NEAR; j++) { const k = (cx + i) * 4096 + (cz + j); if (done.has(k)) continue; done.add(k); const l = cells.get(k); if (l) { for (const p of l) make(p); made += l.length; } }
++    },
++    stats: () => ({ panels: panels.length, made, breakable, walls, cells: done.size }),
++  };
++}
 diff --git a/js/furniture.js b/js/furniture.js
 index 14d726f..8876f75 100644
 --- a/js/furniture.js
@@ -661,10 +749,10 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..f081183 100644
+index 3b05a23..1a074f0 100644
 --- a/js/main.js
 +++ b/js/main.js
-@@ -25,12 +25,20 @@ const GradeShader = {
+@@ -25,12 +25,21 @@ const GradeShader = {
  };
  import { AOPass } from './ao.js';
  import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
@@ -684,10 +772,11 @@ index 3b05a23..f081183 100644
 +import { activity, signalPlan, roundaboutRings, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
 +import { walkAroundRings } from './roundabout.js';
 +import { alignBenches } from './benchrows.js';
++import { buildFenceProps } from './fenceprops.js';
  import { Controls } from './controls.js';
  import { Ortho } from './ortho.js';
  import { foliageTexture, needleTexture, detailTexture } from './textures.js';
-@@ -51,7 +59,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
+@@ -51,7 +60,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
  import { Crew } from './crew.js';
  import { TouchUI, touchDevice } from './touch.js';
  import { Humans } from './humans.js';
@@ -696,7 +785,7 @@ index 3b05a23..f081183 100644
  import { buildBoundaries } from './boundary.js';
  import { loadPanels } from './panels.js';
  import { Facade3D } from './facade3d.js';
-@@ -117,7 +125,7 @@ const S = {
+@@ -117,7 +126,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
    trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
@@ -705,7 +794,7 @@ index 3b05a23..f081183 100644
  };
  
  let composer, bloomPass, aoPass, gradePass;
-@@ -148,11 +156,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
+@@ -148,11 +157,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
  function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
    if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
    const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
@@ -719,7 +808,7 @@ index 3b05a23..f081183 100644
      part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
      part.frustumCulled = true; grp.add(part);
      if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
-@@ -275,10 +284,12 @@ async function init() {
+@@ -275,10 +285,12 @@ async function init() {
    const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -732,7 +821,7 @@ index 3b05a23..f081183 100644
    step('Načítám letecké snímky', 0.46);
    orthoOK = await orthoReady;
    step('Připravuji textury povrchů', 0.465);
-@@ -309,7 +320,7 @@ async function init() {
+@@ -309,7 +321,7 @@ async function init() {
    city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
    scene.add(city.trees.group);
    step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -741,7 +830,7 @@ index 3b05a23..f081183 100644
    scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
    // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
    try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
-@@ -317,14 +328,30 @@ async function init() {
+@@ -317,14 +329,30 @@ async function init() {
    scene.add(city.structures);
    const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
    shared.plan = signalPlan(gDrive, F);
@@ -773,7 +862,7 @@ index 3b05a23..f081183 100644
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
    if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,12 +363,14 @@ async function init() {
+@@ -336,17 +364,21 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -788,20 +877,34 @@ index 3b05a23..f081183 100644
    // greens between the blocks of flats where children play out of school hours
    try { const ez = estateZones(B, shared.inside, gDrive); if (!shared.places) shared.places = { poi: [], zones: [] }; shared.places = { ...shared.places, zones: [...(shared.places.zones || []), ...ez] }; } catch (err) { console.error('estate greens failed', err); }
    peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);
-@@ -377,7 +406,8 @@ async function init() {
+   try { humans = new Humans(renderer, U, touchDevice() ? { mobile: true, near: 22, capHi: 8, capLo: 24, order: ORDER.world } : { order: ORDER.world }); peds.humans = humans; scene.add(humans.group); } catch (e) { console.warn('humans', e); }
+   { const t0 = performance.now(); city.fences = buildFences(A.t, A.rings.map((r) => dec(r[0])), [gDrive, gWalk], shared.inside); scene.add(city.fences); city.fences.userData.ms = Math.round(performance.now() - t0); }
++  // a car breaks through a fence (fenceprops.js): panels are sim Props, a brick wall is solid like a tree
++  try { if (shared.props) { fenceProps = buildFenceProps(city.fences.userData.panels, shared, { broke: (x, z, vn, kind) => fenceBroke(x, z, vn, kind) }); console.info('fences', fenceProps.panels, 'panels, objects when somebody drives near'); } } catch (e) { console.warn('fence props', e); }
+   liveBuses = new LiveBuses(U); scene.add(liveBuses.group);
+   liveBounds = m.bounds;
+   birds = new Birds(U, 700); scene.add(birds.mesh);
+@@ -377,7 +409,8 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
 -  window.__k = { get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
-+  window.__k = { real, F, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
++  window.__k = { real, F, get fenceProps() { return fenceProps; }, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
 +  if (touchDevice()) console.info('cpu copies of static geometry released after upload', releaseCpuCopies(scene, city.b && city.b.group) + ' attributes');      // (phones: see releaseCpuCopies)
    step('Hotovo', 1);
    // opening shot: glide in towards Masarykovo náměstí from high above
    camera.position.set(-1800, 1900, 2600);
-@@ -389,6 +419,27 @@ async function init() {
+@@ -389,6 +422,34 @@ async function init() {
    setTimeout(() => { $('hint').style.opacity = 0; }, 14000);
  }
  
++// a fence panel has just been broken by a car at speed vn: splinters or wire, and a clang
++function fenceBroke(x, z, vn, kind) {
++  const cols = kind === 'picket' ? [0x8a6a3a, 0x7a5434, 0xb09060] : kind === 'rail' ? [0xd6d8d9, 0xb8bcbf] : [0x9aa0a4, 0x5d6a62, 0x7d8a82];
++  if (fx) fx.debris(x, 0.8, z, Math.round(5 + Math.min(10, vn)), 3 + Math.min(5, vn * 0.4), cols, 0.1);
++  try { sirens.thud(Math.min(9, vn + 2)); } catch (e) { /* no sound */ }
++}
++
 +// On a phone the CPU copy of every big static geometry (the roads, areas, buildings, houses: about 300 MB of typed arrays) is dropped as soon as
 +// it is on the GPU: iOS counts it against the tab, and a tab that holds more than it is allowed is killed without a message. Only attributes of
 +// ordinary meshes that are never changed (StaticDrawUsage, 16 KB or more; the instanced and the dynamic ones are left alone). Nothing reads
@@ -826,7 +929,7 @@ index 3b05a23..f081183 100644
  function setupComposer() {
    const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: renderer.getPixelRatio() >= 1.75 ? 2 : 4 });
    rt.depthTexture = new THREE.DepthTexture(2, 2); rt.depthTexture.type = THREE.UnsignedIntType;
-@@ -440,7 +491,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+@@ -440,7 +501,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
  function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
  
  // ---------------------------------------------------------------- UI
@@ -836,7 +939,7 @@ index 3b05a23..f081183 100644
  function setupUI(B, R, N) {
    const panel = $('panel');
    const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
-@@ -485,6 +537,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +547,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -845,7 +948,7 @@ index 3b05a23..f081183 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -511,7 +565,7 @@ function setupUI(B, R, N) {
+@@ -511,7 +575,7 @@ function setupUI(B, R, N) {
      else if (k === 'm') togglePanel();
      else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
    });
@@ -854,7 +957,16 @@ index 3b05a23..f081183 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -645,23 +699,13 @@ function flyToPlace(g) {
+@@ -541,7 +605,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
+ let crew = null;                                   // police on foot, firefighters and fires (crew.js)
+ let humans = null;                                 // the realistic figures (Rocketbox avatars, humans.js)
+ let touchUI = null;                                // the on-screen stick and buttons on phones and tablets (touch.js)
+-let fx = null, smokers = new Map();               // fire, smoke and debris (fx.js); smoke from the cars with broken engines
++let fx = null, smokers = new Map(), fenceProps = null;               // fire, smoke and debris (fx.js); smoke from the cars with broken engines
+ let overflight = null;   // a light aircraft crossing the sky now and then
+ // a small plane stands on the meadow between the Olše and the railway (49.82431 N, 18.56954 E), facing the long clear run
+ // to the north-west; anyone can start it and fly off (in the game that is stealing it)
+@@ -645,23 +709,13 @@ function flyToPlace(g) {
  let transit = null, depot = null, bounds = null, townMap = null, radar = null;
  const radarLook = new THREE.Vector3();
  const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
@@ -879,7 +991,7 @@ index 3b05a23..f081183 100644
  }
  // ride along with a bus or train of the timetable
  function followTransit(id) {
-@@ -694,26 +738,10 @@ function updateLive() {
+@@ -694,26 +748,10 @@ function updateLive() {
      el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
    }
    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
@@ -907,7 +1019,7 @@ index 3b05a23..f081183 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,14 +842,18 @@ function loop(now) {
+@@ -814,14 +852,18 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -928,7 +1040,7 @@ index 3b05a23..f081183 100644
      env.setWeather(curWeatherName, envFirst);
    }
    curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
-@@ -876,7 +908,7 @@ function loop(now) {
+@@ -876,7 +918,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -937,7 +1049,15 @@ index 3b05a23..f081183 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -995,6 +1027,8 @@ function loop(now) {
+@@ -901,6 +943,7 @@ function loop(now) {
+       if (car.manual) { const tu = traffic.sim.models[car.mi].tuned; car.input.t = t; car.input.s = st; car.input.hb = K.has('Space') ? 1 : 0; car.input.nos = !!tu && (K.has('ShiftLeft') || K.has('ShiftRight')); if (K.has('KeyR')) traffic.sim.release(car); }
+     }
+   }
++  if (fenceProps) { const dc = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null; if (dc && dc.live) fenceProps.update(dc.x, dc.z); }      // (the fences near the car the viewer drives become things a car can break)
+   traffic.update(dt, focus, camera.position, { density: S.cars * q.cars * act.cars * weatherCars, speedFactor: 1 - 0.35 * U.uSnow.value - 0.1 * w.rain, time: U.uTime.value, moto: curTemp > 7 && U.uSnow.value < 0.05 && w.rain < 0.6, noBus: liveOn, walker: (viewMode === 'walk' || (viewMode === 'game' && game && game.state === 'foot')) && controls.walk.show ? controls.walk : null });
+   // the nitro: flames out of the tuned cars' tailpipes, its roar, and the view widening as the car shoots forward
+   { const mine = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null, on = !!(mine && mine.live && mine.nos);
+@@ -995,6 +1038,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -946,7 +1066,7 @@ index 3b05a23..f081183 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1051,7 @@ function loop(now) {
+@@ -1017,7 +1062,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);
@@ -1342,7 +1462,7 @@ index 0000000..714b399
 +  return out;
 +}
 diff --git a/js/sim.js b/js/sim.js
-index f7ac516..22c5aab 100644
+index f7ac516..a227729 100644
 --- a/js/sim.js
 +++ b/js/sim.js
 @@ -130,6 +130,22 @@ export class Router {
@@ -1499,7 +1619,7 @@ index f7ac516..22c5aab 100644
          const round = (px, pz, r, p) => {
            if (p && p.down) return;                                              // lying flat: the car goes over it
            const dx = px - nx, dz = pz - nz, lf = dx * hx + dz * hz, ls = dx * hz - dz * hx, cf = clamp(lf, -hl, hl), cs = clamp(ls, -hw, hw), ef = lf - cf, es = ls - cs, d2 = ef * ef + es * es; if (d2 >= r * r) return;
-@@ -695,9 +704,11 @@ export class TrafficSim {
+@@ -695,9 +704,13 @@ export class TrafficSim {
            const ax = a * hx + b * hz, az = a * hz - b * hx;
            if (!p) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
            const b0 = bang, vn = -((c.vx - p.vx) * ax + (c.vz - p.vz) * az), soft = clamp(p.m / 260, 0.15, 0.6);
@@ -1508,11 +1628,13 @@ index f7ac516..22c5aab 100644
 -            if (vn < 2.4) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
 +            if (vn < (p.holdV || 2.4)) { blow(px, pz, ax, az, 0, 0, 0, 0.12); nx += ax * dep; nz += az * dep; return; }
              p.loose = true; p.down = true; p.dir = Math.atan2(-ax, -az); const loss = Math.min(vn * 0.5, p.m * 0.05); c.vx += ax * loss; c.vz += az * loss;      // it breaks off; that costs some speed
-+            if (p.glass) for (const s of p.glass.group) if (s !== p) { s.loose = true; s.down = true; s.dir = p.dir; PG.wake(s); }              // the whole shelter goes
++            const grp = p.group || (p.glass && p.glass.group);
++            if (grp) for (const s of grp) if (s !== p) { s.loose = true; s.down = true; s.dir = p.dir; PG.wake(s); }                                      // the whole shelter (or fence panel) goes
++            if (p.onBreak) p.onBreak(vn);
            }
            const j = blow(px, pz, ax, az, p.vx, p.vz, p.m, 0.25), k = j * mA / p.m; bang = Math.max(b0, (p.down && p.kind === 'pole' ? vn : bang) * soft);
            if (j > 0) { p.vx -= ax * k; p.vz -= az * k; p.om += (Math.random() - 0.5) * Math.min(3, k * 0.5);
-@@ -709,6 +720,7 @@ export class TrafficSim {
+@@ -709,6 +722,7 @@ export class TrafficSim {
          const gx0 = Math.floor((nx - hl - 1) / 8), gx1 = Math.floor((nx + hl + 1) / 8), gz0 = Math.floor((nz - hl - 1) / 8), gz1 = Math.floor((nz + hl + 1) / 8);
          for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const key = gx * 8192 + gz;
            const lt = TG && TG.get(key); if (lt) for (let q = 0; q < lt.length; q += 2) round(lt[q], lt[q + 1], 0.32, null);
@@ -1520,7 +1642,7 @@ index f7ac516..22c5aab 100644
            const lp = PG && PG.g.get(key); if (lp) for (let q = lp.length - 1; q >= 0; q--) round(lp[q].x, lp[q].z, lp[q].r, lp[q]); }
        } }
      // other cars on the road
-@@ -868,7 +880,7 @@ export class TrafficSim {
+@@ -868,7 +882,7 @@ export class TrafficSim {
        this.lanePoint(c, e, dir, P.bs[i], fwd ? 4 : -3.4, o); const rest = this.trip(c, nodeOf(e, dir, true), e); if (!rest) continue;
        const m = fwd ? 1 : -1, k = 3.1;
        c.man = { t: 0, T: fwd ? 3.6 : 5.2, rev: !fwd, bay: -1, x: [bx, bx + hbx * m * k, o.px - o.tx * m * 2.6, o.px], z: [bz, bz + hbz * m * k, o.pz - o.tz * m * 2.6, o.pz], y1: o.y || 0, wait: fwd ? 0.6 : 1.2 };
@@ -1529,7 +1651,7 @@ index f7ac516..22c5aab 100644
        c.x = bx; c.z = bz; c.yaw = P.yaw[i]; c.y = 0; c.fx = bx + hbx * c.wb / 2; c.fz = bz + hbz * c.wb / 2; c.rx = bx - hbx * c.wb / 2; c.rz = bz - hbz * c.wb / 2;
        c.paint = [P.paint[i * 3], P.paint[i * 3 + 1], P.paint[i * 3 + 2]]; c.newColor = false; c.em = false; c.siren = false; c.work = false; c.wait = 0; c.dwell = 0; c.brake = 0; c.roll = 0; c.yT = 0;
        P.flip(i, false); return true;
-@@ -909,6 +921,39 @@ export class TrafficSim {
+@@ -909,6 +923,39 @@ export class TrafficSim {
      return null;
    }
    // (s: how far along the street; without it, where the vehicle is)
@@ -1569,7 +1691,7 @@ index f7ac516..22c5aab 100644
    laneOff(c, e, s) {
      if (!e.oneway) return twoOff(e.w) * (c.cls === 'moto' ? 0.85 : 1);
      let o = e.lanes > 1 ? (Math.min(c.lane, e.lanes - 1) - (e.lanes - 1) / 2) * 3.1 : 0;
-@@ -1143,7 +1188,14 @@ let g2, lit = false;
+@@ -1143,7 +1190,14 @@ let g2, lit = false;
        // Not into a junction it cannot clear: where it would have to stop inside the mouth of the junction ahead (for a light,
        // for somebody crossing, behind a queue), it waits before it, clear of the street that crosses there.
        const whyP = why;                                                    // (what it really waits for: its patience below goes by that)
@@ -1585,7 +1707,7 @@ index f7ac516..22c5aab 100644
        // The junction itself: one movement at a time where ways cross (lockFree). Whoever is committed goes through; the
        // others wait at their stop lines, whatever the lights and the signs have said - so two never meet in the middle.
        if (next && isJ) {
-@@ -1181,11 +1233,21 @@ let g2, lit = false;
+@@ -1181,11 +1235,21 @@ let g2, lit = false;
            c.s -= c.e.L; c.route = nr; c.ri = 0;
          } else { c.s -= c.e.L; c.ri++; }
          const ne = c.route[c.ri]; c.e = ne.e; c.dir = ne.dir;

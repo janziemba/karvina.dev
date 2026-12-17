@@ -39,6 +39,7 @@ import { LiveTransit } from './live.js';
 import { activity, signalPlan, roundaboutRings, crossingAxes, estateZones, treeGrid, Props } from './sim.js';
 import { walkAroundRings } from './roundabout.js';
 import { alignBenches } from './benchrows.js';
+import { buildFenceProps } from './fenceprops.js';
 import { Controls } from './controls.js';
 import { Ortho } from './ortho.js';
 import { foliageTexture, needleTexture, detailTexture } from './textures.js';
@@ -376,6 +377,8 @@ async function init() {
   peds = new People(gWalk, U, 320, F, shared); scene.add(peds.group);
   try { humans = new Humans(renderer, U, touchDevice() ? { mobile: true, near: 22, capHi: 8, capLo: 24, order: ORDER.world } : { order: ORDER.world }); peds.humans = humans; scene.add(humans.group); } catch (e) { console.warn('humans', e); }
   { const t0 = performance.now(); city.fences = buildFences(A.t, A.rings.map((r) => dec(r[0])), [gDrive, gWalk], shared.inside); scene.add(city.fences); city.fences.userData.ms = Math.round(performance.now() - t0); }
+  // a car breaks through a fence (fenceprops.js): panels are sim Props, a brick wall is solid like a tree
+  try { if (shared.props) { fenceProps = buildFenceProps(city.fences.userData.panels, shared, { broke: (x, z, vn, kind) => fenceBroke(x, z, vn, kind) }); console.info('fences', fenceProps.panels, 'panels, objects when somebody drives near'); } } catch (e) { console.warn('fence props', e); }
   liveBuses = new LiveBuses(U); scene.add(liveBuses.group);
   liveBounds = m.bounds;
   birds = new Birds(U, 700); scene.add(birds.mesh);
@@ -406,7 +409,7 @@ async function init() {
   setupUI(B, R, N);
   setupLabels();
   setupLive();
-  window.__k = { real, F, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
+  window.__k = { real, F, get fenceProps() { return fenceProps; }, get closures() { return closures; }, get binMarks() { return binMarks; }, get overflight() { return overflight; }, get chute() { return chute; }, get f3d() { return city.f3d; }, T, G: GY, terrainInfo, sirens, get dyn() { return { scale: dynScale, pr: renderer.getPixelRatio(), samples: composer && composer.renderTarget1.samples, canvas: [renderer.domElement.width, renderer.domElement.height], rt: composer && [composer.renderTarget1.width, composer.renderTarget1.height] }; }, setDyn(s) { dynScale = s; dynHold = 1e9; applyPixelRatio(); }, dynRes, get plane() { return plane; }, get fx() { return fx; }, get police() { return police; }, get game() { return game; }, get gallery() { return gallery; }, get crew() { return crew; }, get humans() { return humans; }, get driveCar() { return driveCar; }, get waterlife() { return waterlife; }, get wildlife() { return wildlife; }, get ortho() { return ortho; }, get live() { return live; }, get transit() { return transit; }, followTransit, followLive, setTime: (y, mo, d, h) => { S.simUtc = pragueToUtc(y, mo, d, h); S.realtime = false; }, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get aoPass() { return aoPass; }, scene, camera, renderer, U, S, get env() { return env; }, controls, traffic, peds, birds, trains, city, setViewMode, setWeather, setSpeed, applyQuality };
   if (touchDevice()) console.info('cpu copies of static geometry released after upload', releaseCpuCopies(scene, city.b && city.b.group) + ' attributes');      // (phones: see releaseCpuCopies)
   step('Hotovo', 1);
   // opening shot: glide in towards Masarykovo náměstí from high above
@@ -417,6 +420,13 @@ async function init() {
   requestAnimationFrame(loop);
   setTimeout(() => $('loader').classList.add('done'), 250);
   setTimeout(() => { $('hint').style.opacity = 0; }, 14000);
+}
+
+// a fence panel has just been broken by a car at speed vn: splinters or wire, and a clang
+function fenceBroke(x, z, vn, kind) {
+  const cols = kind === 'picket' ? [0x8a6a3a, 0x7a5434, 0xb09060] : kind === 'rail' ? [0xd6d8d9, 0xb8bcbf] : [0x9aa0a4, 0x5d6a62, 0x7d8a82];
+  if (fx) fx.debris(x, 0.8, z, Math.round(5 + Math.min(10, vn)), 3 + Math.min(5, vn * 0.4), cols, 0.1);
+  try { sirens.thud(Math.min(9, vn + 2)); } catch (e) { /* no sound */ }
 }
 
 // On a phone the CPU copy of every big static geometry (the roads, areas, buildings, houses: about 300 MB of typed arrays) is dropped as soon as
@@ -595,7 +605,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
 let crew = null;                                   // police on foot, firefighters and fires (crew.js)
 let humans = null;                                 // the realistic figures (Rocketbox avatars, humans.js)
 let touchUI = null;                                // the on-screen stick and buttons on phones and tablets (touch.js)
-let fx = null, smokers = new Map();               // fire, smoke and debris (fx.js); smoke from the cars with broken engines
+let fx = null, smokers = new Map(), fenceProps = null;               // fire, smoke and debris (fx.js); smoke from the cars with broken engines
 let overflight = null;   // a light aircraft crossing the sky now and then
 // a small plane stands on the meadow between the Olše and the railway (49.82431 N, 18.56954 E), facing the long clear run
 // to the north-west; anyone can start it and fly off (in the game that is stealing it)
@@ -933,6 +943,7 @@ function loop(now) {
       if (car.manual) { const tu = traffic.sim.models[car.mi].tuned; car.input.t = t; car.input.s = st; car.input.hb = K.has('Space') ? 1 : 0; car.input.nos = !!tu && (K.has('ShiftLeft') || K.has('ShiftRight')); if (K.has('KeyR')) traffic.sim.release(car); }
     }
   }
+  if (fenceProps) { const dc = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null; if (dc && dc.live) fenceProps.update(dc.x, dc.z); }      // (the fences near the car the viewer drives become things a car can break)
   traffic.update(dt, focus, camera.position, { density: S.cars * q.cars * act.cars * weatherCars, speedFactor: 1 - 0.35 * U.uSnow.value - 0.1 * w.rain, time: U.uTime.value, moto: curTemp > 7 && U.uSnow.value < 0.05 && w.rain < 0.6, noBus: liveOn, walker: (viewMode === 'walk' || (viewMode === 'game' && game && game.state === 'foot')) && controls.walk.show ? controls.walk : null });
   // the nitro: flames out of the tuned cars' tailpipes, its roar, and the view widening as the car shoots forward
   { const mine = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null, on = !!(mine && mine.live && mine.nos);
