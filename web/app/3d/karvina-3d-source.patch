@@ -771,10 +771,10 @@ index 601a671..a7ae466 100644
      } else {
        if (h.kind === 'car') this.shotCar(h);
 diff --git a/js/humans.js b/js/humans.js
-index fc0c2a6..3ff7098 100644
+index fc0c2a6..fb9afc5 100644
 --- a/js/humans.js
 +++ b/js/humans.js
-@@ -117,6 +117,12 @@ const ME = 'Male_Adult_06';
+@@ -117,6 +117,31 @@ const ME = 'Male_Adult_06';
  const RARE = new Set(['Business_Female_01', 'Business_Female_03', 'Female_Adult_03', 'Female_Adult_11', 'Female_Adult_12', 'Business_Male_02', 'Male_Adult_04', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Child_02', 'Fire_Male_02']);
  const weightOf = (id) => (RARE.has(id) ? 0.1 : 1);
  const hash = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
@@ -784,12 +784,67 @@ index fc0c2a6..3ff7098 100644
 +const LIGHT = new Set(['Male_Adult_01', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Female_Adult_03', 'Female_Adult_08', 'Female_Adult_12', 'Female_Adult_13', 'Female_Adult_17', 'Male_Child_02']);
 +const WARM = new Set(['Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Female_Adult_04', 'Female_Adult_07', 'Female_Adult_09']);
 +const dressOk = (id, wx) => wx === 0 ? !LIGHT.has(id) : wx === 2 ? !WARM.has(id) : true;      // wx: 0 cold or snow, 1 mild, 2 hot
++// ---------------------------------------------------------------- carried things
++// Some people carry a backpack, a handbag, a shopping bag or (rarely) a box. The things ride on the bones: the bone texture holds, for each frame of each
++// clip, a 3x4 matrix per bone that takes a point of the bind pose to where the animation has it, so a thing placed in the bind pose
++// (model x bone matrix x its place) goes with the torso (backpack, handbag, box) or swings with the hand (shopping bag). Only for the
++// figures near the camera (the high detail) walking, standing, running or walking a dog.
++let H2F = null;
++const half = (u) => { if (!H2F) { H2F = new Float32Array(65536); for (let h = 0; h < 65536; h++) { const e = (h >> 10) & 31, m = h & 1023, sg = h & 32768 ? -1 : 1; H2F[h] = e === 0 ? sg * m * 5.960464477539063e-8 : e === 31 ? (m ? NaN : sg * Infinity) : sg * Math.pow(2, e - 15) * (1 + m / 1024); } } return H2F[u]; };
++const CARRY_MODES = new Set([0, 1, 2, 7]);
++const CARRY_CAP = 48;
++// who carries what: by the figure's number (fixed), women a handbag or a shopping bag or a backpack, men a backpack, a shopping bag or (1.5 in 100) a box, children a school bag
++function carryOf(A, seed) {
++  const r = hash(seed * 17 + 3), k = A.kind;
++  if (k === 'fk' || k === 'mk') return r < 0.3 ? 'pack' : null;
++  if (k === 'f') return r < 0.26 ? 'hand' : r < 0.36 ? 'shop' : r < 0.44 ? 'pack' : null;
++  if (k === 'm') return r < 0.16 ? 'pack' : r < 0.25 ? 'shop' : r < 0.265 ? 'box' : null;
++  return null;
++}
++const PACK_COL = ['#2f4a6b', '#6b2f2f', '#2f2f33', '#3d5a3a', '#8a5a2b', '#4a3d6b', '#a33a2a'], BAG_COL = ['#c9b99a', '#e6e2d8', '#3a6a4a', '#b0443a', '#2e4a7a', '#d8c25a', '#e8e8e8'], HAND_COL = ['#5a3a28', '#2a2a2e', '#8a2a3a', '#c8a070', '#3a4a6a', '#6a6a70'];
++const _bm = new THREE.Matrix4(), _fm = new THREE.Matrix4(), _tm = new THREE.Matrix4(), _cc = new THREE.Color(), _aq = new THREE.Quaternion(), _Yv = new THREE.Vector3(0, 1, 0), _pv = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
  const _q3 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
  
-@@ -169,17 +175,31 @@ export class Humans {
+@@ -124,6 +149,10 @@ export class Humans {
+   // renderer: to choose the texture format; U: the world's uniforms (uTime)
+   constructor(renderer, U, opts = {}) {
+     this.R = renderer; this.U = U; this.group = new THREE.Group(); this.group.name = 'humans'; this.ready = false; this.av = []; this.byId = {};
++    this.carry = {};
++    { const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.05 });
++      const mkc = (name, w, h, d) => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(w, h, d), mat, CARRY_CAP); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, _cc.set('#ffffff')); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.count = 0; m.visible = false; m.renderOrder = opts.order ?? 10; m.name = 'carry ' + name; this.group.add(m); this.carry[name] = m; };
++      mkc('pack', 0.30, 0.40, 0.16); mkc('hand', 0.22, 0.17, 0.09); mkc('shop', 0.26, 0.34, 0.14); mkc('box', 0.36, 0.26, 0.30); }
+     // drawn after the flat ground layers (city.js ORDER.world), which are pulled towards the eye and would cover the feet
+     this.order = opts.order ?? 10;
+     this.capHi = opts.capHi || 12; this.capLo = opts.capLo || 40; this.nearR2 = (opts.near || 32) ** 2; this.mobile = !!opts.mobile;
+@@ -166,22 +195,58 @@ export class Humans {
+     // one that does not fit would be drawn as the old simple figure, which looks like somebody else appearing
+     const K = a.kind === 'fk' || a.kind === 'mk' ? 4 : 2.5, capHi = Math.round(this.capHi * K), capLo = Math.round(this.capLo * K);
+     const A = { id: a.id, kind: a.kind, height: a.height, clips: a.clips, hi: mk('hi', capHi), lo: mk('lo', capLo), capHi, capLo, nh: 0, nl: 0, skel: a.skel, boneData: bones.image.data, boneCount: B, F, rag, slots: new Array(RAG_ROWS).fill(null) };
++    if (a.skel && a.skel.n) {
++      const idx = (n) => a.skel.n.indexOf(n), sk = a.skel, arm = (n) => { const i = idx(n); if (i < 0) return null; const h = [sk.h[3 * i], sk.h[3 * i + 1], sk.h[3 * i + 2]], t = [sk.t[3 * i], sk.t[3 * i + 1], sk.t[3 * i + 2]]; return { i, h, d: new THREE.Vector3(t[0] - h[0], t[1] - h[1], t[2] - h[2]).normalize() }; };
++      A.carry = { sp: idx('Spine'), sp1: idx('Spine1'), sp2: idx('Spine2'), L: arm('L Hand'), R: arm('R Hand') };
++    }
      this.byId[a.id] = A; this.av.push(A);
    }
++  // the matrix of bone b in a frame row (the bone texture: B * 3 texels of 4 halves per row, three rows of the 3x4 matrix)
++  boneAt(A, row, b, out) { const d = A.boneData, o = (row * A.boneCount * 3 + b * 3) * 4; out.set(half(d[o]), half(d[o + 1]), half(d[o + 2]), half(d[o + 3]), half(d[o + 4]), half(d[o + 5]), half(d[o + 6]), half(d[o + 7]), half(d[o + 8]), half(d[o + 9]), half(d[o + 10]), half(d[o + 11]), 0, 0, 0, 1); return out; }
++  // what this figure carries, in the frame between rows ra and rb (a: the blend), with M the matrix of the figure
++  carryDraw(A, seed, ra, rb, a, M) {
++    const kind = carryOf(A, seed), C = A.carry; if (!kind || !C) return;
++    const mesh = this.carry[kind], n = mesh.count; if (n >= CARRY_CAP) return;
++    let bone, T = _tm.identity();
++    const side = hash(seed * 29 + 11) < 0.5 ? 'L' : 'R', sx = side === 'L' ? 1 : -1;
++    if (kind === 'pack') { bone = C.sp2; T.makeTranslation(0, 1.23, -0.15); }
++    else if (kind === 'box') { bone = C.sp1; T.makeTranslation(0, 1.08, 0.27); }
++    else if (kind === 'hand') { bone = C.sp; T.makeTranslation(sx * 0.27, 0.99, -0.05); }
++    else { const H = C[side]; if (!H) return; bone = H.i; _aq.setFromUnitVectors(_Yv, H.d); T.compose(_pv.set(H.h[0] + H.d.x * 0.20, H.h[1] + H.d.y * 0.20, H.h[2] + H.d.z * 0.20), _aq, _one); }
++    if (bone < 0) return;
++    this.boneAt(A, ra, bone, _bm); if (a > 0.002 && rb !== ra) { this.boneAt(A, rb, bone, _fm); for (let i = 0; i < 16; i++) _bm.elements[i] += (_fm.elements[i] - _bm.elements[i]) * a; }
++    _fm.copy(M).multiply(_bm).multiply(T); mesh.setMatrixAt(n, _fm);
++    const pal = kind === 'pack' ? PACK_COL : kind === 'hand' ? HAND_COL : kind === 'shop' ? BAG_COL : ['#b8935a', '#a8844f']; mesh.setColorAt(n, _cc.set(pal[Math.floor(hash(seed * 41 + 5) * pal.length) % pal.length]));
++    mesh.count = n + 1;
++  }
    // the avatar of a person (fixed once chosen); null: none yet (still loading) or none for that kind of person
 +  // the weather the people are dressed for: temp in °C, snow 0..1 (a little hysteresis, so that nobody flips about a threshold)
 +  setWeather(temp, snow) {
@@ -819,9 +874,12 @@ index fc0c2a6..3ff7098 100644
 -    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; return this.byId[id];
 +    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; p.rbW = wx; return this.byId[id];
    }
-   begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } }
+-  begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } }
++  begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } for (const k in this.carry) this.carry[k].count = 0; }
    // ---- ragdolls (ragdoll.js), one per key (a person, the player)
-@@ -227,6 +247,7 @@ export class Humans {
+   ragGet(key) { return (this.rags && this.rags.get(key)) || null; }
+   // A: the avatar, row: the clip frame it is in, x y z yaw h: where and how tall, vel: the blow, opts: ground, inside, kind
+@@ -227,6 +292,7 @@ export class Humans {
    // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
    // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
    draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb) {
@@ -829,6 +887,19 @@ index fc0c2a6..3ff7098 100644
      const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
      const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
      if (mode === 0 || mode === 7) { c = umb && C.umb ? C.umb : speed < 1.02 ? (C.slow || C.walk) : speed > 1.45 ? (C.fast || C.walk) : C.walk; t = step(c); }
+@@ -245,10 +311,12 @@ export class Humans {
+     this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
+     _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
+     mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, 0], i * 4);
++    if (near && CARRY_MODES.has(mode) && !umb) this.carryDraw(A, seed, c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, _m);
+     if (near) A.nh++; else A.nl++;
+     return true;
+   }
+   end() {
++    for (const k in this.carry) { const m = this.carry[k]; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+     for (const A of this.av) if (A.ragDirty) A.rag.needsUpdate = true;
+     for (const A of this.av) for (const [mesh, n] of [[A.hi, A.nh], [A.lo, A.nl]]) {
+       mesh.count = n; mesh.visible = n > 0; if (n) { mesh.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.iAnim.needsUpdate = true; }
 diff --git a/js/lampprops.js b/js/lampprops.js
 new file mode 100644
 index 0000000..8a2a578
