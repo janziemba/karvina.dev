@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { patch } from './city.js';
 import { MB, buildHuman, bakePose } from './people.js';
+import { AMBULANCE_BODY } from './ambulance-body.js';
 
 // parts: 0 paint 1 glass 2 tyre 3 headlight 4 tail light 5 grey trim 6 white 7 blue 8 alloy 9 black
 //        10 orange 11 skin 12 denim 14 chrome 15 yellow 16 red 17 dark paint (two-tone)
@@ -201,14 +202,25 @@ function finish(out, m, shift) {
   return g;
 }
 
+// A body modelled in Blender (web/app/3d/blender/ambulance.py), kept as base64 arrays in js/ambulance-body.js: positions, normals, part
+// ids and triangles in the model's own frame (the origin in the middle of the wheelbase). Decoded once.
+let _bodyMesh = null;
+function b64u8(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function bodyMesh() {
+  if (_bodyMesh) return _bodyMesh;
+  const D = AMBULANCE_BODY, pos = new Int16Array(b64u8(D.pos).buffer), nor = new Int8Array(b64u8(D.nor).buffer), part = b64u8(D.part), idx = new Uint16Array(b64u8(D.idx).buffer);
+  return (_bodyMesh = { n: D.n, hw: D.hw, pos, nor, part, idx });
+}
+
 function buildCar(S, lod) {
   const out = { pos: [], nor: [], part: [], idx: [] }, { L, W } = S, zf = L / 2, zr = -L / 2;
-  const body = loftBody(S, lod, out), m = new MB();
+  const mesh = S.meshBody && !lod ? bodyMesh() : null;                      // the near version of a Blender body carries all its details itself
+  const body = mesh ? { sec: () => ({ w: mesh.hw }) } : loftBody(S, lod, out), m = new MB();
   const zfa = zf - S.fo, zra = zfa - S.wb, r = S.r, tw = S.tw ?? 0.2;
   const axles = S.axles || [zfa, zra];
   for (const za of axles) for (const sd of [1, -1]) {
     const w = body.sec(za).w, ra = r + (S.clad ? 0.08 : S.capStyle === 'car' ? 0.045 : 0.065);
-    if (!lod && !S.noArch) {
+    if (!lod && !S.noArch && !mesh) {
       const pts = [[sd * (body.sideX(za, r) + 0.008), Math.max(body.sec(za).yb, r * 0.8), za]];
       for (let a = -30; a <= 210; a += 15) { const z = za + ra * Math.cos(a * Math.PI / 180), y = Math.max(body.sec(z).yb - 0.02, r + ra * Math.sin(a * Math.PI / 180)); pts.push([sd * (body.sideX(z, y) + 0.008), y, z]); }
       fan(m, pts, 9);
@@ -216,7 +228,8 @@ function buildCar(S, lod) {
     wheel(m, sd * (w + 0.018 - tw / 2), r, za, tw, sd, lod, S.rim ?? 8);
     if (S.dual && za < 0) wheel(m, sd * (w + 0.018 - tw * 1.6), r, za, tw, sd, 1);
   }
-  if (!lod) {
+  if (mesh) { /* mirrors, handles, plates, light bar: all in the mesh */ }
+  else if (!lod) {
     const P0 = [0, 0, 0], zm = S.zc - 0.2, sm = body.sec(zm);
     if (!S.noMirror) for (const sd of [1, -1]) { m.ellipsoid([sd * (sm.w + (S.mirror ?? 0.1)), sm.ybelt + 0.075, zm], S.capStyle === 'car' ? [0.085, 0.05, 0.035] : [0.07, 0.055, 0.045], S.mirrorPart ?? 0, P0, { seg: 10, rings: 5 }); m.box([sd * (sm.w + 0.03), sm.ybelt + 0.05, zm], [0.09, 0.02, 0.04], 9, P0); }
     for (const s of S.handles || []) for (const sd of [1, -1]) { const b = body.sec(s); m.box([sd * (body.sideX(s, b.ybelt - 0.09) + 0.008), b.ybelt - 0.09, s], [0.022, 0.028, 0.15], S.handlePart ?? 0, P0); }
@@ -232,6 +245,11 @@ function buildCar(S, lod) {
     for (const b of S.boxes || []) m.box(b.c, b.s, b.part, P0);
   } else for (const b of S.boxes || []) if (b.lod !== false) m.box(b.c, b.s, b.part, [0, 0, 0]);
   const shift = (zfa + axles[axles.length - 1]) / 2;
+  if (mesh) {                                                                  // (finish() takes the shift off every z again)
+    const base = out.part.length;
+    for (let i = 0; i < mesh.n; i++) { out.pos.push(mesh.pos[3 * i] / 4000, mesh.pos[3 * i + 1] / 4000, mesh.pos[3 * i + 2] / 4000 + shift); out.nor.push(mesh.nor[3 * i] / 127, mesh.nor[3 * i + 1] / 127, mesh.nor[3 * i + 2] / 127); out.part.push(mesh.part[i]); }
+    for (let i = 0; i < mesh.idx.length; i++) out.idx.push(mesh.idx[i] + base);
+  }
   if (S.tuned) {
     // the tuning: a wing on two struts over the tail, a splitter under the nose, side skirts, twin tailpipes (the nitro's
     // flames come out of them: S.exh, in the model's own frame), and the paint of the body in the livery (part 21)
@@ -381,7 +399,7 @@ const DEFS = [
   C('van', 'van', 3, { L: 4.9, W: 1.9, H: 1.98, wb: 3.0 }, vanSpec, { colors: ['#eceae6', '#eceae6', '#b0b4b8', '#2a4a8a', '#8a1c1c', '#1e1e20'] }),
   C('minibus', 'van', 1.6, { L: 5.3, W: 1.92, H: 1.97, wb: 3.4, windows: 1 }, vanSpec, { colors: ['#eceae6', '#b0b4b8', '#1e1e20', '#3a4a5a'] }),
   C('vanlarge', 'van', 2.2, { L: 5.95, W: 2.05, H: 2.52, wb: 3.6, bon: 0.5, hc: 1.3, hn: 0.95, belt: 1.25, r: 0.36 }, vanSpec, { colors: ['#eceae6', '#eceae6', '#e8c81a', '#b0b4b8'] }),
-  C('ambulance', 'van', 1.6, { L: 5.6, W: 2.05, H: 2.5, wb: 3.5, bon: 0.5, hc: 1.3, hn: 0.95, belt: 1.25, r: 0.36, x: { bar: 1, barZ: 2.0, stripe: 24, tag: 0.1, sgRight: [0, 9] } }, vanSpec, { colors: ['#f2d21a'], noPark: 1 }),
+  C('ambulance', 'van', 1.6, { L: 5.6, W: 2.05, H: 2.5, wb: 3.5, bon: 0.5, hc: 1.3, hn: 0.95, belt: 1.25, r: 0.36, x: { bar: 1, barZ: 2.0, stripe: 24, tag: 0.1, sgRight: [0, 9], meshBody: 1 } }, vanSpec, { colors: ['#f2d21a'], noPark: 1 }),
   C('truckbox', 'truck', 1.6, { L: 7.6, wb: 4.3, body: 'box' }, truckSpec, { colors: ['#e8e8e6', '#2a5a9a', '#b8302a', '#e0a020', '#2a6a3a'], noPark: 1 }),
   C('tipper', 'truck', 0.9, { L: 7.0, wb: 3.9, body: 'tipper' }, truckSpec, { colors: ['#e07a1a', '#d8d8d4', '#2a5a9a'], noPark: 1 }),
   // an articulated lorry: this is its tractor; the semi-trailer (trailerGeo) is drawn behind it, and on the road the pair counts
@@ -557,13 +575,13 @@ export function vehicleMaterial(U, name = 'vehicle') {
           float sxs = vObj.x > 0. ? -1. : 1., sideN = step(0.6, abs(vN0.x)), ink = 0.;
           // ZDRAVOTNICKÁ ZÁCHRANNÁ SLUŽBA along the cargo flanks, red, reading front to back on the right side and back to front on the left
           if (sideN > 0.5 && vObj.y > 1.62 && vObj.y < 1.9 && vObj.z > -2.25 && vObj.z < 0.35) ink = max(ink, texture2D(uDecTex, vec2(0.5 + sxs * (vObj.z + 0.95) / 2.6, 0.75 + 0.25 * (vObj.y - 1.62) / 0.28)).a);
-          // AMBULANCE on the rear doors and on the bonnet
+          // AMBULANCE on the rear doors and on the panel over the windscreen
           if (vObj.z < -2.75 && vObj.y > 1.82 && vObj.y < 2.14 && abs(vObj.x) < 0.84) ink = max(ink, texture2D(uDecTex, vec2(0.5 - vObj.x / 1.68, 0.53 + 0.2 * (vObj.y - 1.82) / 0.32)).a);
-          if (vObj.y > 1.0 && vObj.y < 1.3 && vObj.z > 2.3 && vObj.z < 2.62 && abs(vObj.x) < 0.7) ink = max(ink, texture2D(uDecTex, vec2(0.5 + vObj.x / 1.4, 0.53 + 0.2 * (2.62 - vObj.z) / 0.32)).a);
+          if (vN0.z > 0.6 && vObj.z > 1.38 && vObj.z < 1.58 && vObj.y > 2.04 && vObj.y < 2.40 && abs(vObj.x) < 0.8) ink = max(ink, texture2D(uDecTex, vec2(0.5 + vObj.x / 1.6, 0.53 + 0.2 * (vObj.y - 2.06) / 0.32)).a);
           c = mix(c, vec3(0.78, 0.05, 0.04), ink);
           // the blue Star of Life on the flanks, behind the cab
-          float sd = length(vec2(vObj.z - 0.62, vObj.y - 1.72)); float starOn = sideN * step(abs(vObj.z - 0.62), 0.19) * step(abs(vObj.y - 1.72), 0.19);
-          if (starOn > 0.5) { float a = texture2D(uDecTex, vec2(0.5 + (vObj.z - 0.62) * 0.516, 0.125 + (vObj.y - 1.72) * 0.563)).a; c = mix(c, vec3(0.05, 0.25, 0.78), a); }
+          float sd = length(vec2(vObj.z - 0.55, vObj.y - 1.72)); float starOn = sideN * step(abs(vObj.z - 0.55), 0.19) * step(abs(vObj.y - 1.72), 0.19);
+          if (starOn > 0.5) { float a = texture2D(uDecTex, vec2(0.5 + (vObj.z - 0.55) * 0.516, 0.125 + (vObj.y - 1.72) * 0.563)).a; c = mix(c, vec3(0.05, 0.25, 0.78), a); }
           // red and yellow stripes at 45 degrees low on the rear doors
           if (vObj.z < -2.75 && vObj.y > 0.55 && vObj.y < 1.0 && abs(vObj.x) < 1.0) c = mix(vec3(0.78, 0.05, 0.04), vec3(0.96, 0.84, 0.08), step(0.5, fract((vObj.x + vObj.y) * 3.4)));
         } }
@@ -664,7 +682,8 @@ export function vehicleMaterial(U, name = 'vehicle') {
       if (vPart > 2.5 && vPart < 3.5) totalEmissiveRadiance += vec3(1.0, 0.96, 0.86) * (0.1 * run + 0.9 * run * gLens + 2.4 * on);
       if (vPart > 3.5 && vPart < 4.5) totalEmissiveRadiance += vec3(1.0, 0.04, 0.02) * (0.25 * run + 1.6 * on + 3.2 * max(brk, 0.));
       if (vPart > 6.5 && vPart < 7.5) totalEmissiveRadiance += vec3(0.06, 0.22, 1.0) * (0.15 + em * 5. * (vObj.x > 0. ? fl : 1. - fl));
-      if (vPart > 9.5 && vPart < 10.5 && vObj.y > 2.6) totalEmissiveRadiance += vec3(1.0, 0.42, 0.02) * (0.2 + em * 4. * fl);`,
+      if (vPart > 9.5 && vPart < 10.5 && vObj.y > 2.6) totalEmissiveRadiance += vec3(1.0, 0.42, 0.02) * (0.2 + em * 4. * fl);
+      if (vPart > 15.5 && vPart < 16.5 && vObj.y > 2.4) totalEmissiveRadiance += vec3(1.0, 0.04, 0.02) * (em * 4. * (vObj.x > 0. ? fl : 1. - fl));      // (the red half of the ambulance's light bar, in step with the blue)`,
   });
   // lacquer only on painted panels
   const base = m.onBeforeCompile;
