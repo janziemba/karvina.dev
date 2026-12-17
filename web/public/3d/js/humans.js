@@ -112,10 +112,13 @@ function humanDepth(map, bones, rag, F) {
 // kinds: m / f adults, mk / fk children, police m/f, fire; the player's own figure
 const POOLS = { f: [], m: [], fk: [], mk: [], copm: [], copf: [], fire: [] };      // filled from the manifest (kind of each avatar)
 const ME = 'Male_Adult_06';
+// 99 in 100 people in Karviná are white (the user's figure, which is what the census says): the avatars of the other looks have a weight of RARE_W, which gives
+// about 1 % of the figures (measured: 5.5 % with 0.1; see README). The weight is for the pick among a kind of person (men, women, boys, girls).
+const RARE_W = 0.017;
 // Most people in Karviná are of Central European looks: the avatars of other looks (East Asian, Middle Eastern, Black) are
 // still about, but seldom - a tenth of the weight of the others (the user's wish: the town as its people are)
 const RARE = new Set(['Business_Female_01', 'Business_Female_03', 'Female_Adult_03', 'Female_Adult_11', 'Female_Adult_12', 'Business_Male_02', 'Male_Adult_04', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Child_02', 'Fire_Male_02']);
-const weightOf = (id) => (RARE.has(id) ? 0.1 : 1);
+const weightOf = (id) => (RARE.has(id) ? RARE_W : 1);
 const hash = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 // What the avatars wear (judged by eye from a picture of each one): LIGHT = short sleeves, a sleeveless top or shorts; WARM = a jacket, a
 // hoodie or a coat; the rest (a shirt or blouse with long sleeves, a jumper, a blazer, a suit) is fine in any weather. In the cold or in

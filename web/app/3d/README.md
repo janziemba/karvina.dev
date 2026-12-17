@@ -178,3 +178,8 @@ Předměty jsou čtyři instancované meshe (`this.carry`) a jedou na kostech: v
 krabice na `Spine1` před břichem, kabelka na `Spine` u boku, nákupní taška visí z ruky (kost `L Hand` nebo `R Hand`, směr paže z kostry), takže se houpe s rukou. Matice dvou sousedních snímků se prolíná jako shader. Jen blízké postavy (vysoké detaily, do 32 m) při chůzi, stání, běhu a venčení psa, ne při sezení, na kole, v deštníku nebo při telefonování.
 Ověřeno na snímcích (chůze zepředu, ze strany, zezadu): batohy na zádech, tašky v ruce, krabice před tělem. **Neověřeno / chybí:** u krabice se ruce nedrží a paže chodí kolem ní (animace pro nesení dvěma rukama v balíčku není), tašky jsou jednoduché kvádry v jedné barvě, daleké postavy nic nenosí, pád ragdollu věc nezahodí.
 Při tom jsem opravil svou vlastní chybu: první verze vložila volání do `ragDraw`, kde by při ragdollu spadlo na neexistující proměnné; je v `draw`.
+
+## 99 % obyvatel jsou běloši
+
+Majitel projektu chce, aby složení postav odpovídalo skutečnosti v Karviné (99 % bělochů). Avatary jiného vzhledu (z Rocketboxu: východoasijské, blízkovýchodní, černošské; seznam `RARE` v `humans.js`, 13 avatarů dospělých a dětí) měly váhu 0,1, tedy asi 5,5 % postav; nyní `RARE_W = 0,017`.
+Změřeno na 24 000 vylosovaných postavách (muži, ženy, chlapci, dívky po 6 000): **0,8 % z nich je jiného vzhledu** (muži 1,02 %, ženy 0,55 %, chlapci 1,63 % (jediný z dvou chlapeckých avatarů), dívky 0). Seznam `RARE` je soud podle vzhledu avatarů; hasiči (`Fire_Male_02`) mají vlastní fond a tohle se jich netýká.
