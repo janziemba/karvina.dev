@@ -770,6 +770,65 @@ index 601a671..a7ae466 100644
        sim.offence(p.crew === 'cop' ? 'cop' : 'person', 9, p.x, p.z);
      } else {
        if (h.kind === 'car') this.shotCar(h);
+diff --git a/js/humans.js b/js/humans.js
+index fc0c2a6..3ff7098 100644
+--- a/js/humans.js
++++ b/js/humans.js
+@@ -117,6 +117,12 @@ const ME = 'Male_Adult_06';
+ const RARE = new Set(['Business_Female_01', 'Business_Female_03', 'Female_Adult_03', 'Female_Adult_11', 'Female_Adult_12', 'Business_Male_02', 'Male_Adult_04', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Child_02', 'Fire_Male_02']);
+ const weightOf = (id) => (RARE.has(id) ? 0.1 : 1);
+ const hash = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
++// What the avatars wear (judged by eye from a picture of each one): LIGHT = short sleeves, a sleeveless top or shorts; WARM = a jacket, a
++// hoodie or a coat; the rest (a shirt or blouse with long sleeves, a jumper, a blazer, a suit) is fine in any weather. In the cold or in
++// snow nobody in LIGHT is chosen, in the heat nobody in WARM (setWeather); the crews and the children's pool without enough choice keep theirs.
++const LIGHT = new Set(['Male_Adult_01', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Female_Adult_03', 'Female_Adult_08', 'Female_Adult_12', 'Female_Adult_13', 'Female_Adult_17', 'Male_Child_02']);
++const WARM = new Set(['Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Female_Adult_04', 'Female_Adult_07', 'Female_Adult_09']);
++const dressOk = (id, wx) => wx === 0 ? !LIGHT.has(id) : wx === 2 ? !WARM.has(id) : true;      // wx: 0 cold or snow, 1 mild, 2 hot
+ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+ const _q3 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
+ 
+@@ -169,17 +175,31 @@ export class Humans {
+     this.byId[a.id] = A; this.av.push(A);
+   }
+   // the avatar of a person (fixed once chosen); null: none yet (still loading) or none for that kind of person
++  // the weather the people are dressed for: temp in °C, snow 0..1 (a little hysteresis, so that nobody flips about a threshold)
++  setWeather(temp, snow) {
++    const w = this.wx === undefined ? 1 : this.wx;
++    this.wx = snow > 0.15 || temp < (w === 0 ? 8 : 6) ? 0 : temp >= (w === 2 ? 20 : 22) ? 2 : 1;
++  }
++  // a figure that is no longer dressed for the weather is changed only where nobody sees it change: far from the camera (or the camera high up)
++  canSwap(p) { const c = this.cam; return !this.ragGet(p) && (!c || c.y > 150 || (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > 3025); }
+   avatarOf(p) {
+-    if (p.rbA !== undefined) return p.rbA ? this.byId[p.rbA] || null : null;
++    const wx = this.wx === undefined ? 1 : this.wx;
++    if (p.rbA !== undefined) {
++      if (!p.rbA) return null;
++      if (p.rbW === wx || dressOk(p.rbA, wx)) { p.rbW = wx; return this.byId[p.rbA] || null; }
++      if (!this.canSwap(p)) return this.byId[p.rbA] || null;       // (it keeps its clothes until it is out of sight)
++      p.rbA = undefined;                                           // dressed wrongly and out of sight: chosen again below
++    }
+     const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
+     let pool;
+     if (t.crew === 'cop') pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; else if (t.crew === 'fire') pool = POOLS.fire;
+     else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
+     if (!pool || !pool.length) return null;
++    if (!t.crew) { const ok = pool.filter((id) => dressOk(id, wx)); if (ok.length) pool = ok; }                    // (dressed for the weather)
+     let tw = 0; for (const id of pool) tw += weightOf(id);
+     let x = hash(p.i * 7 + (p.gen || 0)) * tw, k = 0; for (; k < pool.length - 1; k++) { x -= weightOf(pool[k]); if (x <= 0) break; }
+     const mate = p.buddy && p.buddy.rbA; if (mate && pool[k] === mate && pool.length > 1) { let j = k; do { j = (j + 1) % pool.length; } while (j !== k && RARE.has(pool[j])); k = j; }     // no twins walking together
+-    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; return this.byId[id];
++    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; p.rbW = wx; return this.byId[id];
+   }
+   begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } }
+   // ---- ragdolls (ragdoll.js), one per key (a person, the player)
+@@ -227,6 +247,7 @@ export class Humans {
+   // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
+   // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
+   draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb) {
++    this.cam = cam;
+     const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
+     const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
+     if (mode === 0 || mode === 7) { c = umb && C.umb ? C.umb : speed < 1.02 ? (C.slow || C.walk) : speed > 1.45 ? (C.fast || C.walk) : C.walk; t = step(c); }
 diff --git a/js/lampprops.js b/js/lampprops.js
 new file mode 100644
 index 0000000..8a2a578
@@ -815,7 +874,7 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..82d8bba 100644
+index 3b05a23..d4ff314 100644
 --- a/js/main.js
 +++ b/js/main.js
 @@ -25,12 +25,21 @@ const GradeShader = {
@@ -1126,7 +1185,7 @@ index 3b05a23..82d8bba 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,14 +877,18 @@ function loop(now) {
+@@ -814,17 +877,22 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -1147,7 +1206,11 @@ index 3b05a23..82d8bba 100644
      env.setWeather(curWeatherName, envFirst);
    }
    curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
-@@ -869,6 +936,7 @@ function loop(now) {
++  const clothTemp = rep && rep.temp !== null && rep.temp !== undefined ? rep.temp : curTemp;      // (what people wear: the real air temperature when the report has one, else the model)
+   if (plane && viewMode === 'plane') {
+     const K = controls.keys, tag = document.activeElement && document.activeElement.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA', on = (...c) => !typing && c.some((k) => K.has(k));
+     if (chute && chute.active) {
+@@ -869,6 +937,7 @@ function loop(now) {
      { const tu = (c) => c && traffic && traffic.sim.models[c.mi].tuned ? ':tuned' : '';
        touchUI.set(busy ? null : viewMode === 'game' ? (game && game.menu.hidden && ['foot', 'car', 'plane'].includes(game.state) ? 'game:' + game.state + (game.state === 'car' ? tu(game.car) : '') : null) : viewMode === 'walk' || viewMode === 'car' || viewMode === 'plane' ? viewMode + (viewMode === 'car' ? tu(driveCar) : '') : controls.mode === 'fly' ? 'fly' : null); }
    }
@@ -1155,7 +1218,7 @@ index 3b05a23..82d8bba 100644
    controls.update(dt);
    controls.focusPoint(focus);
    if (AERIAL) ortho.update(focus, camera.position.y);
-@@ -876,7 +944,7 @@ function loop(now) {
+@@ -876,7 +945,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -1164,7 +1227,7 @@ index 3b05a23..82d8bba 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -901,6 +969,7 @@ function loop(now) {
+@@ -901,6 +970,7 @@ function loop(now) {
        if (car.manual) { const tu = traffic.sim.models[car.mi].tuned; car.input.t = t; car.input.s = st; car.input.hb = K.has('Space') ? 1 : 0; car.input.nos = !!tu && (K.has('ShiftLeft') || K.has('ShiftRight')); if (K.has('KeyR')) traffic.sim.release(car); }
      }
    }
@@ -1172,7 +1235,17 @@ index 3b05a23..82d8bba 100644
    traffic.update(dt, focus, camera.position, { density: S.cars * q.cars * act.cars * weatherCars, speedFactor: 1 - 0.35 * U.uSnow.value - 0.1 * w.rain, time: U.uTime.value, moto: curTemp > 7 && U.uSnow.value < 0.05 && w.rain < 0.6, noBus: liveOn, walker: (viewMode === 'walk' || (viewMode === 'game' && game && game.state === 'foot')) && controls.walk.show ? controls.walk : null });
    // the nitro: flames out of the tuned cars' tailpipes, its roar, and the view widening as the car shoots forward
    { const mine = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null, on = !!(mine && mine.live && mine.nos);
-@@ -995,6 +1064,8 @@ function loop(now) {
+@@ -953,7 +1023,8 @@ function loop(now) {
+   const jumper = chute && chute.active;
+   if (jumper) { const W = controls.walk; W.x = chute.x; W.z = chute.z; W.y = chute.y; W.yaw = chute.yaw; W.v = 0; W.run = false; W.show = true; W.pose = undefined; W.tilt = 0; W.swim = false; W.fall = chute.phase === 'free' ? 1.3 : 0; }
+   else controls.walk.fall = 0;
+-  peds.update(dt, focus, camera.position, { density: S.peds * q.peds * act.people * pplWeather, temp: curTemp, rain: w.rain, snow: U.uSnow.value, night: env.info.nightF, time: U.uTime.value, hours: L.hours, wday, month: L.month, busy: act.people, me: jumper || viewMode === 'walk' || (viewMode === 'game' && game && (game.state === 'foot' || game.state === 'para')) ? controls.walk : null });
++  if (humans) humans.setWeather(clothTemp, Math.max(U.uSnow.value, w.snow));
++  peds.update(dt, focus, camera.position, { density: S.peds * q.peds * act.people * pplWeather, temp: clothTemp, rain: w.rain, snow: U.uSnow.value, night: env.info.nightF, time: U.uTime.value, hours: L.hours, wday, month: L.month, busy: act.people, me: jumper || viewMode === 'walk' || (viewMode === 'game' && game && (game.state === 'foot' || game.state === 'para')) ? controls.walk : null });
+   if (waterlife) waterlife.update(dt, camera.position, { nightF: env.info.nightF });
+   if (wildlife) wildlife.update(dt, camera.position, { nightF: env.info.nightF, rain: w.rain, month: L.month });
+   if (traffic) sirens.update(dt, traffic.sim.cars, (c) => traffic.sim.models[c.mi].id, camera, !S.paused);
+@@ -995,6 +1066,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -1181,7 +1254,7 @@ index 3b05a23..82d8bba 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1088,7 @@ function loop(now) {
+@@ -1017,7 +1090,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);
@@ -1231,15 +1304,15 @@ index f8b4255..216c393 100644
        this.xp[k].set(p.x - vx * dt, p.y - vy * dt, p.z - vz * dt);
 diff --git a/js/realweather.js b/js/realweather.js
 new file mode 100644
-index 0000000..53fb50b
+index 0000000..5799377
 --- /dev/null
 +++ b/js/realweather.js
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,48 @@
 +// What the real weather in Karviná says about snow (Open-Meteo, asked from the browser like the /pocasi page does:
 +// no key, CORS open). The map shows snow only when this report has it: snow falling (a snow weather code or snowfall in the
 +// hour) and snow lying (the model's snow depth). Nothing is guessed from the season: no answer yet, a failed request, data
 +// older than STALE_MS or a simulated time outside the report (2 days back, 7 ahead) all mean "no snow".
-+const URL = 'https://api.open-meteo.com/v1/forecast?latitude=49.854&longitude=18.543&hourly=snowfall,snow_depth,weather_code'
++const URL = 'https://api.open-meteo.com/v1/forecast?latitude=49.854&longitude=18.543&hourly=snowfall,snow_depth,weather_code,temperature_2m'
 +  + '&past_days=2&forecast_days=7&timeformat=unixtime&timezone=Europe%2FPrague';
 +const SNOW_CODES = new Set([71, 73, 75, 77, 85, 86]);    // WMO: snow fall slight/moderate/heavy, snow grains, snow showers slight/heavy
 +const HEAVY_CODES = new Set([75, 86]);
@@ -1247,7 +1320,7 @@ index 0000000..53fb50b
 +const REFRESH_MS = 20 * 60e3;
 +
 +export class RealWeather {
-+  constructor() { this.ok = false; this.t0 = 0; this.step = 3600e3; this.fall = []; this.depth = []; this.code = []; this.loadedAt = 0; this.error = null; this.hooks = []; }
++  constructor() { this.ok = false; this.t0 = 0; this.step = 3600e3; this.fall = []; this.depth = []; this.code = []; this.temp = []; this.loadedAt = 0; this.error = null; this.hooks = []; }
 +  // one request; a failure keeps the last good answer (it goes stale by itself)
 +  async load() {
 +    try {
@@ -1256,14 +1329,14 @@ index 0000000..53fb50b
 +      const j = await r.json(), h = j && j.hourly;
 +      if (!h || !Array.isArray(h.time) || h.time.length < 24 || !Array.isArray(h.snowfall) || !Array.isArray(h.snow_depth) || !Array.isArray(h.weather_code)) throw new Error('unexpected answer');
 +      this.t0 = h.time[0] * 1000; this.step = (h.time[1] - h.time[0]) * 1000 || 3600e3;
-+      this.fall = h.snowfall; this.depth = h.snow_depth; this.code = h.weather_code;
++      this.fall = h.snowfall; this.depth = h.snow_depth; this.code = h.weather_code; this.temp = Array.isArray(h.temperature_2m) ? h.temperature_2m : [];
 +      this.loadedAt = Date.now(); this.ok = true; this.error = null;
 +    } catch (e) { this.error = String(e && e.message || e); }
 +    for (const f of this.hooks) f(this);
 +    return this.ok;
 +  }
 +  start() { this.load(); setInterval(() => this.load(), REFRESH_MS); }
-+  // the report for a simulated moment: { weather: null | 'snow' | 'blizzard', cover: 0..1 }, or null when there is no report for it
++  // the report for a simulated moment: { weather: null | 'snow' | 'blizzard', cover: 0..1, temp }, or null when there is no report for it
 +  at(utcMs) {
 +    if (!this.ok || Date.now() - this.loadedAt > STALE_MS) return null;
 +    const i = Math.round((utcMs - this.t0) / this.step);
@@ -1273,7 +1346,8 @@ index 0000000..53fb50b
 +    if (SNOW_CODES.has(code) || fall > 0) weather = HEAVY_CODES.has(code) || fall >= 1.5 ? 'blizzard' : 'snow';   // fall: cm in the hour
 +    // lying snow: a thin patchy layer from half a centimetre, closed from about 14 cm
 +    const cover = depth >= 0.005 ? Math.min(1, 0.3 + depth * 5) : 0;
-+    return { weather, cover };
++    const t = this.temp[i];
++    return { weather, cover, temp: Number.isFinite(t) ? t : null };      // temp: the air temperature (°C) of that hour, null when the report has none
 +  }
 +  // for the settings panel
 +  describe(utcMs) {

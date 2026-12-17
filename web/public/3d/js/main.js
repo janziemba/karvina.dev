@@ -892,6 +892,7 @@ function loop(now) {
     env.setWeather(curWeatherName, envFirst);
   }
   curTemp = temperatureAt(L.month, L.day, L.hours, curWeatherName);
+  const clothTemp = rep && rep.temp !== null && rep.temp !== undefined ? rep.temp : curTemp;      // (what people wear: the real air temperature when the report has one, else the model)
   if (plane && viewMode === 'plane') {
     const K = controls.keys, tag = document.activeElement && document.activeElement.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA', on = (...c) => !typing && c.some((k) => K.has(k));
     if (chute && chute.active) {
@@ -1022,7 +1023,8 @@ function loop(now) {
   const jumper = chute && chute.active;
   if (jumper) { const W = controls.walk; W.x = chute.x; W.z = chute.z; W.y = chute.y; W.yaw = chute.yaw; W.v = 0; W.run = false; W.show = true; W.pose = undefined; W.tilt = 0; W.swim = false; W.fall = chute.phase === 'free' ? 1.3 : 0; }
   else controls.walk.fall = 0;
-  peds.update(dt, focus, camera.position, { density: S.peds * q.peds * act.people * pplWeather, temp: curTemp, rain: w.rain, snow: U.uSnow.value, night: env.info.nightF, time: U.uTime.value, hours: L.hours, wday, month: L.month, busy: act.people, me: jumper || viewMode === 'walk' || (viewMode === 'game' && game && (game.state === 'foot' || game.state === 'para')) ? controls.walk : null });
+  if (humans) humans.setWeather(clothTemp, Math.max(U.uSnow.value, w.snow));
+  peds.update(dt, focus, camera.position, { density: S.peds * q.peds * act.people * pplWeather, temp: clothTemp, rain: w.rain, snow: U.uSnow.value, night: env.info.nightF, time: U.uTime.value, hours: L.hours, wday, month: L.month, busy: act.people, me: jumper || viewMode === 'walk' || (viewMode === 'game' && game && (game.state === 'foot' || game.state === 'para')) ? controls.walk : null });
   if (waterlife) waterlife.update(dt, camera.position, { nightF: env.info.nightF });
   if (wildlife) wildlife.update(dt, camera.position, { nightF: env.info.nightF, rain: w.rain, month: L.month });
   if (traffic) sirens.update(dt, traffic.sim.cars, (c) => traffic.sim.models[c.mi].id, camera, !S.paused);

@@ -117,6 +117,12 @@ const ME = 'Male_Adult_06';
 const RARE = new Set(['Business_Female_01', 'Business_Female_03', 'Female_Adult_03', 'Female_Adult_11', 'Female_Adult_12', 'Business_Male_02', 'Male_Adult_04', 'Male_Adult_09', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Child_02', 'Fire_Male_02']);
 const weightOf = (id) => (RARE.has(id) ? 0.1 : 1);
 const hash = (i) => { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+// What the avatars wear (judged by eye from a picture of each one): LIGHT = short sleeves, a sleeveless top or shorts; WARM = a jacket, a
+// hoodie or a coat; the rest (a shirt or blouse with long sleeves, a jumper, a blazer, a suit) is fine in any weather. In the cold or in
+// snow nobody in LIGHT is chosen, in the heat nobody in WARM (setWeather); the crews and the children's pool without enough choice keep theirs.
+const LIGHT = new Set(['Male_Adult_01', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Female_Adult_03', 'Female_Adult_08', 'Female_Adult_12', 'Female_Adult_13', 'Female_Adult_17', 'Male_Child_02']);
+const WARM = new Set(['Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_10', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Female_Adult_04', 'Female_Adult_07', 'Female_Adult_09']);
+const dressOk = (id, wx) => wx === 0 ? !LIGHT.has(id) : wx === 2 ? !WARM.has(id) : true;      // wx: 0 cold or snow, 1 mild, 2 hot
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
 const _q3 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
 
@@ -169,17 +175,31 @@ export class Humans {
     this.byId[a.id] = A; this.av.push(A);
   }
   // the avatar of a person (fixed once chosen); null: none yet (still loading) or none for that kind of person
+  // the weather the people are dressed for: temp in °C, snow 0..1 (a little hysteresis, so that nobody flips about a threshold)
+  setWeather(temp, snow) {
+    const w = this.wx === undefined ? 1 : this.wx;
+    this.wx = snow > 0.15 || temp < (w === 0 ? 8 : 6) ? 0 : temp >= (w === 2 ? 20 : 22) ? 2 : 1;
+  }
+  // a figure that is no longer dressed for the weather is changed only where nobody sees it change: far from the camera (or the camera high up)
+  canSwap(p) { const c = this.cam; return !this.ragGet(p) && (!c || c.y > 150 || (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > 3025); }
   avatarOf(p) {
-    if (p.rbA !== undefined) return p.rbA ? this.byId[p.rbA] || null : null;
+    const wx = this.wx === undefined ? 1 : this.wx;
+    if (p.rbA !== undefined) {
+      if (!p.rbA) return null;
+      if (p.rbW === wx || dressOk(p.rbA, wx)) { p.rbW = wx; return this.byId[p.rbA] || null; }
+      if (!this.canSwap(p)) return this.byId[p.rbA] || null;       // (it keeps its clothes until it is out of sight)
+      p.rbA = undefined;                                           // dressed wrongly and out of sight: chosen again below
+    }
     const t = p.t, sex = (t.opt && t.opt.sex) || 'm';
     let pool;
     if (t.crew === 'cop') pool = sex === 'f' && POOLS.copf.length ? POOLS.copf : POOLS.copm; else if (t.crew === 'fire') pool = POOLS.fire;
     else if (t.kid) pool = sex === 'f' ? POOLS.fk : POOLS.mk; else pool = POOLS[sex];
     if (!pool || !pool.length) return null;
+    if (!t.crew) { const ok = pool.filter((id) => dressOk(id, wx)); if (ok.length) pool = ok; }                    // (dressed for the weather)
     let tw = 0; for (const id of pool) tw += weightOf(id);
     let x = hash(p.i * 7 + (p.gen || 0)) * tw, k = 0; for (; k < pool.length - 1; k++) { x -= weightOf(pool[k]); if (x <= 0) break; }
     const mate = p.buddy && p.buddy.rbA; if (mate && pool[k] === mate && pool.length > 1) { let j = k; do { j = (j + 1) % pool.length; } while (j !== k && RARE.has(pool[j])); k = j; }     // no twins walking together
-    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; return this.byId[id];
+    const id = pool[k]; if (!this.byId[id]) return null; p.rbA = id; p.rbW = wx; return this.byId[id];
   }
   begin() { for (const A of this.av) { A.nh = 0; A.nl = 0; A.ragDirty = false; } }
   // ---- ragdolls (ragdoll.js), one per key (a person, the player)
@@ -227,6 +247,7 @@ export class Humans {
   // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
   // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
   draw(A, cam, x, y, z, yaw, h, mode, dist, speed, seed, talk, umb) {
+    this.cam = cam;
     const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
     const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
     if (mode === 0 || mode === 7) { c = umb && C.umb ? C.umb : speed < 1.02 ? (C.slow || C.walk) : speed > 1.45 ? (C.fast || C.walk) : C.walk; t = step(c); }

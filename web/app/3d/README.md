@@ -162,3 +162,11 @@ Po načtení stránka místo dřívějšího přeletu ukáže **úvodní menu** 
 - **Nastavení** otevře stávající panel (počasí, provoz, čas, kvalita…) nad menu; tlačítko ☰ vlevo nahoře vrací z mapy i ze hry do menu. `?mode=map` nebo `?mode=game` v adrese menu přeskočí.
 - Ostatní pohledy (let, chůze, auto, letadlo, vlak, ptáci) zůstaly, jen jsou v panelu pod rozbalovátkem „Další pohledy“ a na klávesách 1–6.
 Ověřeno bezhlavým prohlížečem: start, Nastavení, Mapa (cíl 0/0, 430 m, sever nahoře), zpět, Hra (menu hry, pin 0/0), zpět; bez chyb. **Neověřeno** na dotykovém zařízení (tlačítka jsou velká, rozložení se pod 560 px zalomí do jednoho sloupce) a pravé tlačítko myši na Macu (Ctrl + tažení).
+
+## Lidé oblečení podle počasí
+
+Blízké postavy jsou avatary z Rocketboxu (`humans.js`) s oblečením napevno; ve sněhu chodili v tričku, v horku v bundě. Z obrázku každého z 38 avatarů jsem je roztřídil (`LIGHT`, `WARM` v `humans.js`): **lehké** (krátký rukáv, bez rukávů, kraťasy; 10: Male_Adult_01, 09, 11, 16, Female_Adult_03, 08, 12, 13, 17, Male_Child_02),
+**teplé** (bunda, mikina, kabát; 12: Male_Adult_03, 04, 05, 07, 10, 12, 17, 18, 20, Female_Adult_04, 07, 09), zbytek (dlouhý rukáv, košile, svetr, sako, oblek) je dobrý za každého počasí.
+`humans.setWeather(teplota, sníh)` (voláno z hlavní smyčky) určí třídu: **zima** při sněhu nebo pod 6 °C (zpět nad 8 °C), **horko** od 22 °C (zpět pod 20 °C), jinak mírné. Při zimě se nevybere nikdo z lehkých, v horku nikdo z teplých; posádky (hasiči, policie) a malé fondy se nemění.
+**Teplota je skutečná:** `realweather.js` si teď bere i `temperature_2m` z Open-Meteo a oblékání (avatary i proceduralní postavy, `temp` do `peds.update`) jede podle ní, bez hlášení podle modelu. Postava, která už není oblečená pro počasí, se **převlékne, až je od kamery dál než 55 m** (nebo kamera nad 150 m), aby se nepřevlékala před očima; blízká si oblečení nechá.
+Změřeno na 1 600 postavách: mráz (−3 °C) a sníh: 0 lehkých; horko (27 °C): 0 teplých; mírně: použito všech 38 avatarů. **Neověřeno:** jak vypadá přechod v živé scéně (pop na hranici 55 m), třídění je od oka (košile s dlouhým rukávem v horku jsou dovoleny), děti mají jen 3 avatary (v zimě 1 chlapec a 1 dívka).
