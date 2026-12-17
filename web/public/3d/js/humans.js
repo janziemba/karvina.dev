@@ -83,41 +83,65 @@ const SKIN_MAT = /* glsl */`
   if (iAnim.z > 0.002) hSK = hSK * (1. - iAnim.z) + hSkin(int(iAnim.y + 0.5)) * iAnim.z;
   #endif
 `;
-function humanMaterial(map, normalMap, bones, lo, rag, F) {
+// POLICIE on the back of the Czech State Police: white letters out of a canvas, laid on the torso by the shader (humanMaterial)
+let _policeTex = null;
+function policeTex() {
+  if (_policeTex) return _policeTex;
+  const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 86px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; g.fillText('POLICIE', 192, 52, 372);
+  _policeTex = new THREE.CanvasTexture(c); _policeTex.colorSpace = THREE.NoColorSpace; _policeTex.minFilter = THREE.LinearMipmapLinearFilter; _policeTex.generateMipmaps = true; _policeTex.anisotropy = 4;
+  return _policeTex;
+}
+function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1) {
   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.85, metalness: 0, alphaTest: 0.42, side: THREE.DoubleSide });
   m.normalScale.set(1, -1);
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
+    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F }; sh.uniforms.uTxt = { value: policeTex() }; sh.uniforms.uHH = { value: hh }; sh.uniforms.uHairOn = { value: hairOn };
     if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
-    sh.vertexShader = 'varying float vHStyle; varying vec3 vHP;\n' + SKIN_PARS + sh.vertexShader
+    sh.vertexShader = 'varying float vHStyle; varying vec3 vHP; uniform float uHH;\n' + SKIN_PARS + sh.vertexShader
       .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w; vHP = position;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
-      .replace('#include <begin_vertex>', 'vec3 transformed = (hSK * vec4(position, 1.)).xyz;');
+      .replace('#include <begin_vertex>', `
+        // a face of its own for each person (the fraction of iAnim.w is a seed): the head is wider or narrower, taller or shorter, deeper or flatter, by a few per cent
+        float hsd = fract(iAnim.w) / 0.45, hs1 = fract(hsd * 7.31 + 0.13), hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
+        float hk = smoothstep(0.835 * uHH, 0.875 * uHH, position.y);
+        vec3 hcen = vec3(0., 0.925 * uHH, 0.02), hsc = vec3(1. + (hs1 - 0.5) * 0.16, 1. + (hs2 - 0.5) * 0.10, 1. + (hs3 - 0.5) * 0.10);
+        vec3 transformed = (hSK * vec4(mix(position, hcen + (position - hcen) * hsc, hk), 1.)).xyz;`);
     // the specular level (normal map alpha) makes skin and fabric a little glossier than the rough cloth
     // uniform styles (iAnim.w, set per figure), worked out from the blue cloth of the police figure and from where on the body the point is (vHP: its
     // position in the bind pose, in metres; this avatar is 1.81 m tall, the waist is at 1.0, the shoulders at 1.45, the cap starts at 1.69):
     //   1 the patrol of the Czech police: nearly black navy with a black load-bearing vest;  2 the traffic police: a lime high-visibility jacket with silver
-    //   bands, dark trousers and a white cap;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
+    //   bands, dark trousers and the dark cap; both of the State Police carry POLICIE across the back;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
     // Skin is red-orange, so it is left as it is.
-    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP; uniform sampler2D uTxt; uniform float uHH, uHairOn;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       #ifdef USE_MAP
-      if (vHStyle > 0.5) {
-        float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
-        float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
+      float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      float stl = floor(vHStyle), hsd = fract(vHStyle) / 0.45, hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
+      // the skin a little lighter or darker, and the hair of the colour that is this person's (the hair of uniformed crews is under their caps and left alone)
+      float skin = step(diffuseColor.g + 0.015, diffuseColor.r) * step(diffuseColor.b + 0.01, diffuseColor.g) * smoothstep(0.16, 0.28, satc) * smoothstep(0.2, 0.34, lumc);
+      diffuseColor.rgb *= mix(vec3(1.), vec3(1. + (hs2 - 0.5) * 0.26, 1. + (hs2 - 0.5) * 0.18, 1. + (hs2 - 0.5) * 0.1), skin);
+      float hairM = uHairOn * step(0.86 * uHH, vHP.y) * (1. - smoothstep(0.2, 0.32, lumc)) * smoothstep(0.045, 0.1, lumc) * (1. - cloth) * (1. - skin);
+      vec3 hcol = hs3 < 0.12 ? vec3(0.06, 0.055, 0.05) : hs3 < 0.42 ? vec3(0.24, 0.14, 0.08) : hs3 < 0.7 ? vec3(0.36, 0.22, 0.11) : hs3 < 0.85 ? vec3(0.52, 0.37, 0.2) : hs3 < 0.95 ? vec3(0.8, 0.62, 0.34) : hs3 < 0.985 ? vec3(0.66, 0.24, 0.09) : vec3(0.55);
+      diffuseColor.rgb = mix(diffuseColor.rgb, hcol * (0.4 + 2. * lumc), hairM * 0.9 * step(0.001, fract(vHStyle)));
+      if (stl > 0.5) {
         float yy = vHP.y, ax = abs(vHP.x), top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
         float torso = body * step(yy, 1.47) * (1. - smoothstep(0.17, 0.21, ax));              // (not the arms: in the bind pose they hang out to the sides)
         float chestBand = step(1.26, yy) * step(yy, 1.305) + step(1.07, yy) * step(yy, 1.115);
+        // POLICIE across the back, between the shoulder blades (the State Police: styles 1 and 2; the municipal police have no such line here)
+        float backText = cloth * step(vHP.z, 0.) * step(ax, 0.165) * step(1.31, yy) * step(yy, 1.415) * step(stl, 2.5) * texture2D(uTxt, vec2(0.5 - vHP.x / 0.33, (yy - 1.31) / 0.105)).a;
         vec3 navy = vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), lime = vec3(0.5, 0.68, 0.02) * (0.55 + 1.5 * lumc), silver = vec3(0.5, 0.52, 0.53);
-        if (vHStyle < 1.5) {
+        if (stl < 1.5) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.022, 0.04) * (0.7 + 2.2 * lumc), cloth);
           float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.007, 0.008, 0.01) * (1. + 2. * pouch), cloth * torso);
-        } else if (vHStyle < 2.5) {
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.8, 0.75), backText);
+        } else if (stl < 2.5) {
           float sleeve = body * step(0.21, ax) * (step(0.29, ax) * step(ax, 0.325) + step(0.5, ax) * step(ax, 0.535));
           vec3 jacket = mix(lime, silver, max(chestBand * step(ax, 0.2), sleeve));
           diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
           diffuseColor.rgb = mix(diffuseColor.rgb, jacket, cloth * body);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.6), cloth * cap);
-        } else if (vHStyle > 2.5 && vHStyle < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.018, 0.045), backText);
+        } else if (stl > 2.5 && stl < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
         else {
           float vband = step(0.05, ax) * step(ax, 0.095) * step(1.13, yy) * step(yy, 1.45);
           vec3 vest = mix(lime, silver, max(chestBand, vband));
@@ -127,7 +151,7 @@ function humanMaterial(map, normalMap, bones, lo, rag, F) {
       }
       #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
   };
-  m.customProgramCacheKey = () => 'human3' + (lo ? 'lo' : 'hi');
+  m.customProgramCacheKey = () => 'human5' + (lo ? 'lo' : 'hi');
   return m;
 }
 function humanDepth(map, bones, rag, F) {
@@ -224,7 +248,7 @@ export class Humans {
     };
     const mk = (lvl, n) => {
       const g = geo(lvl), ia = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iAnim', ia);
-      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F, a.height, a.kind === 'copm' || a.kind === 'copf' || a.kind === 'fire' ? 0 : 1), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.customDepthMaterial = humanDepth(ctex, bones, rag, F); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.renderOrder = this.order; mesh.count = 0; mesh.visible = false; this.group.add(mesh); return mesh;
     };
     // room for as many of this one as can be about at once (the children share a few avatars: a school yard is full of them);
@@ -310,7 +334,7 @@ export class Humans {
     const near = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (c.y - cam.y) ** 2 < this.nearR2 && A.nh < A.capHi;
     const mesh = near ? A.hi : A.lo, i = near ? A.nh : A.nl; if (!near && i >= A.capLo) return false;
     _m.makeTranslation(r.ax, 0, r.az); mesh.setMatrixAt(i, _m);
-    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, (key && key.rbS) || 0], i * 4);
+    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, ((key && key.rbS) || 0) + 0.45 * hash(((key && key.i) || 0) * 3 + 11)], i * 4);
     if (near) A.nh++; else A.nl++;
     return true;
   }
@@ -350,7 +374,7 @@ export class Humans {
     const f = (t - Math.floor(t)) * c.n, fa = Math.floor(f) % c.n, fb = (fa + 1) % c.n, s = h / A.height;
     this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
     _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
-    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style], i * 4);
+    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style + 0.45 * hash(seed * 3 + 11)], i * 4);
     if (CARRY_MODES.has(mode) && !umb && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
     if (near) A.nh++; else A.nl++;
     return true;
