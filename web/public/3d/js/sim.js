@@ -43,10 +43,10 @@ export function estateZones(B, inside, gDrive, max = 420) {
   return out;
 }
 // What stands in the street for the car the viewer drives. Trees (trunks) stop it like a wall: treeGrid packs them into 8-m
-// cells as x, z pairs. Signs, traffic lights and bins fall over or are shoved: Props holds them as objects
+// cells as x, z pairs. Bushes (kind 2, half of them taller than 3.5 m) are not in it: a car drives through a bush. Signs, traffic lights and bins fall over or are shoved: Props holds them as objects
 // { x, z, r, m, down, fall(dir, v) } (furniture.js makes them).
 export function treeGrid(T) {
-  const g = new Map(); for (let i = 0; i < T.length; i += 4) { if (T[i + 2] < 35) continue; const x = T[i] / 10, z = T[i + 1] / 10, k = Math.floor(x / 8) * 8192 + Math.floor(z / 8); let l = g.get(k); if (!l) g.set(k, l = []); l.push(x, z); }
+  const g = new Map(); for (let i = 0; i < T.length; i += 4) { if (T[i + 2] < 35 || T[i + 3] === 2) continue; const x = T[i] / 10, z = T[i + 1] / 10, k = Math.floor(x / 8) * 8192 + Math.floor(z / 8); let l = g.get(k); if (!l) g.set(k, l = []); l.push(x, z); }
   return g;
 }
 export class Props {

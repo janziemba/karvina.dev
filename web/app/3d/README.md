@@ -146,3 +146,8 @@ Pomalý náraz auto zastaví (panel „drží“), tvrdší panel **povalí ve s
 Protože je panelů 26 080 (74 000 kruhů), vzniknou jejich objekty líně: jen v okolí (buňky 48 m) auta, které hráč řídí (pohled Jízda autem nebo hra v autě); auta provozu plot nerozbijí.
 Měřeno bezhlavým krokováním simulace na 20 rovných volných místech pro každou kombinaci (auto 9–14 m před plotem, plyn držen): **laťkový** (2 a 9 m/s) a **zábradlí** (6 m/s): 100 % se rozbije a auto projede; **síť**: při 3 m/s 100 % drží (auto zastaví), při 7 a 11 m/s se 100 % rozbije (projede 80–90 %, ostatním dojde rozjezd); **klec**: při 4 m/s drží, při 12 m/s se rozbije; **zeď** při 10 m/s drží v 95 % jízd. (První sady testů dávaly nesmysly kvůli tomu, jak jsem v testu autu nastavoval polohu a výšku; vliv poznat podle toho, že auto za 1 krok „přeskočilo“ zeď nebo ujelo 2 m.)
 **Neověřeno / chybí:** pohled na povalený plot (snímky z headless prohlížeče se nepřiblížily; kontroluje se jen matice panelu: ležící `upright` 0,05), pád dalších panelů vedle (každý se láme zvlášť), chodci plot nepoznají, rozbitý plot zůstane rozbitý do znovunačtení stránky, zvuk je jen náraz.
+
+## Auto projede keřem
+
+`treeGrid` v `sim.js` bral jako překážku (kmen, poloměr 0,32 m) každý strom nad 3,5 m, **i keř** (typ 2 v `nature.json`): z 7 773 keřů jich je 5 187 vyšších než 3,5 m (medián 3,7 m), takže auto v keři uvízlo jako ve stromě. Keře se z mřížky vynechají. Změřeno krokováním (auto 8 m/s, 8 m před překážkou, ze 4 směrů): **keře** auto propustí (17 z 19 jízd přes keř; 2 jízdy na jednom místě se zastavily dřív, než k němu dojely, příčina nezjišťována),
+**stromy** ho zastaví (19 z 19 jízd, u kmene, rychlost 0). Jízda keřem nic nezpomalí ani nepoškodí (ani nemění zvuk).
