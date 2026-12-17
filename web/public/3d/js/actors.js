@@ -436,6 +436,7 @@ export class People {
     const fin = (mesh, k) => { mesh.count = k; mesh.visible = k > 0; if (k) { mesh.instanceMatrix.needsUpdate = true; for (const [a] of P_ATTR) mesh.geometry.attributes[a].needsUpdate = true; } };
     { const w = opts.me, me = this.me;                                  // the viewer on foot
       if (w && w.show) {
+        const wy = (w.y || 0) + (w.roof || 0);                          // (height above the ground: a jump, a swim, a roof)
         if (!me.col) { sim.dress(me, { temp: 14 }); const c = me.col; c.top = '#b3372c'; c.bot = '#2a3142'; c.hair = '#3a2a1e'; c.skin = 0.12; c.shoe = 0.2; c.topC = srgb(c.top); c.botC = srgb(c.bot); c.hairC = srgb(c.hair); c.accC = srgb(c.acc); me.flags = (me.flags | 3) & ~(7 * 32); }
         const run = w.run && w.v > 2.2, still = w.v < 0.15; me.ph += (w.swim ? Math.max(1.2, w.v) * 0.7 : w.v) * dt * (run ? 3.1 : 4.5);
         // the game (gta.js) may set a pose of its own: sitting, lying, swimming, a punch, a jump
@@ -446,7 +447,7 @@ export class People {
         if (RA) {
           let r = H.ragGet('me');
           if (!r) {
-            const kv = w.koV || [0, 0], sp = Math.hypot(kv[0], kv[1]), ax = w.x, az = w.z, y0 = w.y || 0, g0 = TH(ax, az), inside = this.sim.shared.inside;
+            const kv = w.koV || [0, 0], sp = Math.hypot(kv[0], kv[1]), ax = w.x, az = w.z, y0 = wy, g0 = TH(ax, az), inside = this.sim.shared.inside;
             r = H.ragStart('me', RA, this.meRow ?? (RA.clips.idle ? RA.clips.idle.row : 0), ax, y0, az, w.yaw, 1.8, new THREE.Vector3(kv[0], 0, kv[1]), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: sp > 4.5 ? 'car' : 'push', spin: Math.min(3, sp * 0.25) });
           }
           if (r) {
@@ -460,27 +461,27 @@ export class People {
         // lying down or getting up (gta.js: w.lieK 0..1): its standing frame, the body laid down by hand (moves.js)
         const LA = H && w.lieK !== undefined && !ragged && !w.swim ? H.byId[HUMAN_ME] : null;
         if (LA) {
-          const row = LA.clips.idle ? LA.clips.idle.row : 0, gy = w.y || 0;
+          const row = LA.clips.idle ? LA.clips.idle.row : 0, gy = wy;
           if (H.poseDraw('me-l', LA, row, w.x, gy, w.z, w.yaw, 1.8, (rd) => lieDown(rd, w.yaw, w.lieK, gy), cam)) ragged = true;
         } else if (H && H.ragGet('me-l')) H.ragEnd('me-l');
         // a punch, a kick or the pistol held out (gta.js: w.act): the clip frame the figure would show, its arms (or a leg)
         // then moved by hand (moves.js); the pistol in the hand
         const PA = H && w.act && !ragged && !w.swim && !w.tilt ? H.byId[HUMAN_ME] : null; let gunAt = null;
         if (PA) {
-          const row = H.rowOf(PA, cam, w.x, w.y || 0, w.z, w.yaw, 1.8, w.act.still ? 1 : mode, me.ph / (run ? 3.1 : 4.5), w.v || 1.3, 1), yw = w.act.yaw ?? w.yaw;
-          if (row >= 0 && H.poseDraw('me-a', PA, row, w.x, w.y || 0, w.z, yw, 1.8, (rd) => { const o = w.act.fn(rd, yw); if (o && o.hand) gunAt = o; }, cam)) ragged = true;
+          const row = H.rowOf(PA, cam, w.x, wy, w.z, w.yaw, 1.8, w.act.still ? 1 : mode, me.ph / (run ? 3.1 : 4.5), w.v || 1.3, 1), yw = w.act.yaw ?? w.yaw;
+          if (row >= 0 && H.poseDraw('me-a', PA, row, w.x, wy, w.z, yw, 1.8, (rd) => { const o = w.act.fn(rd, yw); if (o && o.hand) gunAt = o; }, cam)) ragged = true;
         } else if (H && H.ragGet('me-a')) H.ragEnd('me-a');
         this.gunDraw(gunAt && w.gun ? gunAt : null, w.x, w.z);
         // the avatar in every pose of the game: sitting (its sitting clip; on the ground lower), a jump (running, in the air),
         // swimming (running, laid face down at the surface); lying and knocked down are its ragdoll above
-        let hm = mode, hy = w.y || 0, ht = w.fall || 0;
+        let hm = mode, hy = wy, ht = w.fall || 0;
         if (w.pose === 4) { hm = 4; hy = w.sitGround ? -0.42 : 0; } else if (w.pose === 2) hm = 2; else if (w.pose !== undefined) hm = 1;
-        if (w.swim) { hm = 2; ht = 1.42; hy = (w.y || 0) + 0.14; }
+        if (w.swim) { hm = 2; ht = 1.42; hy = wy + 0.14; }
         const MA = H ? H.byId[HUMAN_ME] : null;
         if (ragged) fin(this.meMesh, 0);
         else if (MA && (H.tiltNext = ht, H.draw(MA, cam, w.x, hy, w.z, w.yaw, 1.8, hm, me.ph / (run || w.swim ? 3.1 : 4.5), w.swim ? 1.2 : w.v || 1.3, 1, false))) { this.meRow = H.lastRow; fin(this.meMesh, 0); }
-        else this.write(this.meMesh, 0, w.x, w.y || 0, w.z, w.yaw, 1, me.ph, mode, me.flags, amp, me.col, undefined, w.tilt || 0);
-        if (nu < 400 && !w.swim && !(w.y > 0.3)) { m4.compose(v3.set(w.x, 0.05, w.z), q.identity(), s3.set(0.42, 1, 0.42)); this.under.setMatrixAt(nu++, m4); }
+        else this.write(this.meMesh, 0, w.x, wy, w.z, w.yaw, 1, me.ph, mode, me.flags, amp, me.col, undefined, w.tilt || 0);
+        if (nu < 400 && !w.swim && !(wy > 0.3)) { m4.compose(v3.set(w.x, 0.05, w.z), q.identity(), s3.set(0.42, 1, 0.42)); this.under.setMatrixAt(nu++, m4); }
         if (!ragged && (!MA || this.meMesh.count !== 0)) fin(this.meMesh, MA ? 0 : 1);
       } else { fin(this.meMesh, 0); if (H && H.ragGet('me')) H.ragEnd('me'); if (H && H.ragGet('me-a')) H.ragEnd('me-a'); if (H && H.ragGet('me-l')) H.ragEnd('me-l'); this.gunDraw(null); } }
     if (H) H.end();

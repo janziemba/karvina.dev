@@ -9,7 +9,7 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
 export class Controls {
   constructor(camera, dom, heightAt) {
-    this.camera = camera; this.dom = dom; this.heightAt = heightAt || (() => 0);
+    this.camera = camera; this.dom = dom; this.heightAt = heightAt || (() => 0); this.supportAt = this.heightAt;      // supportAt: the surface of a roof under a point (main.js sets the real roofs); heightAt: the top of a building, a wall to anyone on the ground
     this.mode = 'fly';
     this.yaw = 0; this.pitch = -0.35;
     this.keys = new Set();
@@ -20,7 +20,7 @@ export class Controls {
     this.pointers = new Map(); this.drag = null;
     this.vel = new THREE.Vector3();
     // on foot: where the viewer's figure stands and faces, how far behind it the camera is (0 = through its eyes)
-    this.wp = new THREE.Vector3(); this.wYaw = 0; this.wDist = 4.6; this.walk = { x: 0, y: 0, z: 0, yaw: 0, v: 0, run: false, show: false }; this.shake = 0;
+    this.wp = new THREE.Vector3(); this.wYaw = 0; this.wDist = 4.6; this.walk = { x: 0, y: 0, z: 0, yaw: 0, v: 0, run: false, show: false, roof: 0, rv: 0 };      // (roof: how high above the ground the figure stands, on a roof; rv: its speed when it falls off one) this.shake = 0;
     this.onChange = () => {};
     this.raycaster = new THREE.Raycaster();
     this.pickables = [];
@@ -167,7 +167,7 @@ export class Controls {
     if (m === 'walk') {
       cam.position.y = 1.7; this.pitch = Math.max(-0.35, Math.min(0.2, this.pitch));
       // move out of buildings
-      if (this.heightAt(cam.position.x, cam.position.z) > 0) this._escapeBuilding();
+      if (this.heightAt(cam.position.x, cam.position.z) > (this.walk.roof || 0) + 0.05) this._escapeBuilding();      // (not when it has just landed on the roof)
       this.wp.set(cam.position.x, 0, cam.position.z); this.wYaw = this.yaw + Math.PI; this.vel.set(0, 0, 0);
     }
     if (m === 'follow') { this.fAz = 0; this.fEl = 0.28; this.fDist = 14; }
@@ -176,6 +176,7 @@ export class Controls {
       const d = new THREE.Vector3(); cam.getWorldDirection(d);
       this.yaw = Math.atan2(-d.x, -d.z); this.pitch = Math.asin(d.y);
     }
+    if (this.mode === 'walk' && m !== 'walk') { this.walk.roof = 0; this.walk.rv = 0; }
     this.mode = m;
     this.onChange(m);
   }
@@ -253,19 +254,24 @@ export class Controls {
       if (want.lengthSq() > 1) want.normalize();
       want.multiplyScalar(Wk.lock ? 0 : sp);
       this.vel.lerp(want, 1 - Math.exp(-dt * 8));
-      const nx = P.x + this.vel.x * dt, nz = P.z + this.vel.z * dt;
-      if (this.heightAt(nx, nz) <= 0) { P.x = nx; P.z = nz; }
-      else if (this.heightAt(nx, P.z) <= 0) P.x = nx;
-      else if (this.heightAt(P.x, nz) <= 0) P.z = nz;
+      // On a roof (Wk.roof > 0: a parachute jumper that came down on a building) it walks on, as far as the roof goes at about this height; a higher wall or
+      // roof stops it, a lower one (or the ground) is stepped off and it falls.
+      const nx = P.x + this.vel.x * dt, nz = P.z + this.vel.z * dt, up = (Wk.roof || 0) > 0.05, hf = up ? this.supportAt : this.heightAt, top = up ? Wk.roof + 0.35 : 0;      // (a step up on a roof of 0.35 m: a slope, not a parapet)
+      if (hf(nx, nz) <= top) { P.x = nx; P.z = nz; }
+      else if (hf(nx, P.z) <= top) P.x = nx;
+      else if (hf(P.x, nz) <= top) P.z = nz;
+      { const sup = up || hf(P.x, P.z) > 0 ? this.supportAt(P.x, P.z) : 0;                  // what is under its feet: a roof, or the ground
+        if ((Wk.roof || 0) > sup + 0.02) { Wk.rv = (Wk.rv || 0) - 9.81 * dt; Wk.roof = Math.max(sup, Wk.roof + Wk.rv * dt); if (Wk.roof <= sup) Wk.rv = 0; }
+        else { Wk.roof = sup > 0.05 ? sup : 0; Wk.rv = 0; } }
       this.yaw += turn * dt * 1.5;
       const v = Math.hypot(this.vel.x, this.vel.z), first = this.wDist < 0.6;
       if (v > 0.25) { let d = Math.atan2(this.vel.x, this.vel.z) - this.wYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.wYaw += d * (1 - Math.exp(-dt * 10)); }
       else if (first) this.wYaw = this.yaw + Math.PI;
       const bob = v > 0.3 ? Math.sin(performance.now() * 0.0095) * 0.025 : 0;
-      if (first) cam.position.set(P.x, 1.7 + bob + (Wk.camDy || 0), P.z);
+      if (first) cam.position.set(P.x, 1.7 + bob + (Wk.camDy || 0) + (Wk.roof || 0), P.z);
       else {
-        const f = this.forward(tmpV), tx = P.x + rx * 0.38, ty = 1.62 + (Wk.camDy || 0), tz = P.z + rz * 0.38; let k = 1;
-        for (let t = 0.15; t <= 1.001; t += 0.085) { const x = tx - f.x * this.wDist * t, y = ty - f.y * this.wDist * t, z = tz - f.z * this.wDist * t; if (y < 0.35 || this.heightAt(x, z) > y - 0.2) { k = Math.max(0.1, t - 0.085); break; } }
+        const f = this.forward(tmpV), tx = P.x + rx * 0.38, ty = 1.62 + (Wk.camDy || 0) + (Wk.roof || 0), tz = P.z + rz * 0.38; let k = 1;
+        for (let t = 0.15; t <= 1.001; t += 0.085) { const x = tx - f.x * this.wDist * t, y = ty - f.y * this.wDist * t, z = tz - f.z * this.wDist * t; if (y < 0.35 || ((Wk.roof || 0) > 0.05 ? this.supportAt(x, z) : this.heightAt(x, z)) > y - 0.2) { k = Math.max(0.1, t - 0.085); break; } }
         this.wK = this.wK === undefined ? k : (k < this.wK ? k : this.wK + (k - this.wK) * (1 - Math.exp(-dt * 4)));
         cam.position.set(tx - f.x * this.wDist * this.wK, Math.max(0.35, ty - f.y * this.wDist * this.wK), tz - f.z * this.wDist * this.wK);
       }

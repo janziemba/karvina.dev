@@ -154,8 +154,8 @@ export class Game {
     P.pilotless = true; P.lostT = 0; this.state = 'para';
     X.controls.follow = { drive: true, get: () => ({ pos: X.followPos.set(ch.x, ch.y + (ch.phase === 'free' ? 0.6 : 3.5), ch.z), yaw: ch.yaw, stiff: 3 }) }; X.controls.setMode('follow'); X.controls.fDist = 14; X.controls.fEl = 0.18;
   }
-  toFoot(x, z, yaw) {
-    const X = this.X, C = X.controls; X.camera.position.set(x, 1.7, z); C.yaw = yaw + Math.PI; C.setMode('walk'); C.wp.set(x, 0, z); C.wYaw = yaw; C.wDist = 4.6; this.state = 'foot'; this.resetFoot();
+  toFoot(x, z, yaw, roof = 0) {
+    const X = this.X, C = X.controls; C.walk.roof = roof; C.walk.rv = 0; X.camera.position.set(x, 1.7 + roof, z); C.yaw = yaw + Math.PI; C.setMode('walk'); C.wp.set(x, 0, z); C.wYaw = yaw; C.wDist = 4.6; this.state = 'foot'; this.resetFoot();
   }
   enterCar(c, quiet = false) {
     const X = this.X, sim = X.traffic.sim;
@@ -421,7 +421,7 @@ export class Game {
     } else if (this.state === 'para') {
       // under the parachute (jumped out of the plane): down onto open ground beside wherever it comes down
       const ch = X.chute, r = ch.update(dt, { turn: (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0), fwd: (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0), open: on('Space') }, X.heightAt);
-      if (r === 'landed') { let x = ch.x, z = ch.z; for (let k = 0; k < 200 && X.heightAt(x, z) > 0; k += 3) { x = ch.x + Math.cos(k) * k; z = ch.z + Math.sin(k) * k; } const yaw = ch.yaw; ch.stop(); this.toFoot(x, z, yaw); }
+      if (r === 'landed') { let x = ch.x, z = ch.z; const roof = ch.landedOn === 'střecha' ? X.controls.supportAt(x, z) : 0; if (roof <= 0.5) for (let k = 0; k < 200 && X.heightAt(x, z) > 0; k += 3) { x = ch.x + Math.cos(k) * k; z = ch.z + Math.sin(k) * k; } const yaw = ch.yaw; ch.stop(); this.toFoot(x, z, yaw, roof > 0.5 ? roof : 0); }
     } else if (this.state === 'plane') {
       const P = X.plane; P.update(dt, { thr: (on('KeyE', 'Equal', 'NumpadAdd') ? 1 : 0) - (on('KeyQ', 'Minus', 'NumpadSubtract') ? 1 : 0), pitch: (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0) - (X.controls.touch && X.controls.touch.on ? X.controls.touch.y : 0), roll: (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0) + (X.controls.touch && X.controls.touch.on ? X.controls.touch.x : 0), brake: on('Space') }, X.heightAt);
       if (P.bang) { const hard = P.bang > 7 || P.why === 'budova'; X.controls.shake = Math.min(0.9, P.bang * 0.03 + (hard ? 0.4 : 0)); X.sirens.thud(P.bang); if (hard) { X.fx.explosion(P.x, P.y + 0.5, P.z, 1.25, X.crew ? 0 : 75, [0x1e1e1e, 0x3a3a3a, 0xf1f0ea, 0xf1f0ea, 0x9a9da0]); X.sirens.boom(1.2); if (X.crew && P.y < 8) X.crew.fire(P.x, P.z, Math.max(0.4, P.y + 0.3), 1.4, 'plane', 1.1); X.traffic.sim.offence('wall', 9, P.x, P.z); } P.bang = 0; }

@@ -126,7 +126,7 @@ index 4591a2d..e861043 100644
      <h1>Karviná</h1>
      <p>Stavím město z otevřených mapových dat, ulici po ulici, dům po domu.</p>
 diff --git a/js/actors.js b/js/actors.js
-index 7a96217..1b9b64a 100644
+index 7a96217..3463984 100644
 --- a/js/actors.js
 +++ b/js/actors.js
 @@ -71,7 +71,7 @@ export class Traffic {
@@ -156,6 +156,58 @@ index 7a96217..1b9b64a 100644
            p.hRow = H.lastRow;
            if (nu < 400 && Math.abs(p.x - cam.x) + Math.abs(p.z - cam.z) < 140) { m4.compose(v3.set(p.x, p.y + 0.05, p.z), q.identity(), s3.set(0.42 * sc0, 1, 0.42 * sc0)); this.under.setMatrixAt(nu++, m4); }
            if (p.dog) nd = this.dogAt(p, nd, L, SEG, side);
+@@ -436,6 +436,7 @@ export class People {
+     const fin = (mesh, k) => { mesh.count = k; mesh.visible = k > 0; if (k) { mesh.instanceMatrix.needsUpdate = true; for (const [a] of P_ATTR) mesh.geometry.attributes[a].needsUpdate = true; } };
+     { const w = opts.me, me = this.me;                                  // the viewer on foot
+       if (w && w.show) {
++        const wy = (w.y || 0) + (w.roof || 0);                          // (height above the ground: a jump, a swim, a roof)
+         if (!me.col) { sim.dress(me, { temp: 14 }); const c = me.col; c.top = '#b3372c'; c.bot = '#2a3142'; c.hair = '#3a2a1e'; c.skin = 0.12; c.shoe = 0.2; c.topC = srgb(c.top); c.botC = srgb(c.bot); c.hairC = srgb(c.hair); c.accC = srgb(c.acc); me.flags = (me.flags | 3) & ~(7 * 32); }
+         const run = w.run && w.v > 2.2, still = w.v < 0.15; me.ph += (w.swim ? Math.max(1.2, w.v) * 0.7 : w.v) * dt * (run ? 3.1 : 4.5);
+         // the game (gta.js) may set a pose of its own: sitting, lying, swimming, a punch, a jump
+@@ -446,7 +447,7 @@ export class People {
+         if (RA) {
+           let r = H.ragGet('me');
+           if (!r) {
+-            const kv = w.koV || [0, 0], sp = Math.hypot(kv[0], kv[1]), ax = w.x, az = w.z, y0 = w.y || 0, g0 = TH(ax, az), inside = this.sim.shared.inside;
++            const kv = w.koV || [0, 0], sp = Math.hypot(kv[0], kv[1]), ax = w.x, az = w.z, y0 = wy, g0 = TH(ax, az), inside = this.sim.shared.inside;
+             r = H.ragStart('me', RA, this.meRow ?? (RA.clips.idle ? RA.clips.idle.row : 0), ax, y0, az, w.yaw, 1.8, new THREE.Vector3(kv[0], 0, kv[1]), { ground: (x, z) => TH(x + ax, z + az) - g0 + y0, inside: inside ? (x, z) => inside(x, z) : null, kind: sp > 4.5 ? 'car' : 'push', spin: Math.min(3, sp * 0.25) });
+           }
+           if (r) {
+@@ -460,27 +461,27 @@ export class People {
+         // lying down or getting up (gta.js: w.lieK 0..1): its standing frame, the body laid down by hand (moves.js)
+         const LA = H && w.lieK !== undefined && !ragged && !w.swim ? H.byId[HUMAN_ME] : null;
+         if (LA) {
+-          const row = LA.clips.idle ? LA.clips.idle.row : 0, gy = w.y || 0;
++          const row = LA.clips.idle ? LA.clips.idle.row : 0, gy = wy;
+           if (H.poseDraw('me-l', LA, row, w.x, gy, w.z, w.yaw, 1.8, (rd) => lieDown(rd, w.yaw, w.lieK, gy), cam)) ragged = true;
+         } else if (H && H.ragGet('me-l')) H.ragEnd('me-l');
+         // a punch, a kick or the pistol held out (gta.js: w.act): the clip frame the figure would show, its arms (or a leg)
+         // then moved by hand (moves.js); the pistol in the hand
+         const PA = H && w.act && !ragged && !w.swim && !w.tilt ? H.byId[HUMAN_ME] : null; let gunAt = null;
+         if (PA) {
+-          const row = H.rowOf(PA, cam, w.x, w.y || 0, w.z, w.yaw, 1.8, w.act.still ? 1 : mode, me.ph / (run ? 3.1 : 4.5), w.v || 1.3, 1), yw = w.act.yaw ?? w.yaw;
+-          if (row >= 0 && H.poseDraw('me-a', PA, row, w.x, w.y || 0, w.z, yw, 1.8, (rd) => { const o = w.act.fn(rd, yw); if (o && o.hand) gunAt = o; }, cam)) ragged = true;
++          const row = H.rowOf(PA, cam, w.x, wy, w.z, w.yaw, 1.8, w.act.still ? 1 : mode, me.ph / (run ? 3.1 : 4.5), w.v || 1.3, 1), yw = w.act.yaw ?? w.yaw;
++          if (row >= 0 && H.poseDraw('me-a', PA, row, w.x, wy, w.z, yw, 1.8, (rd) => { const o = w.act.fn(rd, yw); if (o && o.hand) gunAt = o; }, cam)) ragged = true;
+         } else if (H && H.ragGet('me-a')) H.ragEnd('me-a');
+         this.gunDraw(gunAt && w.gun ? gunAt : null, w.x, w.z);
+         // the avatar in every pose of the game: sitting (its sitting clip; on the ground lower), a jump (running, in the air),
+         // swimming (running, laid face down at the surface); lying and knocked down are its ragdoll above
+-        let hm = mode, hy = w.y || 0, ht = w.fall || 0;
++        let hm = mode, hy = wy, ht = w.fall || 0;
+         if (w.pose === 4) { hm = 4; hy = w.sitGround ? -0.42 : 0; } else if (w.pose === 2) hm = 2; else if (w.pose !== undefined) hm = 1;
+-        if (w.swim) { hm = 2; ht = 1.42; hy = (w.y || 0) + 0.14; }
++        if (w.swim) { hm = 2; ht = 1.42; hy = wy + 0.14; }
+         const MA = H ? H.byId[HUMAN_ME] : null;
+         if (ragged) fin(this.meMesh, 0);
+         else if (MA && (H.tiltNext = ht, H.draw(MA, cam, w.x, hy, w.z, w.yaw, 1.8, hm, me.ph / (run || w.swim ? 3.1 : 4.5), w.swim ? 1.2 : w.v || 1.3, 1, false))) { this.meRow = H.lastRow; fin(this.meMesh, 0); }
+-        else this.write(this.meMesh, 0, w.x, w.y || 0, w.z, w.yaw, 1, me.ph, mode, me.flags, amp, me.col, undefined, w.tilt || 0);
+-        if (nu < 400 && !w.swim && !(w.y > 0.3)) { m4.compose(v3.set(w.x, 0.05, w.z), q.identity(), s3.set(0.42, 1, 0.42)); this.under.setMatrixAt(nu++, m4); }
++        else this.write(this.meMesh, 0, w.x, wy, w.z, w.yaw, 1, me.ph, mode, me.flags, amp, me.col, undefined, w.tilt || 0);
++        if (nu < 400 && !w.swim && !(wy > 0.3)) { m4.compose(v3.set(w.x, 0.05, w.z), q.identity(), s3.set(0.42, 1, 0.42)); this.under.setMatrixAt(nu++, m4); }
+         if (!ragged && (!MA || this.meMesh.count !== 0)) fin(this.meMesh, MA ? 0 : 1);
+       } else { fin(this.meMesh, 0); if (H && H.ragGet('me')) H.ragEnd('me'); if (H && H.ragGet('me-a')) H.ragEnd('me-a'); if (H && H.ragGet('me-l')) H.ragEnd('me-l'); this.gunDraw(null); } }
+     if (H) H.end();
 diff --git a/js/ambulance-body.js b/js/ambulance-body.js
 new file mode 100644
 index 0000000..1bb84b2
@@ -550,6 +602,75 @@ index 0000000..da3da8d
 +    }
 +  }
 +}
+diff --git a/js/controls.js b/js/controls.js
+index 15204e6..1f00a61 100644
+--- a/js/controls.js
++++ b/js/controls.js
+@@ -9,7 +9,7 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+ 
+ export class Controls {
+   constructor(camera, dom, heightAt) {
+-    this.camera = camera; this.dom = dom; this.heightAt = heightAt || (() => 0);
++    this.camera = camera; this.dom = dom; this.heightAt = heightAt || (() => 0); this.supportAt = this.heightAt;      // supportAt: the surface of a roof under a point (main.js sets the real roofs); heightAt: the top of a building, a wall to anyone on the ground
+     this.mode = 'fly';
+     this.yaw = 0; this.pitch = -0.35;
+     this.keys = new Set();
+@@ -20,7 +20,7 @@ export class Controls {
+     this.pointers = new Map(); this.drag = null;
+     this.vel = new THREE.Vector3();
+     // on foot: where the viewer's figure stands and faces, how far behind it the camera is (0 = through its eyes)
+-    this.wp = new THREE.Vector3(); this.wYaw = 0; this.wDist = 4.6; this.walk = { x: 0, y: 0, z: 0, yaw: 0, v: 0, run: false, show: false }; this.shake = 0;
++    this.wp = new THREE.Vector3(); this.wYaw = 0; this.wDist = 4.6; this.walk = { x: 0, y: 0, z: 0, yaw: 0, v: 0, run: false, show: false, roof: 0, rv: 0 };      // (roof: how high above the ground the figure stands, on a roof; rv: its speed when it falls off one) this.shake = 0;
+     this.onChange = () => {};
+     this.raycaster = new THREE.Raycaster();
+     this.pickables = [];
+@@ -167,7 +167,7 @@ export class Controls {
+     if (m === 'walk') {
+       cam.position.y = 1.7; this.pitch = Math.max(-0.35, Math.min(0.2, this.pitch));
+       // move out of buildings
+-      if (this.heightAt(cam.position.x, cam.position.z) > 0) this._escapeBuilding();
++      if (this.heightAt(cam.position.x, cam.position.z) > (this.walk.roof || 0) + 0.05) this._escapeBuilding();      // (not when it has just landed on the roof)
+       this.wp.set(cam.position.x, 0, cam.position.z); this.wYaw = this.yaw + Math.PI; this.vel.set(0, 0, 0);
+     }
+     if (m === 'follow') { this.fAz = 0; this.fEl = 0.28; this.fDist = 14; }
+@@ -176,6 +176,7 @@ export class Controls {
+       const d = new THREE.Vector3(); cam.getWorldDirection(d);
+       this.yaw = Math.atan2(-d.x, -d.z); this.pitch = Math.asin(d.y);
+     }
++    if (this.mode === 'walk' && m !== 'walk') { this.walk.roof = 0; this.walk.rv = 0; }
+     this.mode = m;
+     this.onChange(m);
+   }
+@@ -253,18 +254,23 @@ export class Controls {
+       if (want.lengthSq() > 1) want.normalize();
+       want.multiplyScalar(Wk.lock ? 0 : sp);
+       this.vel.lerp(want, 1 - Math.exp(-dt * 8));
+-      const nx = P.x + this.vel.x * dt, nz = P.z + this.vel.z * dt;
+-      if (this.heightAt(nx, nz) <= 0) { P.x = nx; P.z = nz; }
+-      else if (this.heightAt(nx, P.z) <= 0) P.x = nx;
+-      else if (this.heightAt(P.x, nz) <= 0) P.z = nz;
++      // On a roof (Wk.roof > 0: a parachute jumper that came down on a building) it walks on, as far as the roof goes at about this height; a higher wall or
++      // roof stops it, a lower one (or the ground) is stepped off and it falls.
++      const nx = P.x + this.vel.x * dt, nz = P.z + this.vel.z * dt, up = (Wk.roof || 0) > 0.05, hf = up ? this.supportAt : this.heightAt, top = up ? Wk.roof + 0.35 : 0;      // (a step up on a roof of 0.35 m: a slope, not a parapet)
++      if (hf(nx, nz) <= top) { P.x = nx; P.z = nz; }
++      else if (hf(nx, P.z) <= top) P.x = nx;
++      else if (hf(P.x, nz) <= top) P.z = nz;
++      { const sup = up || hf(P.x, P.z) > 0 ? this.supportAt(P.x, P.z) : 0;                  // what is under its feet: a roof, or the ground
++        if ((Wk.roof || 0) > sup + 0.02) { Wk.rv = (Wk.rv || 0) - 9.81 * dt; Wk.roof = Math.max(sup, Wk.roof + Wk.rv * dt); if (Wk.roof <= sup) Wk.rv = 0; }
++        else { Wk.roof = sup > 0.05 ? sup : 0; Wk.rv = 0; } }
+       this.yaw += turn * dt * 1.5;
+       const v = Math.hypot(this.vel.x, this.vel.z), first = this.wDist < 0.6;
+       if (v > 0.25) { let d = Math.atan2(this.vel.x, this.vel.z) - this.wYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.wYaw += d * (1 - Math.exp(-dt * 10)); }
+       else if (first) this.wYaw = this.yaw + Math.PI;
+       const bob = v > 0.3 ? Math.sin(performance.now() * 0.0095) * 0.025 : 0;
+-      if (first) cam.position.set(P.x, 1.7 + bob + (Wk.camDy || 0), P.z);
++      if (first) cam.position.set(P.x, 1.7 + bob + (Wk.camDy || 0) + (Wk.roof || 0), P.z);
+       else {
+-        const f = this.forward(tmpV), tx = P.x + rx * 0.38, ty = 1.62 + (Wk.camDy || 0), tz = P.z + rz * 0.38; let k = 1;
++        const f = this.forward(tmpV), tx = P.x + rx * 0.38, ty = 1.62 + (Wk.camDy || 0) + (Wk.roof || 0), tz = P.z + rz * 0.38; let k = 1;
+         for (let t = 0.15; t <= 1.001; t += 0.085) { const x = tx - f.x * this.wDist * t, y = ty - f.y * this.wDist * t, z = tz - f.z * this.wDist * t; if (y < 0.35 || this.heightAt(x, z) > y - 0.2) { k = Math.max(0.1, t - 0.085); break; } }
+         this.wK = this.wK === undefined ? k : (k < this.wK ? k : this.wK + (k - this.wK) * (1 - Math.exp(-dt * 4)));
+         cam.position.set(tx - f.x * this.wDist * this.wK, Math.max(0.35, ty - f.y * this.wDist * this.wK), tz - f.z * this.wDist * this.wK);
 diff --git a/js/crew.js b/js/crew.js
 index ff47125..563ec82 100644
 --- a/js/crew.js
@@ -889,7 +1010,7 @@ index 64e8322..2662d3e 100644
    document.head.appendChild(css);
    const root = document.createElement('div'); root.id = 'gal';
 diff --git a/js/gta.js b/js/gta.js
-index 601a671..3ba5477 100644
+index 601a671..6bafbdf 100644
 --- a/js/gta.js
 +++ b/js/gta.js
 @@ -82,6 +82,8 @@ export class Game {
@@ -901,6 +1022,17 @@ index 601a671..3ba5477 100644
    // ---- the map in the menu: where to start (the pin); drawn the first time the menu opens (minimap.js, via main.js)
    mapInit() {
      const box = this.menu.querySelector('#gMap'), inn = this.menu.querySelector('#gMapIn');
+@@ -152,8 +154,8 @@ export class Game {
+     P.pilotless = true; P.lostT = 0; this.state = 'para';
+     X.controls.follow = { drive: true, get: () => ({ pos: X.followPos.set(ch.x, ch.y + (ch.phase === 'free' ? 0.6 : 3.5), ch.z), yaw: ch.yaw, stiff: 3 }) }; X.controls.setMode('follow'); X.controls.fDist = 14; X.controls.fEl = 0.18;
+   }
+-  toFoot(x, z, yaw) {
+-    const X = this.X, C = X.controls; X.camera.position.set(x, 1.7, z); C.yaw = yaw + Math.PI; C.setMode('walk'); C.wp.set(x, 0, z); C.wYaw = yaw; C.wDist = 4.6; this.state = 'foot'; this.resetFoot();
++  toFoot(x, z, yaw, roof = 0) {
++    const X = this.X, C = X.controls; C.walk.roof = roof; C.walk.rv = 0; X.camera.position.set(x, 1.7 + roof, z); C.yaw = yaw + Math.PI; C.setMode('walk'); C.wp.set(x, 0, z); C.wYaw = yaw; C.wDist = 4.6; this.state = 'foot'; this.resetFoot();
+   }
+   enterCar(c, quiet = false) {
+     const X = this.X, sim = X.traffic.sim;
 @@ -340,8 +342,8 @@ export class Game {
      S.scare(W.x, W.z, 38);
      if (h.kind === 'person') {
@@ -912,6 +1044,15 @@ index 601a671..3ba5477 100644
        sim.offence(p.crew === 'cop' ? 'cop' : 'person', 9, p.x, p.z);
      } else {
        if (h.kind === 'car') this.shotCar(h);
+@@ -419,7 +421,7 @@ export class Game {
+     } else if (this.state === 'para') {
+       // under the parachute (jumped out of the plane): down onto open ground beside wherever it comes down
+       const ch = X.chute, r = ch.update(dt, { turn: (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0), fwd: (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0), open: on('Space') }, X.heightAt);
+-      if (r === 'landed') { let x = ch.x, z = ch.z; for (let k = 0; k < 200 && X.heightAt(x, z) > 0; k += 3) { x = ch.x + Math.cos(k) * k; z = ch.z + Math.sin(k) * k; } const yaw = ch.yaw; ch.stop(); this.toFoot(x, z, yaw); }
++      if (r === 'landed') { let x = ch.x, z = ch.z; const roof = ch.landedOn === 'střecha' ? X.controls.supportAt(x, z) : 0; if (roof <= 0.5) for (let k = 0; k < 200 && X.heightAt(x, z) > 0; k += 3) { x = ch.x + Math.cos(k) * k; z = ch.z + Math.sin(k) * k; } const yaw = ch.yaw; ch.stop(); this.toFoot(x, z, yaw, roof > 0.5 ? roof : 0); }
+     } else if (this.state === 'plane') {
+       const P = X.plane; P.update(dt, { thr: (on('KeyE', 'Equal', 'NumpadAdd') ? 1 : 0) - (on('KeyQ', 'Minus', 'NumpadSubtract') ? 1 : 0), pitch: (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0) - (X.controls.touch && X.controls.touch.on ? X.controls.touch.y : 0), roll: (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0) + (X.controls.touch && X.controls.touch.on ? X.controls.touch.x : 0), brake: on('Space') }, X.heightAt);
+       if (P.bang) { const hard = P.bang > 7 || P.why === 'budova'; X.controls.shake = Math.min(0.9, P.bang * 0.03 + (hard ? 0.4 : 0)); X.sirens.thud(P.bang); if (hard) { X.fx.explosion(P.x, P.y + 0.5, P.z, 1.25, X.crew ? 0 : 75, [0x1e1e1e, 0x3a3a3a, 0xf1f0ea, 0xf1f0ea, 0x9a9da0]); X.sirens.boom(1.2); if (X.crew && P.y < 8) X.crew.fire(P.x, P.z, Math.max(0.4, P.y + 0.3), 1.4, 'plane', 1.1); X.traffic.sim.offence('wall', 9, P.x, P.z); } P.bang = 0; }
 @@ -432,7 +434,8 @@ export class Game {
    }
    // a car beaten too hard catches fire and, a few seconds later, goes up
@@ -923,45 +1064,78 @@ index 601a671..3ba5477 100644
      if (!c.fireT) { c.fireT = 0.001; c.fireE = this.X.fx.smoker(() => (c.live && !c.burnt ? { x: c.x + Math.sin(c.yaw) * 1.4, y: (c.y || 0) + 0.9, z: c.z + Math.cos(c.yaw) * 1.4 } : null), 2, 0.8); }
      c.fireT += dt;
 diff --git a/js/humans.js b/js/humans.js
-index fc0c2a6..f3b2677 100644
+index fc0c2a6..5451867 100644
 --- a/js/humans.js
 +++ b/js/humans.js
-@@ -89,13 +89,45 @@ function humanMaterial(map, normalMap, bones, lo, rag, F) {
+@@ -83,19 +83,75 @@ const SKIN_MAT = /* glsl */`
+   if (iAnim.z > 0.002) hSK = hSK * (1. - iAnim.z) + hSkin(int(iAnim.y + 0.5)) * iAnim.z;
+   #endif
+ `;
+-function humanMaterial(map, normalMap, bones, lo, rag, F) {
++// POLICIE on the back of the Czech State Police: white letters out of a canvas, laid on the torso by the shader (humanMaterial)
++let _policeTex = null;
++function policeTex() {
++  if (_policeTex) return _policeTex;
++  const c = document.createElement('canvas'); c.width = 384; c.height = 96; const g = c.getContext('2d');
++  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 86px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; g.fillText('POLICIE', 192, 52, 372);
++  _policeTex = new THREE.CanvasTexture(c); _policeTex.colorSpace = THREE.NoColorSpace; _policeTex.minFilter = THREE.LinearMipmapLinearFilter; _policeTex.generateMipmaps = true; _policeTex.anisotropy = 4;
++  return _policeTex;
++}
++function humanMaterial(map, normalMap, bones, lo, rag, F, hh = 1.8, hairOn = 1) {
+   const m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.85, metalness: 0, alphaTest: 0.42, side: THREE.DoubleSide });
+   m.normalScale.set(1, -1);
    m.onBeforeCompile = (sh) => {
-     sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
+-    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F };
++    sh.uniforms.uBones = { value: bones }; sh.uniforms.uRag = { value: rag }; sh.uniforms.uRagRow = { value: F }; sh.uniforms.uTxt = { value: policeTex() }; sh.uniforms.uHH = { value: hh }; sh.uniforms.uHairOn = { value: hairOn };
      if (lo) sh.defines = { ...(sh.defines || {}), H_LO: 1 };
 -    sh.vertexShader = SKIN_PARS + sh.vertexShader
 -      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
-+    sh.vertexShader = 'varying float vHStyle; varying vec3 vHP;\n' + SKIN_PARS + sh.vertexShader
+-      .replace('#include <begin_vertex>', 'vec3 transformed = (hSK * vec4(position, 1.)).xyz;');
++    sh.vertexShader = 'varying float vHStyle; varying vec3 vHP; uniform float uHH;\n' + SKIN_PARS + sh.vertexShader
 +      .replace('#include <beginnormal_vertex>', SKIN_MAT + 'vHStyle = iAnim.w; vHP = position;\nvec3 objectNormal = normalize(mat3(hSK) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
-       .replace('#include <begin_vertex>', 'vec3 transformed = (hSK * vec4(position, 1.)).xyz;');
++      .replace('#include <begin_vertex>', `
++        // a face of its own for each person (the fraction of iAnim.w is a seed): the head is wider or narrower, taller or shorter, deeper or flatter, by a few per cent
++        float hsd = fract(iAnim.w) / 0.45, hs1 = fract(hsd * 7.31 + 0.13), hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
++        float hk = smoothstep(0.835 * uHH, 0.875 * uHH, position.y);
++        vec3 hcen = vec3(0., 0.925 * uHH, 0.02), hsc = vec3(1. + (hs1 - 0.5) * 0.16, 1. + (hs2 - 0.5) * 0.10, 1. + (hs3 - 0.5) * 0.10);
++        vec3 transformed = (hSK * vec4(mix(position, hcen + (position - hcen) * hsc, hk), 1.)).xyz;`);
      // the specular level (normal map alpha) makes skin and fabric a little glossier than the rough cloth
 -    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
 +    // uniform styles (iAnim.w, set per figure), worked out from the blue cloth of the police figure and from where on the body the point is (vHP: its
 +    // position in the bind pose, in metres; this avatar is 1.81 m tall, the waist is at 1.0, the shoulders at 1.45, the cap starts at 1.69):
 +    //   1 the patrol of the Czech police: nearly black navy with a black load-bearing vest;  2 the traffic police: a lime high-visibility jacket with silver
-+    //   bands, dark trousers and a white cap;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
++    //   bands, dark trousers and the dark cap; both of the State Police carry POLICIE across the back;  3 the rescue service: red;  4 the municipal police: a navy shirt under a lime vest with silver bands.
 +    // Skin is red-orange, so it is left as it is.
-+    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
++    sh.fragmentShader = 'varying float vHStyle; varying vec3 vHP; uniform sampler2D uTxt; uniform float uHH, uHairOn;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 +      #ifdef USE_MAP
-+      if (vHStyle > 0.5) {
-+        float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
-+        float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
++      float mxc = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mnc = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), satc = (mxc - mnc) / max(mxc, 0.001);
++      float cloth = step(diffuseColor.r + 0.02, diffuseColor.b) * smoothstep(0.1, 0.2, satc), lumc = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
++      float stl = floor(vHStyle), hsd = fract(vHStyle) / 0.45, hs2 = fract(hsd * 13.17 + 0.57), hs3 = fract(hsd * 5.73 + 0.91);
++      // the skin a little lighter or darker, and the hair of the colour that is this person's (the hair of uniformed crews is under their caps and left alone)
++      float skin = step(diffuseColor.g + 0.015, diffuseColor.r) * step(diffuseColor.b + 0.01, diffuseColor.g) * smoothstep(0.16, 0.28, satc) * smoothstep(0.2, 0.34, lumc);
++      diffuseColor.rgb *= mix(vec3(1.), vec3(1. + (hs2 - 0.5) * 0.26, 1. + (hs2 - 0.5) * 0.18, 1. + (hs2 - 0.5) * 0.1), skin);
++      float hairM = uHairOn * step(0.86 * uHH, vHP.y) * (1. - smoothstep(0.2, 0.32, lumc)) * smoothstep(0.045, 0.1, lumc) * (1. - cloth) * (1. - skin);
++      vec3 hcol = hs3 < 0.12 ? vec3(0.06, 0.055, 0.05) : hs3 < 0.42 ? vec3(0.24, 0.14, 0.08) : hs3 < 0.7 ? vec3(0.36, 0.22, 0.11) : hs3 < 0.85 ? vec3(0.52, 0.37, 0.2) : hs3 < 0.95 ? vec3(0.8, 0.62, 0.34) : hs3 < 0.985 ? vec3(0.66, 0.24, 0.09) : vec3(0.55);
++      diffuseColor.rgb = mix(diffuseColor.rgb, hcol * (0.4 + 2. * lumc), hairM * 0.9 * step(0.001, fract(vHStyle)));
++      if (stl > 0.5) {
 +        float yy = vHP.y, ax = abs(vHP.x), top = step(0.98, yy), cap = step(1.69, yy), body = top * (1. - cap);
 +        float torso = body * step(yy, 1.47) * (1. - smoothstep(0.17, 0.21, ax));              // (not the arms: in the bind pose they hang out to the sides)
 +        float chestBand = step(1.26, yy) * step(yy, 1.305) + step(1.07, yy) * step(yy, 1.115);
++        // POLICIE across the back, between the shoulder blades (the State Police: styles 1 and 2; the municipal police have no such line here)
++        float backText = cloth * step(vHP.z, 0.) * step(ax, 0.165) * step(1.31, yy) * step(yy, 1.415) * step(stl, 2.5) * texture2D(uTxt, vec2(0.5 - vHP.x / 0.33, (yy - 1.31) / 0.105)).a;
 +        vec3 navy = vec3(0.03, 0.045, 0.09) * (0.7 + 2.2 * lumc), lime = vec3(0.5, 0.68, 0.02) * (0.55 + 1.5 * lumc), silver = vec3(0.5, 0.52, 0.53);
-+        if (vHStyle < 1.5) {
++        if (stl < 1.5) {
 +          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.017, 0.022, 0.04) * (0.7 + 2.2 * lumc), cloth);
 +          float pouch = step(0.5, fract(yy * 11.)) * step(0.35, fract(vHP.x * 17. + 0.2)) * step(0.1, ax) * step(ax, 0.17) * step(1.12, yy) * step(yy, 1.3);
 +          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.007, 0.008, 0.01) * (1. + 2. * pouch), cloth * torso);
-+        } else if (vHStyle < 2.5) {
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.8, 0.75), backText);
++        } else if (stl < 2.5) {
 +          float sleeve = body * step(0.21, ax) * (step(0.29, ax) * step(ax, 0.325) + step(0.5, ax) * step(ax, 0.535));
 +          vec3 jacket = mix(lime, silver, max(chestBand * step(ax, 0.2), sleeve));
 +          diffuseColor.rgb = mix(diffuseColor.rgb, navy, cloth);
 +          diffuseColor.rgb = mix(diffuseColor.rgb, jacket, cloth * body);
-+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.6), cloth * cap);
-+        } else if (vHStyle > 2.5 && vHStyle < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
++          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.018, 0.045), backText);
++        } else if (stl > 2.5 && stl < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.06, 0.08) * (0.5 + 2.4 * lumc), cloth);
 +        else {
 +          float vband = step(0.05, ax) * step(ax, 0.095) * step(1.13, yy) * step(yy, 1.45);
 +          vec3 vest = mix(lime, silver, max(chestBand, vband));
@@ -972,11 +1146,11 @@ index fc0c2a6..f3b2677 100644
 +      #endif`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_NORMALMAP\nroughnessFactor = clamp(0.95 - 0.7 * texture2D(normalMap, vNormalMapUv).a, 0.35, 1.);\n#endif');
    };
 -  m.customProgramCacheKey = () => 'human' + (lo ? 'lo' : 'hi');
-+  m.customProgramCacheKey = () => 'human3' + (lo ? 'lo' : 'hi');
++  m.customProgramCacheKey = () => 'human5' + (lo ? 'lo' : 'hi');
    return m;
  }
  function humanDepth(map, bones, rag, F) {
-@@ -112,11 +144,40 @@ function humanDepth(map, bones, rag, F) {
+@@ -112,11 +168,40 @@ function humanDepth(map, bones, rag, F) {
  // kinds: m / f adults, mk / fk children, police m/f, fire; the player's own figure
  const POOLS = { f: [], m: [], fk: [], mk: [], copm: [], copf: [], fire: [] };      // filled from the manifest (kind of each avatar)
  const ME = 'Male_Adult_06';
@@ -1018,7 +1192,7 @@ index fc0c2a6..f3b2677 100644
  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
  const _q3 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0);
  
-@@ -124,6 +185,10 @@ export class Humans {
+@@ -124,6 +209,10 @@ export class Humans {
    // renderer: to choose the texture format; U: the world's uniforms (uTime)
    constructor(renderer, U, opts = {}) {
      this.R = renderer; this.U = U; this.group = new THREE.Group(); this.group.name = 'humans'; this.ready = false; this.av = []; this.byId = {};
@@ -1029,7 +1203,15 @@ index fc0c2a6..f3b2677 100644
      // drawn after the flat ground layers (city.js ORDER.world), which are pulled towards the eye and would cover the feet
      this.order = opts.order ?? 10;
      this.capHi = opts.capHi || 12; this.capLo = opts.capLo || 40; this.nearR2 = (opts.near || 32) ** 2; this.mobile = !!opts.mobile;
-@@ -166,22 +231,62 @@ export class Humans {
+@@ -159,29 +248,69 @@ export class Humans {
+     };
+     const mk = (lvl, n) => {
+       const g = geo(lvl), ia = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iAnim', ia);
+-      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
++      const mesh = new THREE.InstancedMesh(g, humanMaterial(ctex, ntex, bones, lvl === 'lo', rag, F, a.height, a.kind === 'copm' || a.kind === 'copf' || a.kind === 'fire' ? 0 : 1), n); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+       mesh.customDepthMaterial = humanDepth(ctex, bones, rag, F); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.renderOrder = this.order; mesh.count = 0; mesh.visible = false; this.group.add(mesh); return mesh;
+     };
+     // room for as many of this one as can be about at once (the children share a few avatars: a school yard is full of them);
      // one that does not fit would be drawn as the old simple figure, which looks like somebody else appearing
      const K = a.kind === 'fk' || a.kind === 'mk' ? 4 : 2.5, capHi = Math.round(this.capHi * K), capLo = Math.round(this.capLo * K);
      const A = { id: a.id, kind: a.kind, height: a.height, clips: a.clips, hi: mk('hi', capHi), lo: mk('lo', capLo), capHi, capLo, nh: 0, nl: 0, skel: a.skel, boneData: bones.image.data, boneCount: B, F, rag, slots: new Array(RAG_ROWS).fill(null) };
@@ -1098,16 +1280,16 @@ index fc0c2a6..f3b2677 100644
    // ---- ragdolls (ragdoll.js), one per key (a person, the player)
    ragGet(key) { return (this.rags && this.rags.get(key)) || null; }
    // A: the avatar, row: the clip frame it is in, x y z yaw h: where and how tall, vel: the blow, opts: ground, inside, kind
-@@ -205,7 +310,7 @@ export class Humans {
+@@ -205,7 +334,7 @@ export class Humans {
      const near = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (c.y - cam.y) ** 2 < this.nearR2 && A.nh < A.capHi;
      const mesh = near ? A.hi : A.lo, i = near ? A.nh : A.nl; if (!near && i >= A.capLo) return false;
      _m.makeTranslation(r.ax, 0, r.az); mesh.setMatrixAt(i, _m);
 -    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, 0], i * 4);
-+    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, (key && key.rbS) || 0], i * 4);
++    mesh.geometry.attributes.iAnim.array.set([A.F + r.slot, A.F + r.slot, 0, ((key && key.rbS) || 0) + 0.45 * hash(((key && key.i) || 0) * 3 + 11)], i * 4);
      if (near) A.nh++; else A.nl++;
      return true;
    }
-@@ -226,7 +331,8 @@ export class Humans {
+@@ -226,7 +355,8 @@ export class Humans {
    // one person: x, y, z, yaw, height wanted (m), what it does; returns false when it cannot be drawn this way
    // mode: 0 walk, 1 stand, 2 run, 3 cycle, 4 sit, 6 push a pram, 7 walk a dog, 11 on the phone, 12 aiming, 13 hose
    // dist: metres walked (for the step; for cycling the turn of the pedals in radians), speed m/s, umb: an umbrella up
@@ -1117,12 +1299,12 @@ index fc0c2a6..f3b2677 100644
      const C = A.clips, T = this.U.uTime.value, tilt = this.tiltNext || 0; let c, t; this.tiltNext = 0;     // (tiltNext: this one figure turned forwards about its feet: a falling jumper)
      const step = (c) => c.dist ? dist / (c.dist * h / A.height) : T / c.dur;
      if (mode === 0 || mode === 7) { c = umb && C.umb ? C.umb : speed < 1.02 ? (C.slow || C.walk) : speed > 1.45 ? (C.fast || C.walk) : C.walk; t = step(c); }
-@@ -244,11 +350,13 @@ export class Humans {
+@@ -244,11 +374,13 @@ export class Humans {
      const f = (t - Math.floor(t)) * c.n, fa = Math.floor(f) % c.n, fb = (fa + 1) % c.n, s = h / A.height;
      this.lastRow = c.row + fa;              // (the frame a ragdoll would start from)
      _q.setFromAxisAngle(_Y, yaw); if (tilt) _q.multiply(_q3.setFromAxisAngle(_X, tilt)); _m.compose(_v.set(x, y, z), _q, _s.set(s, s, s)); mesh.setMatrixAt(i, _m);
 -    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, 0], i * 4);
-+    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style], i * 4);
++    mesh.geometry.attributes.iAnim.array.set([c.row + fa, c.row + fb, near ? f - Math.floor(f) : 0, style + 0.45 * hash(seed * 3 + 11)], i * 4);
 +    if (CARRY_MODES.has(mode) && !umb && (near || (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2 < CARRY_R2)) this.carryDraw(A, seed, c.row + fa, c.row + fb, f - Math.floor(f), _m);
      if (near) A.nh++; else A.nl++;
      return true;
@@ -1177,10 +1359,10 @@ index 0000000..8a2a578
 +  return { solid, knock, counts: { tall, light: knock.length } };
 +}
 diff --git a/js/main.js b/js/main.js
-index 3b05a23..61bea9a 100644
+index 3b05a23..593571a 100644
 --- a/js/main.js
 +++ b/js/main.js
-@@ -25,12 +25,22 @@ const GradeShader = {
+@@ -25,12 +25,24 @@ const GradeShader = {
  };
  import { AOPass } from './ao.js';
  import { buildBuildings, buildBuildingMesh, buildAreas, buildRoads, buildRails, buildTrees, buildLamps, buildStructures, buildBayLines, dec, AREA_COUNT, ORDER } from './city.js';
@@ -1190,6 +1372,8 @@ index 3b05a23..61bea9a 100644
 +import { ContainerMarks } from './containermarks.js';
 +import { buildSigns, priorityPoints } from './signs.js';
 +import { fixSigns } from './signfix.js';
++import { clearRoadTrees } from './roadtrees.js';
++import { buildParkPads } from './parkpads.js';
 +import { buildLampProps } from './lampprops.js';
 +import { Environment, WEATHER, climateWeather, temperatureAt, applySeason } from './env.js';
 +import { RealWeather } from './realweather.js';
@@ -1205,7 +1389,7 @@ index 3b05a23..61bea9a 100644
  import { Controls } from './controls.js';
  import { Ortho } from './ortho.js';
  import { foliageTexture, needleTexture, detailTexture } from './textures.js';
-@@ -51,7 +61,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
+@@ -51,7 +63,7 @@ import { Game, HOSPITAL, STATION } from './gta.js';
  import { Crew } from './crew.js';
  import { TouchUI, touchDevice } from './touch.js';
  import { Humans } from './humans.js';
@@ -1214,7 +1398,7 @@ index 3b05a23..61bea9a 100644
  import { buildBoundaries } from './boundary.js';
  import { loadPanels } from './panels.js';
  import { Facade3D } from './facade3d.js';
-@@ -117,7 +127,7 @@ const S = {
+@@ -117,7 +129,7 @@ const S = {
    weatherMode: 'auto', snowMode: 'auto', snowManual: 0,
    cars: store.get('cars', 1), peds: store.get('peds', 1), birds: store.get('birds', 1),
    trains: true, labels: false,       // (no names of places, buildings or parts of the town over the map: the user's wish)
@@ -1223,7 +1407,7 @@ index 3b05a23..61bea9a 100644
  };
  
  let composer, bloomPass, aoPass, gradePass;
-@@ -148,11 +158,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
+@@ -148,11 +160,12 @@ function chunkMesh(mesh, cell = 900, farD = 0) {
  function chunkInstanced(mesh, cell = 700, lift = 140, farD = 0, inv = false, shadowD = 0) {
    if (!mesh || !mesh.isInstancedMesh || mesh.count < (farD ? 1 : 2000)) return 0;
    const n = mesh.count, M = mesh.instanceMatrix.array, cells = new Map();
@@ -1237,7 +1421,7 @@ index 3b05a23..61bea9a 100644
      part.computeBoundingSphere(); part.boundingSphere.radius += lift;          // (the shader sets them down on the ground)
      part.frustumCulled = true; grp.add(part);
      if (farD) { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const i of ids) { const x = M[16 * i + 12], z = M[16 * i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } farParts.push({ mesh: part, x0, z0, x1, z1, d: farD, inv, shadowD }); }
-@@ -275,10 +286,12 @@ async function init() {
+@@ -275,10 +288,13 @@ async function init() {
    const placesReady = fetch('data/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const transitReady = fetch('data/transit.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
    const boundsReady = fetch('data/boundaries.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -1246,11 +1430,16 @@ index 3b05a23..61bea9a 100644
    try { const r = await fetch('data/terrain.png'); initTerrain(r.ok ? await unwrapPng(await r.arrayBuffer()) : null); } catch { initTerrain(null); }
    const [m, B, R, A, N, G, F] = await Promise.all(Object.keys(files).map(f => loadJSON(f, onBytes)));
    meta = m; const places = await placesReady;
++  const gDrive = new Graph(G.drive, 'drive');       // (made here: the trees and the signs are put right by the roads before they are built)
 +  const cityInfo = applyCityData(await cityReady, N, F); if (cityInfo) { console.info('city data', cityInfo); $('cityCredit').hidden = false; }
    step('Načítám letecké snímky', 0.46);
    orthoOK = await orthoReady;
    step('Připravuji textury povrchů', 0.465);
-@@ -309,7 +322,7 @@ async function init() {
+@@ -306,27 +322,47 @@ async function init() {
+   if (city.b.walls) { const t0 = performance.now(); city.details = buildDetails(city.b.walls, city.b.roofAt, (x, z) => heightAt(x, z) > 0); scene.add(city.details); city.details.userData.ms = Math.round(performance.now() - t0); city.b.walls = null; }
+   try { const t0 = performance.now(); city.f3d = new Facade3D(scene, city.b.group, U, { radius: facadeRadius(), groundAt: (x, z) => T(x, z) }); city.f3d.stats.init = Math.round(performance.now() - t0); } catch (e) { console.warn('3-D windows failed', e); city.f3d = null; }
+   step(`Sázím ${(N.trees.length / 4).toLocaleString('cs')} stromů`, 0.77); await frame();
++  try { console.info('trees on roads ' + JSON.stringify(clearRoadTrees(N, gDrive))); } catch (err) { console.error('road trees failed', err); }      // (roadtrees.js)
    city.trees = buildTrees(N.trees, U, city.tex, N.crowns);
    scene.add(city.trees.group);
    step('Rozsvěcuji pouliční lampy', 0.84); await frame();
@@ -1259,9 +1448,10 @@ index 3b05a23..61bea9a 100644
    scene.add(city.lamps.mesh, city.lamps.lo, city.lamps.lantern, city.lamps.pools);
    // lamps in squares: in full up to 300 m (with shadows to 200 m), the plain shape beyond (both from the same squares, so they swap cleanly)
    try { city.lampSquares = chunkInstanced(city.lamps.mesh, 400, 140, 300, false, 200) + chunkInstanced(city.lamps.lo, 400, 140, 300, true) + chunkInstanced(city.lamps.lantern, 400, 140, 900, false, 200) + chunkInstanced(city.lamps.pools); } catch (err) { console.error('lamp squares failed', err); }
-@@ -317,14 +330,32 @@ async function init() {
+   city.structures = buildStructures(N.structures, R.power, U);
    scene.add(city.structures);
-   const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
+-  const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds }, gDrive = new Graph(G.drive, 'drive');
++  const shared = { inside: (x, z) => heightAt(x, z) > 0, ground: GY, deck: (x, z, rel) => { const g = T(x, z), d = deckAt(x, z, g + rel); return d === undefined ? undefined : d - g; }, places: places || undefined, bounds: m.bounds };
    shared.plan = signalPlan(gDrive, F);
 -  const gWalk = new Graph(G.walk, 'walk');
 +  const wr = walkAroundRings(G.walk, roundaboutRings(gDrive), dec); console.info('roundabouts', wr.rings, 'footways dropped', wr.dropped);      // (nobody walks over a roundabout: roundabout.js)
@@ -1291,9 +1481,13 @@ index 3b05a23..61bea9a 100644
 +    closures.setEnabled(S.closures); closures.load('live/closures');
 +  } catch (err) { console.error('closures failed', err); }
    { const BD = await boundsReady; if (BD) { bounds = buildBoundaries(BD); bounds.city.visible = S.cityLine; bounds.parts.visible = S.parts; scene.add(bounds.group); } }
-   if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
+-  if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
++  try { city.pads = buildParkPads(F.parked, A, U); scene.add(city.pads); for (const p of city.pads.userData.parts) farParts.push(p); console.info('parking pads ' + city.pads.userData.pads + ' of ' + F.parked.length / 4 + ' places'); } catch (err) { console.error('parking pads failed', err); }      // (parkpads.js)
++  if (S.quality !== 'low') { city.grass = buildGrass(U, renderer, [city.roads.flatMesh, city.roads.kerbMesh, city.rails.mesh, city.areas.waterMesh, city.rails.wmesh, ...(city.pads ? city.pads.children : [])], S.quality === 'high' ? 90000 : 45000, city.areas.landMesh); scene.add(city.grass.group); }
    // the big flat layers (roads, land use, kerbs, rail beds) are one mesh each for the whole town: in squares, only what is in view is drawn
-@@ -336,17 +367,21 @@ async function init() {
+   try { let n = 0; for (const mm of [city.roads.flatMesh, city.areas.landMesh, city.rails.mesh]) n += chunkMesh(mm); n += chunkMesh(city.roads.kerbMesh, 500, 650); city.chunked = n; } catch (err) { console.error('chunks failed', err); }
+   await carsReady;
+@@ -336,17 +372,21 @@ async function init() {
    traffic = new Traffic(gDrive, U, 110, F, shared, 44, 12); scene.add(traffic.group);
    try { police = new Police(traffic, { onBusted: () => { if (game && viewMode === 'game') { game.busted(); return; } if (driveCar && driveCar.manual) { const c = driveCar; c.input.t = 0; c.input.s = 0; c.input.hb = 1; c.v = 0; c.vx = 0; c.vz = 0; c.om = 0; } } }); } catch (err) { console.error('police failed', err); }
    traffic.sim.setParking(city.parked);                              // cars drive into the parking places and out of them
@@ -1315,16 +1509,18 @@ index 3b05a23..61bea9a 100644
    liveBuses = new LiveBuses(U); scene.add(liveBuses.group);
    liveBounds = m.bounds;
    birds = new Birds(U, 700); scene.add(birds.mesh);
-@@ -364,7 +399,7 @@ async function init() {
+@@ -363,8 +403,9 @@ async function init() {
+   try { const td = await transitReady; if (td && td.trips && td.trips.length) { transit = new Timetable(td, gDrive, trains.g); transit.sim = traffic.sim; transit.inside = shared.inside; traffic.sim.tt = transit; transit.initDepot(); if (transit.depot && transit.depot.slots.length) { transit.depot.slots.sort((p, q) => Math.hypot(p.x - transit.depot.x, p.z - transit.depot.z) - Math.hypot(q.x - transit.depot.x, q.z - transit.depot.z)); depot = new DepotBuses(U, transit.depot.slots); scene.add(depot.group); } } } catch (err) { console.error('timetable failed', err); transit = null; if (traffic) traffic.sim.tt = null; }
    env = new Environment(scene, renderer, U);
    controls = new Controls(camera, canvas, heightAt);
++  controls.supportAt = (x, z) => { const h = heightAt(x, z); if (h <= 0) return 0; const r = city.b && city.b.roofAt ? city.b.roofAt(x, z) : undefined; return r !== undefined ? Math.min(r, h) : h; };      // (a roof the jumper walks on: its surface, not the ridge)
    const mapFeatures = () => townMap || (townMap = mapData(B, R, A));      // (the plain map's features: minimap.js, decoded once)
 -  try { game = new Game({ scene, U, controls, traffic, peds, plane, chute, police, fx, sirens, camera, heightAt, canvas: renderer.domElement, groundY: GY, marks: (() => { try { const m = new BulletMarks(); scene.add(m.group); return m; } catch (e) { console.error('bullet marks failed', e); return null; } })(), f3d: () => city.f3d, ground: (x, z) => T(x, z), waterAt: (x, z) => (waterlife ? waterlife.waterAt(x, z) : undefined), benches: F.benches, places: buildGotos(), followPos, minimap: () => drawMinimap(mapFeatures(), m.bounds), onQuit: () => setViewMode('fly') }); } catch (err) { console.error('game failed', err); }
 +  try { game = new Game({ scene, U, controls, traffic, peds, plane, chute, police, fx, sirens, camera, heightAt, canvas: renderer.domElement, groundY: GY, marks: (() => { try { const m = new BulletMarks(); scene.add(m.group); return m; } catch (e) { console.error('bullet marks failed', e); return null; } })(), f3d: () => city.f3d, ground: (x, z) => T(x, z), waterAt: (x, z) => (waterlife ? waterlife.waterAt(x, z) : undefined), benches: F.benches, places: buildGotos(), followPos, minimap: () => drawMinimap(mapFeatures(), m.bounds), onQuit: () => showStartMenu() }); } catch (err) { console.error('game failed', err); }
    // the game's minimap in the corner (radar.js): the same drawn map as the menu's; hospitals from the map data, the station
    try { const hosp = (m.pois || []).filter((p) => p.c === 'hospital').map((p) => ({ x: p.x, z: p.z, kind: 'hospital', name: p.n }));
      radar = new Radar(mapFeatures, [...(hosp.length ? hosp : [{ ...HOSPITAL, kind: 'hospital' }]), { ...STATION, kind: 'police' }]); } catch (e) { console.error('radar', e); }
-@@ -377,16 +412,70 @@ async function init() {
+@@ -377,16 +418,70 @@ async function init() {
    setupUI(B, R, N);
    setupLabels();
    setupLive();
@@ -1401,7 +1597,7 @@ index 3b05a23..61bea9a 100644
  }
  
  function setupComposer() {
-@@ -440,7 +529,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+@@ -440,7 +535,8 @@ function fmtTime(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
  function seasonName(doy) { return doy < 80 || doy >= 355 ? 'zima' : doy < 172 ? 'jaro' : doy < 266 ? 'léto' : 'podzim'; }
  
  // ---------------------------------------------------------------- UI
@@ -1411,7 +1607,7 @@ index 3b05a23..61bea9a 100644
  function setupUI(B, R, N) {
    const panel = $('panel');
    const togglePanel = (open) => { const o = open ?? !panel.classList.contains('open'); panel.classList.toggle('open', o); $('bPanel').setAttribute('aria-expanded', String(o)); };
-@@ -485,6 +575,8 @@ function setupUI(B, R, N) {
+@@ -485,6 +581,8 @@ function setupUI(B, R, N) {
    const toggleChip = (id, key, after) => { const b = $(id); b.setAttribute('aria-pressed', String(S[key])); b.onclick = () => { S[key] = !S[key]; b.setAttribute('aria-pressed', String(S[key])); store.set(key, S[key]); after && after(); }; };
    toggleChip('bTrains', 'trains', () => Object.values(trains.meshes).forEach(m => m.visible = S.trains));
    toggleChip('bCityLine', 'cityLine', () => { if (bounds) bounds.city.visible = S.cityLine; });
@@ -1420,7 +1616,7 @@ index 3b05a23..61bea9a 100644
    toggleChip('bParts', 'parts', () => { if (bounds) bounds.parts.visible = S.parts; });
    toggleChip('bVLabels', 'vlabels', () => {});
    toggleChip('bStats', 'stats', () => { $('stats').style.display = S.stats ? 'block' : 'none'; });
-@@ -511,7 +603,7 @@ function setupUI(B, R, N) {
+@@ -511,7 +609,7 @@ function setupUI(B, R, N) {
      else if (k === 'm') togglePanel();
      else if (viewMode === 'walk' && game && (e.code === 'KeyG' || e.code === 'KeyV')) game.walkKey(e.code);       // boxing in the 'Chůze' view
    });
@@ -1429,7 +1625,7 @@ index 3b05a23..61bea9a 100644
  }
  const SPEEDS = [0, 1, 60, 600, 3600];
  function nextSpeed(d) { const i = SPEEDS.indexOf(S.paused ? 0 : S.timeScale); return SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))]; }
-@@ -541,7 +633,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
+@@ -541,7 +639,7 @@ let game = null;                                   // the 'Hra' view (gta.js)
  let crew = null;                                   // police on foot, firefighters and fires (crew.js)
  let humans = null;                                 // the realistic figures (Rocketbox avatars, humans.js)
  let touchUI = null;                                // the on-screen stick and buttons on phones and tablets (touch.js)
@@ -1438,7 +1634,20 @@ index 3b05a23..61bea9a 100644
  let overflight = null;   // a light aircraft crossing the sky now and then
  // a small plane stands on the meadow between the Olše and the railway (49.82431 N, 18.56954 E), facing the long clear run
  // to the north-west; anyone can start it and fly off (in the game that is stealing it)
-@@ -645,23 +737,13 @@ function flyToPlace(g) {
+@@ -605,9 +703,9 @@ function bailOut() {
+ }
+ // down: on foot where the jumper came down (from a roof: to open ground beside the house)
+ function chuteLand() {
+-  let x = chute.x, z = chute.z; const yaw = chute.yaw;
+-  for (let r = 0; r < 200 && heightAt(x, z) > 0; r += 3) { x = chute.x + Math.cos(r) * r; z = chute.z + Math.sin(r) * r; }
+-  chute.stop();
++  let x = chute.x, z = chute.z; const yaw = chute.yaw, roof = chute.landedOn === 'střecha' ? controls.supportAt(x, z) : 0;      // (on a roof it stays there and walks on it)
++  if (roof <= 0.5) for (let r = 0; r < 200 && heightAt(x, z) > 0; r += 3) { x = chute.x + Math.cos(r) * r; z = chute.z + Math.sin(r) * r; }
++  chute.stop(); controls.walk.roof = roof > 0.5 ? roof : 0; controls.walk.rv = 0;
+   setViewMode('walk');
+   camera.position.set(x, 1.7, z); controls.yaw = yaw + Math.PI; controls.setMode('walk'); controls.wp.set(x, 0, z); controls.wYaw = yaw; controls.wDist = 4.6;
+ }
+@@ -645,23 +743,13 @@ function flyToPlace(g) {
  let transit = null, depot = null, bounds = null, townMap = null, radar = null;
  const radarLook = new THREE.Vector3();
  const busHL = 6, busHW = 1.27;   // half the length and width of the bus model (vehicles.js 'bus': 12 x 2.55 m)
@@ -1463,7 +1672,7 @@ index 3b05a23..61bea9a 100644
  }
  // ride along with a bus or train of the timetable
  function followTransit(id) {
-@@ -694,26 +776,10 @@ function updateLive() {
+@@ -694,26 +782,10 @@ function updateLive() {
      el.style.transform = `translate(-50%,-100%) translate(${((liveV.x + 1) / 2 * W).toFixed(1)}px,${((1 - liveV.y) / 2 * H).toFixed(1)}px)`; seen.add(v.id);
    }
    for (const [id, el] of liveEls) if (!seen.has(id)) { el.remove(); liveEls.delete(id); }
@@ -1491,7 +1700,7 @@ index 3b05a23..61bea9a 100644
  function setupLabels() {
    const box = $('labels');
    const bnd = dec(meta.boundary);
-@@ -814,17 +880,22 @@ function loop(now) {
+@@ -814,17 +886,22 @@ function loop(now) {
    if (dayKey !== lastDayKey) {
      lastDayKey = dayKey;
      applySeason(U, dayOfYear(L.year, L.month, L.day));
@@ -1516,7 +1725,7 @@ index 3b05a23..61bea9a 100644
    if (plane && viewMode === 'plane') {
      const K = controls.keys, tag = document.activeElement && document.activeElement.tagName, typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA', on = (...c) => !typing && c.some((k) => K.has(k));
      if (chute && chute.active) {
-@@ -869,6 +940,7 @@ function loop(now) {
+@@ -869,6 +946,7 @@ function loop(now) {
      { const tu = (c) => c && traffic && traffic.sim.models[c.mi].tuned ? ':tuned' : '';
        touchUI.set(busy ? null : viewMode === 'game' ? (game && game.menu.hidden && ['foot', 'car', 'plane'].includes(game.state) ? 'game:' + game.state + (game.state === 'car' ? tu(game.car) : '') : null) : viewMode === 'walk' || viewMode === 'car' || viewMode === 'plane' ? viewMode + (viewMode === 'car' ? tu(driveCar) : '') : controls.mode === 'fly' ? 'fly' : null); }
    }
@@ -1524,7 +1733,7 @@ index 3b05a23..61bea9a 100644
    controls.update(dt);
    controls.focusPoint(focus);
    if (AERIAL) ortho.update(focus, camera.position.y);
-@@ -876,7 +948,7 @@ function loop(now) {
+@@ -876,7 +954,7 @@ function loop(now) {
    const alt = Math.max(0.5, camera.position.y - heightAt(camera.position.x, camera.position.z) * 0);
    camera.near = THREE.MathUtils.clamp(alt * 0.01, 0.1, 4); camera.updateProjectionMatrix();
    env.update(dt, S.simUtc, camera, {
@@ -1533,7 +1742,7 @@ index 3b05a23..61bea9a 100644
      temp: curTemp, localHours: L.hours, focus, fogScale: 1, exposure: 1, envScale: 1,
    });
    envFirst = false;
-@@ -901,6 +973,7 @@ function loop(now) {
+@@ -901,6 +979,7 @@ function loop(now) {
        if (car.manual) { const tu = traffic.sim.models[car.mi].tuned; car.input.t = t; car.input.s = st; car.input.hb = K.has('Space') ? 1 : 0; car.input.nos = !!tu && (K.has('ShiftLeft') || K.has('ShiftRight')); if (K.has('KeyR')) traffic.sim.release(car); }
      }
    }
@@ -1541,7 +1750,7 @@ index 3b05a23..61bea9a 100644
    traffic.update(dt, focus, camera.position, { density: S.cars * q.cars * act.cars * weatherCars, speedFactor: 1 - 0.35 * U.uSnow.value - 0.1 * w.rain, time: U.uTime.value, moto: curTemp > 7 && U.uSnow.value < 0.05 && w.rain < 0.6, noBus: liveOn, walker: (viewMode === 'walk' || (viewMode === 'game' && game && game.state === 'foot')) && controls.walk.show ? controls.walk : null });
    // the nitro: flames out of the tuned cars' tailpipes, its roar, and the view widening as the car shoots forward
    { const mine = viewMode === 'car' ? driveCar : viewMode === 'game' && game && game.state === 'car' ? game.car : null, on = !!(mine && mine.live && mine.nos);
-@@ -953,7 +1026,8 @@ function loop(now) {
+@@ -953,7 +1032,8 @@ function loop(now) {
    const jumper = chute && chute.active;
    if (jumper) { const W = controls.walk; W.x = chute.x; W.z = chute.z; W.y = chute.y; W.yaw = chute.yaw; W.v = 0; W.run = false; W.show = true; W.pose = undefined; W.tilt = 0; W.swim = false; W.fall = chute.phase === 'free' ? 1.3 : 0; }
    else controls.walk.fall = 0;
@@ -1551,7 +1760,7 @@ index 3b05a23..61bea9a 100644
    if (waterlife) waterlife.update(dt, camera.position, { nightF: env.info.nightF });
    if (wildlife) wildlife.update(dt, camera.position, { nightF: env.info.nightF, rain: w.rain, month: L.month });
    if (traffic) sirens.update(dt, traffic.sim.cars, (c) => traffic.sim.models[c.mi].id, camera, !S.paused);
-@@ -995,6 +1069,8 @@ function loop(now) {
+@@ -995,6 +1075,8 @@ function loop(now) {
    if (QUALITY[S.quality].bloom) composer.render(); else renderer.render(scene, camera);
    if (bounds) bounds.update(window.innerHeight);
    updateLabels();
@@ -1560,7 +1769,7 @@ index 3b05a23..61bea9a 100644
    // HUD (4x per second)
    hudT -= dt; fpsAcc += dt; fpsN++;
    if (hudT <= 0) {
-@@ -1017,7 +1093,7 @@ function loop(now) {
+@@ -1017,7 +1099,7 @@ function loop(now) {
      else if (nearParkedPlane()) $('hint').textContent = 'F nastoupit do letadla · WASD chůze';
      if (document.activeElement !== $('tod')) $('tod').value = L.hours.toFixed(2);
      $('todV').textContent = fmtTime(L.hours);
@@ -1569,6 +1778,58 @@ index 3b05a23..61bea9a 100644
      const d = new THREE.Vector3(); camera.getWorldDirection(d);
      $('needle').setAttribute('transform', `rotate(${(Math.atan2(d.x, -d.z) * -180 / Math.PI).toFixed(1)})`);
      if (S.stats) { const info = renderer.info; $('stats').textContent = `${Math.round(fpsN / fpsAcc)} fps · ${info.render.calls} vykreslení · ${(info.render.triangles / 1e6).toFixed(2)} mil. trojúhelníků · ${traffic.active} aut · ${peds.active} lidí · ${birds.count} ptáků${dynScale < 1 ? ` · rozlišení ${Math.round(dynScale * 100)} %` : ''}`; }
+diff --git a/js/parkpads.js b/js/parkpads.js
+new file mode 100644
+index 0000000..bdf75df
+--- /dev/null
++++ b/js/parkpads.js
+@@ -0,0 +1,46 @@
++// Asphalt under the parking places that the land-use data does not call hard ground: the places come from the register of parking and from the model, the
++// ground under them from the land use, and in a housing estate that was often a lawn, so cars stood on grass between white lines. Every car park has a hard
++// surface: a pad of asphalt the size of the place (5 m by 2.7 m) is laid under each place that is not on paving or on a car park of the land use already.
++// The pads are flat ground layers like the bay lines (city.js buildBayLines), in 300-m squares drawn to 380 m, and they are in the grass's mask (main.js).
++import * as THREE from 'three';
++import { patch, dec, ORDER } from './city.js';
++
++const HARD = new Set([5, 6, 21, 22, 24]);                       // land-use codes: paved, car park, paving, rail bed... (city.js palette)
++const CELL = 100;
++
++export function buildParkPads(list, A, U) {
++  // the hard land-use polygons in a grid
++  const polys = [], grid = new Map(), key = (i, j) => i * 100003 + j;
++  for (let i = 0; i < A.t.length; i++) {
++    if (!HARD.has(A.t[i])) continue;
++    const rings = A.rings[i].map(dec), o = rings[0]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
++    for (let k = 0; k < o.length; k += 2) { x0 = Math.min(x0, o[k]); x1 = Math.max(x1, o[k]); z0 = Math.min(z0, o[k + 1]); z1 = Math.max(z1, o[k + 1]); }
++    const pi = polys.length; polys.push({ rings, x0, x1, z0, z1 });
++    for (let a = Math.floor(x0 / CELL); a <= Math.floor(x1 / CELL); a++) for (let b = Math.floor(z0 / CELL); b <= Math.floor(z1 / CELL); b++) { const k = key(a, b); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(pi); }
++  }
++  const inRing = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const xi = r[i], zi = r[i + 1], xj = r[j], zj = r[j + 1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
++  const hard = (x, z) => { const l = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!l) return false; for (const pi of l) { const p = polys[pi]; if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue; if (inRing(p.rings[0], x, z) && !p.rings.slice(1).some((h) => inRing(h, x, z))) return true; } return false; };
++  const N = list.length / 4, cells = new Map(); let pads = 0;
++  for (let i = 0; i < N; i++) {
++    const x = list[4 * i] / 10, z = list[4 * i + 1] / 10; if (hard(x, z)) continue;
++    const yw = list[4 * i + 2] / 1000, tx = Math.sin(yw), tz = Math.cos(yw), nx = tz, nz = -tx;
++    const k = Math.floor(x / 300) + ',' + Math.floor(z / 300); let C = cells.get(k); if (!C) cells.set(k, C = { P: [], I: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 });
++    const b = C.P.length / 3;
++    for (const [u, v] of [[-2.55, -1.38], [2.55, -1.38], [2.55, 1.38], [-2.55, 1.38]]) C.P.push(x + tx * u + nx * v, 0.02, z + tz * u + nz * v);
++    C.I.push(b, b + 1, b + 2, b, b + 2, b + 3); pads++;
++    C.x0 = Math.min(C.x0, x - 4); C.x1 = Math.max(C.x1, x + 4); C.z0 = Math.min(C.z0, z - 4); C.z1 = Math.max(C.z1, z + 4);
++  }
++  const m = new THREE.MeshStandardMaterial({ color: 0x4a4a4c, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }); m.name = 'parkpads';
++  m.depthWrite = false; m.defines = Object.assign(m.defines || {}, { GROUND_LAYER: 1 });
++  patch(m, { uSnow: U.uSnow }, { vertHead: 'varying vec3 vWPb;', beginVertex: 'vWPb = (modelMatrix * vec4(position, 1.)).xyz;', fragHead: 'varying vec3 vWPb;',
++    color: 'float pn = fract(sin(dot(floor(vWPb.xz * 2.5), vec2(12.9898, 78.233))) * 43758.5453); diffuseColor.rgb *= 0.88 + 0.24 * pn; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), 0.85 * smoothstep(0.1, 0.4, uSnow));' });
++  const group = new THREE.Group(); group.name = 'parkpads'; const parts = [];
++  for (const C of cells.values()) {
++    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(C.P, 3));
++    const nrm = new Float32Array(C.P.length); for (let q = 1; q < nrm.length; q += 3) nrm[q] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
++    g.setIndex(C.I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3((C.x0 + C.x1) / 2, 0, (C.z0 + C.z1) / 2), Math.hypot(C.x1 - C.x0, C.z1 - C.z0) / 2 + 130);
++    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = ORDER.areas + 0.4; mesh.receiveShadow = true; group.add(mesh); parts.push({ mesh, x0: C.x0, z0: C.z0, x1: C.x1, z1: C.z1, d: 380 });
++  }
++  group.userData.parts = parts; group.userData.pads = pads;
++  return group;
++}
 diff --git a/js/people.js b/js/people.js
 index af60b89..f827ca8 100644
 --- a/js/people.js
@@ -1681,6 +1942,53 @@ index 0000000..5799377
 +    if (!r) return this.ok ? 'bez hlášení pro tento čas' : (this.error ? 'bez dat' : 'načítá se');
 +    return r.weather ? (r.weather === 'blizzard' ? 'sněží hustě' : 'sněží') : r.cover > 0 ? 'sníh leží, nesněží' : 'bez sněhu';
 +  }
++}
+diff --git a/js/roadtrees.js b/js/roadtrees.js
+new file mode 100644
+index 0000000..263d556
+--- /dev/null
++++ b/js/roadtrees.js
+@@ -0,0 +1,41 @@
++// A few of the register's trees stand in the middle of a road of the model (the survey is a metre or two off, and the road model is a little wider than the
++// real one). Such a tree is moved out to the edge of the carriageway, just clear of it, or dropped when that place is on another carriageway too. Done once to the
++// tree list (N.trees, N.crowns: x dm, z dm, height dm, kind; one crown width per tree) before anything is built from it. Bridges are left out: what grows
++// under a bridge is not in the road above.
++const CELL = 40, CLEAR = 1.3;
++
++export function clearRoadTrees(N, graph) {
++  const T = N.trees, C = N.crowns, n = T.length / 4, grid = new Map(), key = (i, j) => i * 100003 + j, segs = [];
++  for (const e of graph.edges) {
++    if (e.ys) continue;                                               // (elevated: a bridge or a ramp)
++    const p = e.pts, half = (e.w || 6) / 2;
++    for (let i = 0; i + 3 < p.length; i += 2) {
++      const si = segs.length; segs.push([p[i], p[i + 1], p[i + 2], p[i + 3], half]);
++      for (let a = Math.floor((Math.min(p[i], p[i + 2]) - 14) / CELL); a <= Math.floor((Math.max(p[i], p[i + 2]) + 14) / CELL); a++)
++        for (let b = Math.floor((Math.min(p[i + 1], p[i + 3]) - 14) / CELL); b <= Math.floor((Math.max(p[i + 1], p[i + 3]) + 14) / CELL); b++) { const k = key(a, b); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(si); }
++    }
++  }
++  // the carriageway the point is deepest in: { depth (m inside its edge), nearest point, direction out } or null
++  const worst = (x, z) => {
++    const l = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!l) return null; let best = null;
++    for (const si of l) {
++      const [ax, az, bx, bz, half] = segs[si], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; let t = ((x - ax) * dx + (z - az) * dz) / L2; t = Math.max(0, Math.min(1, t));
++      const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz), depth = half - d;
++      if (depth > 0 && (!best || depth > best.depth)) { let ux = d > 0.05 ? (x - px) / d : -dz / Math.sqrt(L2), uz = d > 0.05 ? (z - pz) / d : dx / Math.sqrt(L2); best = { depth, px, pz, ux, uz, half }; }
++    }
++    return best;
++  };
++  const keep = [], st = { trees: n, moved: 0, removed: 0 };
++  const nt = [], nc = [];
++  for (let i = 0; i < n; i++) {
++    let x = T[4 * i] / 10, z = T[4 * i + 1] / 10, ox = x, oz = z;
++    const w = worst(x, z);
++    if (w) {
++      const nx = w.px + w.ux * (w.half + CLEAR), nz = w.pz + w.uz * (w.half + CLEAR);
++      if (!worst(nx, nz)) { x = nx; z = nz; st.moved++; } else { st.removed++; continue; }
++    }
++    nt.push(Math.round(x * 10), Math.round(z * 10), T[4 * i + 2], T[4 * i + 3]); if (C) nc.push(C[i]);
++  }
++  if (st.moved + st.removed) { N.trees = T instanceof Int16Array ? Int16Array.from(nt) : Array.isArray(T) ? nt : T.constructor.from(nt); if (C) N.crowns = C instanceof Int16Array ? Int16Array.from(nc) : Array.isArray(C) ? nc : C.constructor.from(nc); }
++  return st;
 +}
 diff --git a/js/roundabout.js b/js/roundabout.js
 new file mode 100644

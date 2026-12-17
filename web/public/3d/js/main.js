@@ -403,6 +403,7 @@ async function init() {
   try { const td = await transitReady; if (td && td.trips && td.trips.length) { transit = new Timetable(td, gDrive, trains.g); transit.sim = traffic.sim; transit.inside = shared.inside; traffic.sim.tt = transit; transit.initDepot(); if (transit.depot && transit.depot.slots.length) { transit.depot.slots.sort((p, q) => Math.hypot(p.x - transit.depot.x, p.z - transit.depot.z) - Math.hypot(q.x - transit.depot.x, q.z - transit.depot.z)); depot = new DepotBuses(U, transit.depot.slots); scene.add(depot.group); } } } catch (err) { console.error('timetable failed', err); transit = null; if (traffic) traffic.sim.tt = null; }
   env = new Environment(scene, renderer, U);
   controls = new Controls(camera, canvas, heightAt);
+  controls.supportAt = (x, z) => { const h = heightAt(x, z); if (h <= 0) return 0; const r = city.b && city.b.roofAt ? city.b.roofAt(x, z) : undefined; return r !== undefined ? Math.min(r, h) : h; };      // (a roof the jumper walks on: its surface, not the ridge)
   const mapFeatures = () => townMap || (townMap = mapData(B, R, A));      // (the plain map's features: minimap.js, decoded once)
   try { game = new Game({ scene, U, controls, traffic, peds, plane, chute, police, fx, sirens, camera, heightAt, canvas: renderer.domElement, groundY: GY, marks: (() => { try { const m = new BulletMarks(); scene.add(m.group); return m; } catch (e) { console.error('bullet marks failed', e); return null; } })(), f3d: () => city.f3d, ground: (x, z) => T(x, z), waterAt: (x, z) => (waterlife ? waterlife.waterAt(x, z) : undefined), benches: F.benches, places: buildGotos(), followPos, minimap: () => drawMinimap(mapFeatures(), m.bounds), onQuit: () => showStartMenu() }); } catch (err) { console.error('game failed', err); }
   // the game's minimap in the corner (radar.js): the same drawn map as the menu's; hospitals from the map data, the station
@@ -702,9 +703,9 @@ function bailOut() {
 }
 // down: on foot where the jumper came down (from a roof: to open ground beside the house)
 function chuteLand() {
-  let x = chute.x, z = chute.z; const yaw = chute.yaw;
-  for (let r = 0; r < 200 && heightAt(x, z) > 0; r += 3) { x = chute.x + Math.cos(r) * r; z = chute.z + Math.sin(r) * r; }
-  chute.stop();
+  let x = chute.x, z = chute.z; const yaw = chute.yaw, roof = chute.landedOn === 'střecha' ? controls.supportAt(x, z) : 0;      // (on a roof it stays there and walks on it)
+  if (roof <= 0.5) for (let r = 0; r < 200 && heightAt(x, z) > 0; r += 3) { x = chute.x + Math.cos(r) * r; z = chute.z + Math.sin(r) * r; }
+  chute.stop(); controls.walk.roof = roof > 0.5 ? roof : 0; controls.walk.rv = 0;
   setViewMode('walk');
   camera.position.set(x, 1.7, z); controls.yaw = yaw + Math.PI; controls.setMode('walk'); controls.wp.set(x, 0, z); controls.wYaw = yaw; controls.wDist = 4.6;
 }
